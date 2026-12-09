@@ -1,0 +1,34 @@
+name: Hockey Index V11 Daily Engine
+
+on:
+  schedule:
+    - cron: '30 5 * * *' # Tous les matins à 06h30 CET
+  workflow_dispatch:     # Lancement manuel en 1 clic
+
+permissions:
+  contents: write
+
+jobs:
+  build-v11:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Hockey Index V11.1 (5-Yr Bayesian + 10k Monte Carlo)
+        run: python engine/v11_pipeline.py
+
+      - name: Commit & push V11 JSON + 5-yr history cache
+        run: |
+          git config user.name "hockey-index-bot"
+          git config user.email "bot@hockey-index.local"
+          git add data/
+          git diff --staged --quiet || (git commit -m "chore(v11): 5-yr Bayesian model & 10k Monte Carlo update" && git push)
