@@ -3,30 +3,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HOCKEY INDEX V11.8 — EDITORIAL CLASSIC STUDIO</title>
+  <title>HOCKEY INDEX V11.9 — EDITORIAL CLASSIC STUDIO</title>
   <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
-      /* Monochrome Editorial Chrome & Neutrals */
       --noir: #111317; --anth: #1B2028; --anth-2: #262C36; --steel: #4B5563;
       --mist: #D1D5DB; --ice: #F3F4F6; --white: #FFFFFF; --sub-bg: #F9FAFB;
       --bd: #D8DCE3; --bd-soft: #E5E7EB;
       --ink: #111317; --ink-2: #374151; --mut: #6B7280;
 
       /* 12 Classic RYB Color Wheel (Editorial Calibrated) */
-      --c-red: #C62828;
-      --c-red-orange: #D84315;
-      --c-orange: #E67E22;
-      --c-yellow-orange: #D98A00;
-      --c-yellow: #C9A227;
-      --c-yellow-green: #7CB342;
-      --c-green: #2E7D32;
-      --c-blue-green: #00796B;
-      --c-blue: #1565C0;
-      --c-blue-violet: #3949AB;
-      --c-violet: #6A1B9A;
-      --c-red-violet: #AD1457;
+      --c-red: #C62828; --c-red-orange: #D84315; --c-orange: #E67E22;
+      --c-yellow-orange: #D98A00; --c-yellow: #C9A227; --c-yellow-green: #7CB342;
+      --c-green: #2E7D32; --c-blue-green: #00796B; --c-blue: #1565C0;
+      --c-blue-violet: #3949AB; --c-violet: #6A1B9A; --c-red-violet: #AD1457;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -35,7 +26,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* STUDIO TOOLBAR (CLASSIC MONOCHROME) */
+    /* STUDIO TOOLBAR */
     .topbar {
       width: 1280px; max-width: 100%; background: var(--anth); border: 1px solid #2D3440;
       border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;
@@ -60,7 +51,7 @@
     .subnav { display: flex; gap: 3px; background: var(--noir); border: 1px solid #2D3440; border-radius: 7px; padding: 2px; }
     .sub-btn {
       background: transparent; color: #9CA3AF; border: none; border-radius: 5px;
-      padding: 4px 10px; font-family: 'Lexend', sans-serif; font-size: 9.8px; font-weight: 800; cursor: pointer;
+      padding: 4px 10px; font-family: 'Lexend', sans-serif; font-size: 9.6px; font-weight: 800; cursor: pointer;
     }
     .sub-btn:hover { color: #FFFFFF; }
     .sub-btn.act { background: #E5E7EB; color: var(--noir); }
@@ -85,7 +76,7 @@
     .btn-lt:hover { border-color: var(--ink); background: var(--ice); }
     .st { font-size: 10px; font-weight: 700; color: #D1D5DB; }
 
-    /* FLOATING INTERACTIVE SHOT TOOLTIP (EXCLUDED FROM PNG EXPORT) */
+    /* FLOATING INTERACTIVE SHOT TOOLTIP */
     #shot-tip {
       position: fixed; pointer-events: none; z-index: 9999; display: none;
       background: rgba(17, 19, 23, 0.96); color: #F9FAFB; border: 1px solid #6B7280;
@@ -139,6 +130,7 @@
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; flex: 1; min-height: 0; }
     .grid-pg { display: grid; grid-template-columns: 1.18fr 1fr; gap: 15px; flex: 1; min-height: 0; }
+    .grid-film { display: grid; grid-template-columns: 1.48fr 1fr; gap: 15px; flex: 1; min-height: 0; }
     .grid-2x3 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 14px; flex: 1; min-height: 0; }
 
     .panel {
@@ -190,17 +182,32 @@
     .bar-tr { width: 100%; height: 7px; background: #E5E7EB; border-radius: 99px; overflow: hidden; }
     .bar-fl { height: 100%; border-radius: 99px; }
 
-    /* LEVERAGE & OVERVIEW CARDS */
-    .lev-card {
-      background: var(--white); border: 1px solid var(--bd); border-radius: 10px; padding: 14px 16px;
-      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
-      box-shadow: 0 1px 2px rgba(17,19,23,0.04);
+    /* COMPACT META RIBBON & RICH TEAM-COLORED SLATE CARDS */
+    .meta-ribbon {
+      display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-shrink: 0;
+      background: var(--white); border: 1px solid var(--bd); border-radius: 8px; padding: 8px 16px;
+      font-size: 10px; font-weight: 800; color: var(--steel);
     }
-    .lev-card.top { border: 2px solid var(--c-yellow-orange); background: linear-gradient(125deg, #FFFDF5 0%, #FFFFFF 55%); }
-    .lev-top { display: flex; justify-content: space-between; align-items: center; }
+    .meta-ribbon b { color: var(--ink); font-weight: 900; }
+    .lev-card {
+      background: var(--white); border: 1px solid var(--bd); border-radius: 10px; overflow: hidden;
+      display: flex; flex-direction: column; box-shadow: 0 1px 3px rgba(17,19,23,0.05);
+    }
+    .lev-card.top { border: 1.5px solid var(--c-yellow-orange); box-shadow: 0 2px 8px rgba(217,138,0,0.14); }
+    .lev-stripe { height: 4px; width: 100%; flex-shrink: 0; }
+    .lev-inner {
+      flex: 1; padding: 12px 15px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .lev-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .lev-match { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 900; color: var(--ink); }
-    .lev-swing { font-size: 11.5px; font-weight: 900; color: var(--c-yellow-orange); }
-    .prob-split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: #E5E7EB; }
+    .lev-swing { font-size: 10.8px; font-weight: 900; color: var(--c-yellow-orange); white-space: nowrap; }
+    .prob-split {
+      position: relative; display: flex; height: 13px; border-radius: 99px; overflow: hidden; background: #E5E7EB;
+    }
+    .prob-mid {
+      position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.88);
+      transform: translateX(-1px);
+    }
 
     /* TOP 3 STARS, GOALIE BATTLE & MIRROR BOXSCORE */
     .star-row {
@@ -221,6 +228,40 @@
     .mbox-row { display: grid; grid-template-columns: 44px 1fr 82px 1fr 44px; align-items: center; gap: 7px; font-size: 10.2px; font-weight: 800; }
     .mbox-track { height: 8px; background: #E5E7EB; border-radius: 99px; overflow: hidden; display: flex; }
     .mbox-track.left { justify-content: flex-end; }
+
+    /* SCORING SUMMARY & MATCH FILM (SUB-TAB 5 WITH NHL PORTRAITS) */
+    .sc-feed { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; }
+    .sc-per-hdr {
+      font-size: 8.6px; font-weight: 900; letter-spacing: 0.6px; color: var(--steel);
+      background: var(--ice); padding: 3px 9px; border-radius: 5px; display: flex; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .sc-goal-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--white); border: 1px solid var(--bd); border-left-width: 4px;
+      border-radius: 7px; padding: 5px 10px; flex-shrink: 0;
+    }
+    .sc-goal-card.compact { padding: 3.5px 9px; }
+    .sc-mug {
+      border-radius: 50%; object-fit: cover; object-position: top center;
+      background: #E5E7EB; border: 1.5px solid #D1D5DB; flex-shrink: 0; display: block;
+    }
+    .sc-sit {
+      display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 7.8px;
+      font-weight: 900; color: #FFFFFF; margin-left: 4px; vertical-align: middle;
+    }
+    .sc-pills { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .sc-pill {
+      background: var(--sub-bg); border: 1px solid var(--bd); border-radius: 6px;
+      padding: 3px 8px; text-align: center; min-width: 58px;
+    }
+    .sc-pill-v { font-size: 10px; font-weight: 900; color: var(--ink); line-height: 1.15; }
+    .sc-pill-l { font-size: 7px; font-weight: 800; color: var(--mut); letter-spacing: 0.3px; }
+    .chance-row {
+      display: flex; align-items: center; gap: 8px; padding: 5px 4px;
+      border-bottom: 1px solid #ECEEF2; font-size: 10px; font-weight: 700; color: var(--ink-2);
+    }
+    .chance-row:last-child { border-bottom: none; }
 
     /* FULL ROSTER IMPACT ROWS */
     .roster-list { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
@@ -263,7 +304,8 @@
     .kpi-l { font-size: 8.2px; font-weight: 800; color: var(--mut); margin-top: 2px; letter-spacing: 0.4px; }
 
     .story-card {
-      background: var(--white); border: 1px solid var(--bd); border-radius: 10px; padding: 15px 18px;
+      background: var(--white); border: 1px solid var(--bd); border-left-width: 4px;
+      border-radius: 10px; padding: 14px 17px;
       display: flex; flex-direction: column; justify-content: space-between; gap: 7px;
       box-shadow: 0 1px 2px rgba(17,19,23,0.04);
     }
@@ -276,23 +318,6 @@
     .story-x {
       font-size: 10px; color: var(--ink-2); background: var(--sub-bg); border: 1px solid #E5E7EB;
       border-radius: 7px; padding: 9px 11px; line-height: 1.45;
-    }
-
-    /* LIVE MATCH FILM FEED */
-    .film-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      background: var(--sub-bg); border: 1px solid #D1D5DB; border-radius: 6px; padding: 4px 9px;
-      font-size: 8.6px; font-weight: 900; letter-spacing: 0.4px; color: var(--ink); flex-shrink: 0;
-    }
-    .film-list { display: flex; flex-direction: column; flex-shrink: 0; }
-    .film-ev {
-      display: flex; align-items: center; gap: 7px; padding: 3px 4px;
-      border-bottom: 1px solid #ECEEF2; font-size: 9.4px; font-weight: 700; color: var(--ink-2);
-    }
-    .film-ev:last-child { border-bottom: none; }
-    .film-tag {
-      padding: 1px 6px; border-radius: 4px; font-size: 7.8px; font-weight: 900;
-      color: #FFFFFF; min-width: 58px; text-align: center; flex-shrink: 0;
     }
 
     /* FIXED DARK / TEAM-THEMED FOOTER (42px) */
@@ -311,12 +336,12 @@
     <div class="tb-row">
       <div class="brand">
         <span id="top-logo"></span>
-        HOCKEY INDEX <span>V11.8 EDITORIAL</span>
+        HOCKEY INDEX <span>V11.9 EDITORIAL</span>
         <span class="fmt-pill">4:3 · 1280×960</span>
       </div>
       <div class="nav">
-        <button class="nav-btn act" id="tab-po" onclick="setTab('po')">1. Playoffs &amp; Cup</button>
-        <button class="nav-btn" id="tab-lev" onclick="setTab('lev')">2. Tonight's Leverage</button>
+        <button class="nav-btn act" id="tab-po" onclick="setTab('po')">1. Playoffs &amp; Wild Card</button>
+        <button class="nav-btn" id="tab-lev" onclick="setTab('lev')">2. Tonight's Slate</button>
         <button class="nav-btn" id="tab-pg" onclick="setTab('pg')"><span id="live-badge-dot"></span>3. Post-Game &amp; Live</button>
         <button class="nav-btn" id="tab-hm" onclick="setTab('hm')">4. Spatial Heatmaps &amp; EDGE</button>
         <button class="nav-btn" id="tab-war" onclick="setTab('war')">5. WAR / RAPM Board</button>
@@ -330,14 +355,14 @@
     </div>
     <div class="tb-row r2">
       <div class="grp" id="ctx-controls"></div>
-      <div class="st" id="st">Loading V11.8 Editorial Studio...</div>
+      <div class="st" id="st">Loading V11.9 Editorial Studio...</div>
     </div>
     <div class="tb-row r3" id="ctx-controls-2"></div>
   </div>
 
   <div id="stage-wrap">
     <div id="stage">
-      <div style="margin:auto;color:#4B5563;font-weight:800;">Loading Hockey Index V11.8 Studio...</div>
+      <div style="margin:auto;color:#4B5563;font-weight:800;">Loading Hockey Index V11.9 Studio...</div>
     </div>
   </div>
 
@@ -346,21 +371,12 @@
 
     /* 12 CLASSIC RYB COLOR WHEEL CONSTANTS */
     const W = {
-      red: "#C62828",
-      redOrange: "#D84315",
-      orange: "#E67E22",
-      yellowOrange: "#D98A00",
-      yellow: "#C9A227",
-      yellowGreen: "#7CB342",
-      green: "#2E7D32",
-      blueGreen: "#00796B",
-      blue: "#1565C0",
-      blueViolet: "#3949AB",
-      violet: "#6A1B9A",
-      redViolet: "#AD1457"
+      red: "#C62828", redOrange: "#D84315", orange: "#E67E22",
+      yellowOrange: "#D98A00", yellow: "#C9A227", yellowGreen: "#7CB342",
+      green: "#2E7D32", blueGreen: "#00796B", blue: "#1565C0",
+      blueViolet: "#3949AB", violet: "#6A1B9A", redViolet: "#AD1457"
     };
 
-    /* 32 NHL FRANCHISES : bg (chart/brand), fg, alt (anti-collision), hdr (rich dark header), acc (3px stripe/KPI accent) */
     const TEAMS = {
       ANA:{bg:"#D84315",fg:"#FFFFFF",alt:"#1F2937",hdr:"#7C2D12",acc:"#F59E0B"},
       BOS:{bg:"#D98A00",fg:"#111317",alt:"#1F2937",hdr:"#14161A",acc:"#FFB81C"},
@@ -400,6 +416,10 @@
       const m = String(h || "#1565C0").replace("#", "");
       return [parseInt(m.slice(0,2),16)||0, parseInt(m.slice(2,4),16)||0, parseInt(m.slice(4,6),16)||0];
     }
+    function hexToRgba(h, a) {
+      const [r, g, b] = hexToRgb(h);
+      return `rgba(${r},${g},${b},${a})`;
+    }
     function rgbToHex(r, g, b) {
       return "#" + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
     }
@@ -421,7 +441,6 @@
       return { ac, hc };
     }
 
-    // Calcule l'en-tête, le filet 3px et le pied de page selon le contexte (Ligue / 1 Équipe / Duel 2 Équipes)
     function resolveCardTheme(theme) {
       const t = theme || { mode: "league" };
       if (t.mode === "team" && t.team && TEAMS[t.team]) {
@@ -461,7 +480,7 @@
     let TAB = "po";
     let PO_FILTER = "ALL";
     let PG_MODE = "date";
-    let PG_SUB = "overview";
+    let PG_SUB = "overview";   // overview | away | home | split | film
     let PG_SIT = "all";
     let PG_ROSTER_SORT = "gs";
     let PG_DATE = "";
@@ -492,7 +511,6 @@
       const c = TEAMS[a] || { bg: "#1F2937", fg: "#FFFFFF" };
       return `<div class="hdr-logo-chip"><img src="assets/logos/${esc(a)}.svg" width="38" height="38" style="object-fit:contain;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';"/><span class="tm-badge" style="display:none;background:${c.bg};color:${c.fg};">${esc(a)}</span></div>`;
     }
-    // Paliers OVR strictement sur le cercle chromatique classique + gris acier
     function ovrStyle(v) {
       if (v >= 92) return `background:${W.green};color:#FFFFFF;`;
       if (v >= 80) return `background:${W.blueGreen};color:#FFFFFF;`;
@@ -500,7 +518,6 @@
       if (v >= 45) return "background:#4B5563;color:#FFFFFF;";
       return `background:${W.red};color:#FFFFFF;`;
     }
-    // Logo @HockeyIndex monochrome classique (sans néon, s'accorde avec les 32 équipes)
     function hiLogo(sz = 24) {
       return `<svg viewBox="0 0 200 200" width="${sz}" height="${sz}" style="display:block;flex-shrink:0;">
         <circle cx="100" cy="100" r="98" fill="#111317"/>
@@ -545,7 +562,7 @@
       render();
     }
 
-    /* ================= LIVE FEED (BRANCHE DÉDIÉE live-data + PONT ARCHIVE) ================= */
+    /* ================= LIVE FEED & ARCHIVE LOADER ================= */
     async function fetchLiveJson() {
       for (const u of [LIVE_RAW_URL + "?v=" + Date.now(), "data/v11_live.json?v=" + Date.now()]) {
         try {
@@ -687,6 +704,8 @@
           <span style="font-size:10px;color:#9CA3AF;font-weight:800;">View:</span>
           <select class="sel" onchange="PO_FILTER=this.value;render();">
             <option value="ALL" ${PO_FILTER==="ALL"?"selected":""}>All 32 Teams (East &amp; West Side-by-Side)</option>
+            <option value="WC_E" ${PO_FILTER==="WC_E"?"selected":""}>Eastern Conference — Wild Card Race</option>
+            <option value="WC_W" ${PO_FILTER==="WC_W"?"selected":""}>Western Conference — Wild Card Race</option>
             <option value="E" ${PO_FILTER==="E"?"selected":""}>Eastern Conference — Full Bracket Odds (16)</option>
             <option value="W" ${PO_FILTER==="W"?"selected":""}>Western Conference — Full Bracket Odds (16)</option>
             <option value="CUP" ${PO_FILTER==="CUP"?"selected":""}>Top 12 Stanley Cup Contenders</option>
@@ -735,26 +754,29 @@
                <option value="gs" ${PG_ROSTER_SORT==="gs"?"selected":""}>Sort: Game Score</option>
                <option value="pos" ${PG_ROSTER_SORT==="pos"?"selected":""}>Sort: Position (F / D / G)</option>
              </select>`
-          : `<select class="sel" onchange="PG_SIT=this.value;render();">
-               <option value="all" ${PG_SIT==="all"?"selected":""}>Filter: All Situations</option>
-               <option value="5v5" ${PG_SIT==="5v5"?"selected":""}>Filter: 5v5 Only</option>
-             </select>`;
+          : (PG_SUB === "overview"
+            ? `<select class="sel" onchange="PG_SIT=this.value;render();">
+                 <option value="all" ${PG_SIT==="all"?"selected":""}>Filter: All Situations</option>
+                 <option value="5v5" ${PG_SIT==="5v5"?"selected":""}>Filter: 5v5 Only</option>
+               </select>`
+            : "");
 
         row3.classList.add("show");
         row3.innerHTML = `
           <div class="grp">
             <div class="subnav">
-              <button class="sub-btn ${PG_SUB==="overview"?"act":""}" onclick="PG_SUB='overview';renderControls();render();">1. Match Overview</button>
-              <button class="sub-btn ${PG_SUB==="away"?"act":""}" onclick="PG_SUB='away';renderControls();render();">2. ${esc(aLbl)} Full Roster</button>
-              <button class="sub-btn ${PG_SUB==="home"?"act":""}" onclick="PG_SUB='home';renderControls();render();">3. ${esc(hLbl)} Full Roster</button>
-              <button class="sub-btn ${PG_SUB==="split"?"act":""}" onclick="PG_SUB='split';renderControls();render();">4. Split Rosters</button>
+              <button class="sub-btn ${PG_SUB==="overview"?"act":""}" onclick="PG_SUB='overview';renderControls();render();">1. Overview</button>
+              <button class="sub-btn ${PG_SUB==="away"?"act":""}" onclick="PG_SUB='away';renderControls();render();">2. ${esc(aLbl)} Roster</button>
+              <button class="sub-btn ${PG_SUB==="home"?"act":""}" onclick="PG_SUB='home';renderControls();render();">3. ${esc(hLbl)} Roster</button>
+              <button class="sub-btn ${PG_SUB==="split"?"act":""}" onclick="PG_SUB='split';renderControls();render();">4. Split</button>
+              <button class="sub-btn ${PG_SUB==="film"?"act":""}" onclick="PG_SUB='film';renderControls();render();">5. Scoring &amp; Film</button>
             </div>
             ${sortCtrl}
           </div>
           <div class="grp">
             <button class="btn ${LIVE_AUTO?"live-on":""}" onclick="toggleLiveAuto()">${LIVE_AUTO ? "● Auto-Refresh 30s ON" : "Auto-Refresh 30s"}</button>
-            <button class="btn" onclick="refreshLiveNow(false)">↻ Sync Live Branch</button>
-            <button class="btn blue" onclick="exportCarousel3()">Export Carousel (3 PNG)</button>
+            <button class="btn" onclick="refreshLiveNow(false)">↻ Sync Live</button>
+            <button class="btn blue" onclick="exportCarousel3()">Carousel (3 PNG)</button>
           </div>`;
       } else if (TAB === "hm") {
         const tms = Object.keys((DB.heatmaps && DB.heatmaps.teams) || {}).sort();
@@ -771,7 +793,7 @@
             <option value="G" ${WAR_POS==="G"?"selected":""}>Goalies</option>
           </select>
           <select class="sel" onchange="WAR_SORT=this.value;render();">
-            <option value="war" ${WAR_SORT==="war"?"selected":""}>Sort: V11 WAR/84</option>
+            <option value="war" ${WAR_SORT==="war"?"selected":""}>Sort: WAR/84</option>
             <option value="rapm" ${WAR_SORT==="rapm"?"selected":""}>Sort: True 5v5 RAPM</option>
             <option value="evd" ${WAR_SORT==="evd"?"selected":""}>Sort: Defense (EVD)</option>
             <option value="surplus" ${WAR_SORT==="surplus"?"selected":""}>Sort: Cap Surplus ($M)</option>
@@ -781,13 +803,96 @@
       }
     }
 
-    /* ================= 1. PLAYOFFS & CUP (LEAGUE MONOCHROME HEADER + RYB DATA) ================= */
+    /* ================= 1. PLAYOFFS, WILD CARD & CUP (NEUTRAL HEADER) ================= */
+    function renderWildCardConf(all, confCode) {
+      const isEast = (confCode === "E");
+      const d1Code = isEast ? "A" : "C", d2Code = isEast ? "M" : "P";
+      const d1Name = isEast ? "ATLANTIC DIVISION (TOP 3)" : "CENTRAL DIVISION (TOP 3)";
+      const d2Name = isEast ? "METROPOLITAN DIVISION (TOP 3)" : "PACIFIC DIVISION (TOP 3)";
+      const byStand = (a, b) => (b.pts - a.pts) || (b.projPts - a.projPts);
+
+      const d1All = all.filter(x => x.div === d1Code).sort(byStand);
+      const d2All = all.filter(x => x.div === d2Code).sort(byStand);
+      const d1Top3 = d1All.slice(0, 3);
+      const d2Top3 = d2All.slice(0, 3);
+      const wcPool = d1All.slice(3).concat(d2All.slice(3)).sort(byStand);
+      const cutPts = wcPool[1] ? wcPool[1].pts : 0;
+      const chasePts = wcPool[2] ? wcPool[2].pts : cutPts;
+
+      const divTbl = (rows) => `<div class="tbl-wrap"><table>
+        <thead><tr>
+          <th>#</th><th>TEAM</th><th class="num">REC</th><th class="num">PTS</th>
+          <th class="num">PROJ</th><th class="num">PLAYOFFS</th><th class="num">DIV %</th><th class="num">CUP %</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map((t, i) => {
+            const poCol = t.poPct >= 75 ? W.green : (t.poPct >= 40 ? W.blue : W.red);
+            return `<tr>
+              <td style="color:${W.green};font-weight:900;">${t.div}${i + 1}</td>
+              <td>${tmChip(t.t, 20)} <span style="font-size:9.5px;color:#4B5563;margin-left:3px;">${esc(t.name.split(" ").slice(-1)[0])}</span></td>
+              <td class="num" style="color:#374151;">${esc(t.rec)}</td>
+              <td class="num"><b>${t.pts}</b></td>
+              <td class="num">${t.projPts.toFixed(1)}</td>
+              <td class="num" style="color:${poCol};font-weight:900;">${t.poPct.toFixed(0)}%</td>
+              <td class="num" style="color:#4B5563;">${t.divPct.toFixed(0)}%</td>
+              <td class="num" style="color:${t.cupPct>=6?W.yellowOrange:"#6B7280"};font-weight:900;">${t.cupPct.toFixed(1)}%</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table></div>`;
+
+      const wcTbl = `<div class="tbl-wrap"><table class="spacious">
+        <thead><tr>
+          <th>SLOT</th><th>FRANCHISE</th><th>DIV</th><th class="num">GP</th><th class="num">REC</th>
+          <th class="num">PTS</th><th class="num">VS CUT</th><th class="num">PROJ (P10-90)</th>
+          <th class="num">PLAYOFF ODDS</th><th class="num">CUP %</th><th class="num">SOS</th>
+        </tr></thead>
+        <tbody>
+          ${wcPool.map((t, i) => {
+            const isCut = (i === 1);
+            const poCol = t.poPct >= 75 ? W.green : (t.poPct >= 40 ? W.blue : W.red);
+            const slotLbl = i === 0 ? "WC1" : (i === 1 ? "WC2" : `#${i + 1}`);
+            const slotCol = i < 2 ? W.green : "#6B7280";
+            const diff = i < 2 ? (t.pts - chasePts) : (t.pts - cutPts);
+            const diffTxt = diff > 0 ? `+${diff}` : (diff === 0 ? "EVEN" : `${diff}`);
+            const diffCol = i < 2 ? W.green : (diff >= -3 ? W.yellowOrange : W.red);
+            return `<tr ${isCut ? `style="border-bottom:2.5px dashed ${W.green};"` : ""}>
+              <td style="color:${slotCol};font-weight:900;">${slotLbl}</td>
+              <td>${tmChip(t.t, 21, false)} <b style="margin-left:5px;">${esc(t.name)}</b></td>
+              <td style="color:#6B7280;">${esc(t.div)}</td>
+              <td class="num" style="color:#4B5563;">${t.gp}</td>
+              <td class="num" style="color:#374151;">${esc(t.rec)}</td>
+              <td class="num"><b>${t.pts}</b></td>
+              <td class="num" style="color:${diffCol};font-weight:900;">${diffTxt}</td>
+              <td class="num"><b>${t.projPts.toFixed(1)}</b> <span style="font-size:9px;color:#6B7280;">(${t.ptsP10}-${t.ptsP90})</span></td>
+              <td class="num" style="width:136px;">
+                <div style="display:flex;align-items:center;gap:7px;justify-content:flex-end;">
+                  <div class="bar-tr" style="width:66px;"><div class="bar-fl" style="width:${t.poPct}%;background:${poCol};"></div></div>
+                  <span style="color:${poCol};min-width:36px;font-weight:900;">${t.poPct.toFixed(0)}%</span>
+                </div>
+              </td>
+              <td class="num" style="color:${t.cupPct>=6?W.yellowOrange:"#6B7280"};font-weight:900;">${t.cupPct.toFixed(1)}%</td>
+              <td class="num" style="color:${t.sosRank<=8?W.redOrange:(t.sosRank>=25?W.green:"#6B7280")};font-weight:800;">#${t.sosRank}</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table></div>`;
+
+      return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;flex:0.56;min-height:0;">
+          <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>${d1Name}</span><span>AUTO-QUALIFIERS</span></div>${divTbl(d1Top3)}</div>
+          <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>${d2Name}</span><span>AUTO-QUALIFIERS</span></div>${divTbl(d2Top3)}</div>
+        </div>
+        <div class="panel" style="flex:1.44;min-height:0;">
+          <div class="ph"><span class="ph-l"><i class="dot"></i>${isEast?"EASTERN":"WESTERN"} WILD CARD RACE (10 TEAMS)</span><span>TOP 2 QUALIFY · DASHED = PLAYOFF CUT</span></div>
+          ${wcTbl}
+        </div>`;
+    }
+
     function renderPlayoffs() {
       const all = (DB.teamsMc && DB.teamsMc.teams) || [];
       const isLotto = (PO_FILTER === "LOTTO");
       const isSplit = (PO_FILTER === "ALL");
-      const cupFav = all.slice().sort((a,b) => b.cupPct - a.cupPct)[0] || {};
-      const lottoFav = all.slice().sort((a,b) => b.lotto1Pct - a.lotto1Pct)[0] || {};
+      const isWc = (PO_FILTER === "WC_E" || PO_FILTER === "WC_W");
       const theme = { mode: "league" };
 
       const compactTable = (rows) => `
@@ -861,74 +966,87 @@
 
       let title = "NHL PLAYOFF ODDS & STANLEY CUP SIMULATOR";
       let sub = "10,000 Monte Carlo simulations of remaining schedule · Back-to-Backs, 5-Yr Bayesian WAR & 5v5 xGF%";
+      let kpiV = "2026–27", kpiL = "10,000 SIMS · 84 GP";
       let body = "";
+
       if (isSplit) {
         body = `<div class="grid-2">
           <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>EASTERN CONFERENCE</span><span>16 TEAMS · DASHED = PLAYOFF CUT</span></div>${compactTable(all.filter(x=>x.conf==="E"))}</div>
           <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>WESTERN CONFERENCE</span><span>16 TEAMS · DASHED = PLAYOFF CUT</span></div>${compactTable(all.filter(x=>x.conf==="W"))}</div>
         </div>`;
+      } else if (isWc) {
+        const isE = (PO_FILTER === "WC_E");
+        title = `${isE ? "EASTERN" : "WESTERN"} CONFERENCE — WILD CARD STANDINGS & ODDS`;
+        sub = "Official NHL Playoff format (Top 3 per Division + 2 Wild Cards) · 10,000 Monte Carlo Simulations";
+        kpiV = isE ? "EAST WC" : "WEST WC";
+        kpiL = "8 PLAYOFF SPOTS · 84 GP";
+        body = renderWildCardConf(all, isE ? "E" : "W");
       } else {
         let rows = all.slice();
         let pTitle = "NHL MONTE CARLO PROJECTIONS";
-        if (PO_FILTER === "E") { rows = rows.filter(x => x.conf === "E"); title = "EASTERN CONFERENCE — PLAYOFF & CUP SIMULATOR"; pTitle = "EASTERN CONFERENCE (16 TEAMS)"; }
-        else if (PO_FILTER === "W") { rows = rows.filter(x => x.conf === "W"); title = "WESTERN CONFERENCE — PLAYOFF & CUP SIMULATOR"; pTitle = "WESTERN CONFERENCE (16 TEAMS)"; }
-        else if (PO_FILTER === "CUP") { rows = rows.sort((a,b) => b.cupPct - a.cupPct).slice(0, 12); title = "TOP 12 STANLEY CUP CONTENDERS (10,000 SIMS)"; pTitle = "STANLEY CUP PROBABILITY LEADERBOARD"; }
-        else if (isLotto) { rows = rows.sort((a,b) => b.lotto1Pct - a.lotto1Pct).slice(0, 12); title = "2027 NHL DRAFT LOTTERY WATCH (#1 OVERALL)"; pTitle = "LOTTERY ODDS LEADERBOARD (BOTTOM 12)"; sub = "Exact NHL Draft Lottery weights applied across 10,000 simulated season endings"; }
+        if (PO_FILTER === "E") { rows = rows.filter(x => x.conf === "E"); title = "EASTERN CONFERENCE — PLAYOFF & CUP SIMULATOR"; pTitle = "EASTERN CONFERENCE (16 TEAMS)"; kpiV = "EAST"; kpiL = "16 TEAMS · 84 GP"; }
+        else if (PO_FILTER === "W") { rows = rows.filter(x => x.conf === "W"); title = "WESTERN CONFERENCE — PLAYOFF & CUP SIMULATOR"; pTitle = "WESTERN CONFERENCE (16 TEAMS)"; kpiV = "WEST"; kpiL = "16 TEAMS · 84 GP"; }
+        else if (PO_FILTER === "CUP") { rows = rows.sort((a,b) => b.cupPct - a.cupPct).slice(0, 12); title = "STANLEY CUP CONTENDERS — TOP 12 PROBABILITIES"; pTitle = "STANLEY CUP PROBABILITY LEADERBOARD"; kpiV = "TOP 12"; kpiL = "BEST-OF-7 BRACKET SIMS"; }
+        else if (isLotto) { rows = rows.sort((a,b) => b.lotto1Pct - a.lotto1Pct).slice(0, 12); title = "2027 NHL DRAFT LOTTERY WATCH (#1 OVERALL)"; pTitle = "LOTTERY ODDS LEADERBOARD (BOTTOM 12)"; sub = "Exact NHL Draft Lottery weights applied across 10,000 simulated season endings"; kpiV = "2027 DRAFT"; kpiL = "10,000 LOTTERY SIMS"; }
         body = `<div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>${pTitle}</span><span>84-GAME PROJECTION · 10,000 SIMS</span></div>${richTable(rows)}</div>`;
       }
 
-      return headerHtml(title, sub,
-        ["V11.8 BAYESIAN 5-YR", "10,000 MONTE CARLO SIMS", "TRUE SCHEDULE + B2B"],
-        isLotto ? `${lottoFav.t || "—"} ${lottoFav.lotto1Pct || 0}%` : `${cupFav.t || "—"} ${cupFav.cupPct || 0}%`,
-        isLotto ? "#1 OVERALL LOTTERY FAVORITE" : "STANLEY CUP FAVORITE",
-        isLotto ? [lottoFav.t] : [cupFav.t], theme)
+      return headerHtml(title, sub, ["BAYESIAN 5-YR MODEL", "10,000 MONTE CARLO SIMS", "TRUE SCHEDULE + B2B"], kpiV, kpiL, [], theme)
         + `<div class="body">${body}</div>`
         + footerHtml("Playoff & Stanley Cup Monte Carlo Engine", theme);
     }
 
-    /* ================= 2. TONIGHT'S LEVERAGE (LEAGUE MONOCHROME HEADER) ================= */
+    /* ================= 2. TONIGHT'S SLATE (NEUTRAL HEADER + RICH TEAM COLORS ON CARDS) ================= */
     function renderLeverage() {
       const lev = DB.leverage || {};
       const games = (lev.games || []).slice(0, 12);
       const cal = DB.calibration || {};
       const xgm = (DB.pbpMeta && DB.pbpMeta.xg_model) || {};
-      const top = games[0] || {};
       const cols = games.length <= 6 ? 2 : 3;
       const theme = { mode: "league" };
 
       const cards = games.map((g, i) => {
         const { ac, hc } = resolvePairColors(g.away, g.home);
+        const wash = `linear-gradient(90deg, ${hexToRgba(ac, 0.08)} 0%, #FFFFFF 36%, #FFFFFF 64%, ${hexToRgba(hc, 0.08)} 100%)`;
+        const stripe = `linear-gradient(90deg, ${ac} 0%, ${ac} 49.5%, ${hc} 50.5%, ${hc} 100%)`;
+        const aSw = Number(g.aPoSwing || 0).toFixed(1);
+        const hSw = Number(g.hPoSwing || 0).toFixed(1);
         return `<div class="lev-card ${i === 0 ? "top" : ""}">
-          <div class="lev-top">
-            <div class="lev-match">
-              ${tmChip(g.away, 24)} ${g.aB2b ? '<span class="b2b-tag">B2B</span>' : ""}
-              <span style="color:#6B7280;font-size:10.5px;">@</span>
-              ${tmChip(g.home, 24)} ${g.hB2b ? '<span class="b2b-tag">B2B</span>' : ""}
+          <div class="lev-stripe" style="background:${stripe};"></div>
+          <div class="lev-inner" style="background:${wash};">
+            <div class="lev-top">
+              <div class="lev-match">
+                ${tmChip(g.away, 25)} ${g.aB2b ? '<span class="b2b-tag">B2B</span>' : ""}
+                <span style="color:#6B7280;font-size:10.5px;">@</span>
+                ${tmChip(g.home, 25)} ${g.hB2b ? '<span class="b2b-tag">B2B</span>' : ""}
+              </div>
+              <div class="lev-swing">${i === 0 ? "★ " : ""}${g.totalLeverage.toFixed(1)}% SWING</div>
             </div>
-            <div class="lev-swing">${g.totalLeverage.toFixed(1)}% SWING</div>
-          </div>
-          <div class="prob-split">
-            <div style="width:${g.aWinPct}%;background:${ac};"></div>
-            <div style="width:${g.hWinPct}%;background:${hc};"></div>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#111317;">
-            <span>${esc(g.away)} <b style="color:${g.aWinPct>=50?W.green:"#374151"};">${g.aWinPct.toFixed(1)}%</b> <span style="color:#6B7280;font-size:9.5px;">(±${g.aPoSwing}%)</span></span>
-            <span>${esc(g.home)} <b style="color:${g.hWinPct>=50?W.green:"#374151"};">${g.hWinPct.toFixed(1)}%</b> <span style="color:#6B7280;font-size:9.5px;">(±${g.hPoSwing}%)</span></span>
+            <div class="prob-split">
+              <div style="width:${g.aWinPct}%;background:${ac};"></div>
+              <div style="width:${g.hWinPct}%;background:${hc};"></div>
+              <div class="prob-mid"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:10.6px;font-weight:800;color:#111317;">
+              <span>${esc(g.away)} <b style="color:${ac};">${g.aWinPct.toFixed(1)}%</b> <span style="color:#6B7280;font-size:9.3px;">(±${aSw}%)</span></span>
+              <span>${esc(g.home)} <b style="color:${hc};">${g.hWinPct.toFixed(1)}%</b> <span style="color:#6B7280;font-size:9.3px;">(±${hSw}%)</span></span>
+            </div>
           </div>
         </div>`;
       }).join("");
 
+      const accTxt = cal.accuracy_pct != null ? `${cal.accuracy_pct}% (${cal.graded_games} GP)` : `${Object.keys(cal.pending||{}).length} Pending Picks`;
+
       return headerHtml("TONIGHT'S NHL SLATE & PLAYOFF LEVERAGE",
         "Pre-game win probabilities & exact playoff-odds swing from 10,000 V11 season simulations",
-        ["V11.8 PRE-GAME MODEL", `SLATE: ${lev.slate_date || "LIVE"}`, `${games.length} GAMES TONIGHT`],
-        top.away ? `${top.away} @ ${top.home}` : "—", top.totalLeverage ? `TOP LEVERAGE: ${top.totalLeverage}% SWING` : "NO GAMES",
-        top.away ? [top.away, top.home] : [], theme)
+        ["PRE-GAME MODEL", `SLATE: ${lev.slate_date || "TODAY"}`, "SORTED BY PLAYOFF LEVERAGE"],
+        `${games.length} GAMES`, lev.slate_date || "TONIGHT'S SLATE", [], theme)
         + `<div class="body">
-            <div class="kpi-grid">
-              <div class="kpi-box"><div class="kpi-v good">${xgm.auc || "—"}</div><div class="kpi-l">HGB xG MODEL OOF AUC</div></div>
-              <div class="kpi-box"><div class="kpi-v good">${xgm.brier || "—"}</div><div class="kpi-l">xG BRIER SCORE (${(xgm.shots||0).toLocaleString()} SHOTS)</div></div>
-              <div class="kpi-box"><div class="kpi-v good">${cal.accuracy_pct != null ? cal.accuracy_pct + "%" : Object.keys(cal.pending||{}).length + " LOGGED"}</div><div class="kpi-l">${cal.graded_games ? `PRE-GAME ACCURACY (${cal.graded_games} GP)` : "PRE-GAME PICKS PENDING"}</div></div>
-              <div class="kpi-box"><div class="kpi-v edge">${(DB.pbpMeta && DB.pbpMeta.rapm_5v5 && DB.pbpMeta.rapm_5v5.stints || 0).toLocaleString()}</div><div class="kpi-l">5v5 RAPM STINTS INDEXED</div></div>
+            <div class="meta-ribbon">
+              <span>HGB xG OOF AUC: <b style="color:${W.green};">${xgm.auc || "—"}</b></span>
+              <span>xG BRIER: <b style="color:${W.green};">${xgm.brier || "—"}</b> (${(xgm.shots||0).toLocaleString()} shots)</span>
+              <span>PRE-GAME LEDGER: <b style="color:${W.blue};">${accTxt}</b></span>
+              <span>5v5 RAPM STINTS: <b style="color:${W.blueViolet};">${(DB.pbpMeta && DB.pbpMeta.rapm_5v5 && DB.pbpMeta.rapm_5v5.stints || 0).toLocaleString()}</b></span>
             </div>
             <div style="display:grid;grid-template-columns:repeat(${cols},1fr);grid-auto-rows:1fr;gap:14px;flex:1;min-height:0;">
               ${cards || '<div style="color:#6B7280;">No scheduled games found.</div>'}
@@ -937,7 +1055,7 @@
         + footerHtml("Pre-Game Probabilities & Playoff Leverage", theme);
     }
 
-    /* ================= 3. POST-GAME & LIVE MODULE V11.8 ================= */
+    /* ================= 3. POST-GAME & LIVE MODULE V11.9 (5 SUB-VIEWS) ================= */
     function renderGsBarAxis(p, zero, posScale, negScale) {
       let bars = "";
       if (p.pos === "G") {
@@ -961,9 +1079,9 @@
       const g = PG_CURRENT_CARD;
       if (!g) {
         const msg = PG_MODE === "live"
-          ? "No games are LIVE right now — switch to 'By Date' or click '↻ Sync Live Branch' on game night."
+          ? "No games are LIVE right now — switch to 'By Date' or click '↻ Sync Live' on game night."
           : "Loading game archive...";
-        return headerHtml("POST-GAME & LIVE IMPACT FACTORY", msg, ["V11.8 LIVE BRANCH", "FULL SEASON ARCHIVE"], "—", "—", [], { mode: "league" })
+        return headerHtml("POST-GAME & LIVE IMPACT FACTORY", msg, ["LIVE BRANCH", "FULL SEASON ARCHIVE"], "—", "—", [], { mode: "league" })
           + `<div class="body"><div style="margin:auto;color:#6B7280;font-weight:800;font-size:13px;">${esc(msg)}</div></div>`
           + footerHtml("Post-Game & Live Impact Factory", { mode: "league" });
       }
@@ -977,19 +1095,20 @@
       const dtwA = is5 && g.dtwAway5 != null ? g.dtwAway5 : g.dtwAway;
       const pills = [isLive ? `LIVE · ${g.status}` : `FINAL · ${g.date}`, is5 ? "5v5 ONLY" : "ALL SITUATIONS", "HGB xG + BOXSCORE ON-ICE"];
 
-      // --- SUB-VIEW 1 : MATCH OVERVIEW (SUBTLE 2-TEAM GRADIENT AWAY -> HOME) ---
+      // --- SUB-VIEW 1 : MATCH OVERVIEW (CLEAN, GENEROUS SHOT MAP & GAME FLOW) ---
       if (PG_SUB === "overview") {
         const theme = { mode: "matchup", away: g.away, home: g.home };
         const flow = g.flow || [];
         const maxM = Math.max(60, ...flow.map(p => p.m));
         const maxXg = Math.max(2.2, hXg, aXg) * 1.15;
         const fx = m => 38 + (m / maxM) * 496;
-        const fy = v => 136 - (v / maxXg) * 114;
+        const fy = v => 182 - (v / maxXg) * 158;
         const hKey = (is5 && flow[0] && flow[0].h5 != null) ? "h5" : "h";
         const aKey = (is5 && flow[0] && flow[0].a5 != null) ? "a5" : "a";
 
         const polyH = flow.map(p => `${fx(p.m).toFixed(1)},${fy(p[hKey]).toFixed(1)}`).join(" ");
         const polyA = flow.map(p => `${fx(p.m).toFixed(1)},${fy(p[aKey]).toFixed(1)}`).join(" ");
+        let lastTagX = -999;
         const goalDots = flow.map((p, idx) => {
           if (p.g !== 1) return "";
           if (is5 && p.sit && p.sit !== "5v5") return "";
@@ -998,18 +1117,20 @@
           const yVal = isHG ? p[hKey] : p[aKey];
           const xPos = fx(p.m), yPos = fy(yVal);
           const gFill = isHG ? W.yellowOrange : W.blue;
-          const gStroke = "#111317";
-          const tmCode = isHG ? g.home : g.away;
-          const tagTxt = [tmCode, (p.sit && p.sit !== "5v5" && p.sit !== "EV") ? p.sit : ""].filter(Boolean).join(" ");
-          const tag = `<text x="${xPos.toFixed(1)}" y="${(yPos - 7).toFixed(1)}" fill="${gStroke}" font-size="7.2" font-weight="900" text-anchor="middle">${esc(tagTxt)}</text>`;
-          return `<circle cx="${xPos.toFixed(1)}" cy="${yPos.toFixed(1)}" r="4.5" fill="${gFill}" stroke="${gStroke}" stroke-width="1.6"/>${tag}`;
+          let tag = "";
+          if (p.sit && p.sit !== "5v5" && p.sit !== "EV") {
+            const dy = (Math.abs(xPos - lastTagX) < 18) ? -14 : -8;
+            lastTagX = xPos;
+            tag = `<text x="${xPos.toFixed(1)}" y="${(yPos + dy).toFixed(1)}" fill="#111317" font-size="7.6" font-weight="900" text-anchor="middle">${esc(p.sit)}</text>`;
+          }
+          return `<circle cx="${xPos.toFixed(1)}" cy="${yPos.toFixed(1)}" r="4.6" fill="${gFill}" stroke="#111317" stroke-width="1.6"/>${tag}`;
         }).join("");
 
-        let yLblH = Math.max(18, Math.min(134, fy(hXg) + 3));
-        let yLblA = Math.max(18, Math.min(134, fy(aXg) + 3));
-        if (Math.abs(yLblH - yLblA) < 15) {
-          if (hXg >= aXg) { yLblH = Math.max(16, yLblH - 7); yLblA = Math.min(136, yLblA + 8); }
-          else { yLblA = Math.max(16, yLblA - 7); yLblH = Math.min(136, yLblH + 8); }
+        let yLblH = Math.max(20, Math.min(178, fy(hXg) + 3));
+        let yLblA = Math.max(20, Math.min(178, fy(aXg) + 3));
+        if (Math.abs(yLblH - yLblA) < 16) {
+          if (hXg >= aXg) { yLblH = Math.max(18, yLblH - 8); yLblA = Math.min(180, yLblA + 9); }
+          else { yLblA = Math.max(18, yLblA - 8); yLblH = Math.min(180, yLblH + 9); }
         }
 
         const pBox = g.box || { away: { pXg: [0,0,0] }, home: { pXg: [0,0,0] } };
@@ -1017,20 +1138,20 @@
           `<span style="background:#F9FAFB;border:1px solid #D1D5DB;border-radius:5px;padding:2px 7px;font-size:8.6px;font-weight:800;color:#374151;">P${i+1}: <b style="color:${ac};">${(pBox.away.pXg||[0,0,0])[i]}</b> – <b style="color:${hc};">${(pBox.home.pXg||[0,0,0])[i]}</b></span>`
         ).join("");
 
-        const flowSvg = `<svg viewBox="0 0 620 156" style="width:100%;height:100%;background:#FFFFFF;border-radius:8px;border:1px solid #D1D5DB;display:block;">
-          <line x1="38" y1="22" x2="534" y2="22" stroke="#F3F4F6" stroke-width="1"/>
-          <line x1="38" y1="79" x2="534" y2="79" stroke="#E5E7EB" stroke-dasharray="3 3"/>
-          <line x1="38" y1="136" x2="534" y2="136" stroke="#9CA3AF" stroke-width="1.2"/>
-          <line x1="${fx(20)}" y1="16" x2="${fx(20)}" y2="136" stroke="#D1D5DB" stroke-dasharray="4 3"/>
-          <line x1="${fx(40)}" y1="16" x2="${fx(40)}" y2="136" stroke="#D1D5DB" stroke-dasharray="4 3"/>
-          <text x="${fx(10)}" y="150" fill="#6B7280" font-size="9" text-anchor="middle" font-weight="800">P1</text>
-          <text x="${fx(30)}" y="150" fill="#6B7280" font-size="9" text-anchor="middle" font-weight="800">P2</text>
-          <text x="${fx(50)}" y="150" fill="#6B7280" font-size="9" text-anchor="middle" font-weight="800">P3</text>
-          <text x="30" y="25" fill="#6B7280" font-size="8.5" text-anchor="end" font-weight="700">${maxXg.toFixed(1)}</text>
-          <text x="30" y="82" fill="#6B7280" font-size="8.5" text-anchor="end" font-weight="700">${(maxXg/2).toFixed(1)}</text>
-          <text x="30" y="139" fill="#6B7280" font-size="8.5" text-anchor="end" font-weight="700">0.0</text>
-          <polyline fill="none" stroke="${ac}" stroke-width="2.9" points="${polyA}"/>
-          <polyline fill="none" stroke="${hc}" stroke-width="2.9" points="${polyH}"/>
+        const flowSvg = `<svg viewBox="0 0 620 206" style="width:100%;height:100%;background:#FFFFFF;border-radius:8px;border:1px solid #D1D5DB;display:block;">
+          <line x1="38" y1="24" x2="534" y2="24" stroke="#F3F4F6" stroke-width="1"/>
+          <line x1="38" y1="103" x2="534" y2="103" stroke="#E5E7EB" stroke-dasharray="3 3"/>
+          <line x1="38" y1="182" x2="534" y2="182" stroke="#9CA3AF" stroke-width="1.2"/>
+          <line x1="${fx(20)}" y1="18" x2="${fx(20)}" y2="182" stroke="#D1D5DB" stroke-dasharray="4 3"/>
+          <line x1="${fx(40)}" y1="18" x2="${fx(40)}" y2="182" stroke="#D1D5DB" stroke-dasharray="4 3"/>
+          <text x="${fx(10)}" y="198" fill="#6B7280" font-size="9.5" text-anchor="middle" font-weight="800">P1</text>
+          <text x="${fx(30)}" y="198" fill="#6B7280" font-size="9.5" text-anchor="middle" font-weight="800">P2</text>
+          <text x="${fx(50)}" y="198" fill="#6B7280" font-size="9.5" text-anchor="middle" font-weight="800">P3</text>
+          <text x="30" y="28" fill="#6B7280" font-size="9" text-anchor="end" font-weight="700">${maxXg.toFixed(1)}</text>
+          <text x="30" y="106" fill="#6B7280" font-size="9" text-anchor="end" font-weight="700">${(maxXg/2).toFixed(1)}</text>
+          <text x="30" y="185" fill="#6B7280" font-size="9" text-anchor="end" font-weight="700">0.0</text>
+          <polyline fill="none" stroke="${ac}" stroke-width="3" points="${polyA}"/>
+          <polyline fill="none" stroke="${hc}" stroke-width="3" points="${polyH}"/>
           ${goalDots}
           <text x="542" y="${yLblH.toFixed(1)}" fill="${hc}" font-size="11" font-weight="900">${esc(g.home)} ${hXg}</text>
           <text x="542" y="${yLblA.toFixed(1)}" fill="${ac}" font-size="11" font-weight="900">${esc(g.away)} ${aXg}</text>
@@ -1073,23 +1194,6 @@
             ${shotDots}
           </svg>`;
 
-        const keyEvents = (g.shots || [])
-          .filter(s => (!is5 || s.is5 === 1) && (s.g === 1 || s.xg >= 0.16))
-          .slice(-4)
-          .reverse();
-        const filmHtml = keyEvents.length ? keyEvents.map(ev => {
-          const evTm = ev.h === 1 ? g.home : g.away;
-          const evCol = ev.g === 1 ? (ev.h === 1 ? W.yellowOrange : W.blue) : "#4B5563";
-          const kind = ev.g === 1 ? `GOAL ${ev.sit && ev.sit !== "5v5" ? ev.sit : ""}` : "BIG CHANCE";
-          return `<div class="film-ev">
-            <span class="film-tag" style="background:${evCol};">${esc(kind.trim())}</span>
-            <span style="color:#6B7280;min-width:34px;">${ev.m}'</span>
-            <b style="color:#111317;min-width:28px;">${esc(evTm)}</b>
-            <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ev.p || "Shot")}</span>
-            <b style="color:${W.green};">${ev.xg.toFixed(2)} xG</b>
-          </div>`;
-        }).join("") : `<div class="film-ev" style="color:#6B7280;">No high-danger events in selection.</div>`;
-
         const top3 = (g.top3 || (g.topImpact || []).slice(0, 3));
         const starsHtml = top3.map((p, idx) => `
           <div class="star-row ${idx === 0 ? "s1" : ""}">
@@ -1106,10 +1210,14 @@
             </div>
           </div>`).join("");
 
-        const gkA = ((g.goalies && g.goalies.away) || [])[0];
-        const gkH = ((g.goalies && g.goalies.home) || [])[0];
-        const gkCard = (gk, tmAb) => gk ? `
-          <div class="gk-box">
+        const gksA = (g.goalies && g.goalies.away) || [];
+        const gksH = (g.goalies && g.goalies.home) || [];
+        const gkCard = (gks, tmAb) => {
+          const gk = gks[0];
+          if (!gk) return `<div class="gk-box" style="color:#9CA3AF;font-size:10px;">${tmChip(tmAb, 18)} No goalie data</div>`;
+          const hdTxt = gk.hdSog > 0 ? `HD <b>${gk.hdSv}/${gk.hdSog}</b> (${gk.hdSvPct}%)` : `HD <b>0/0</b> (—)`;
+          const bk = gks[1] ? `<div style="font-size:8px;color:#6B7280;border-top:1px dashed #E5E7EB;padding-top:3px;">+ ${esc(gks[1].n.split(" ").slice(-1)[0])}: ${gks[1].sv}/${gks[1].sogA} SV (${gks[1].gsax>=0?"+":""}${gks[1].gsax} GSAx)</div>` : "";
+          return `<div class="gk-box">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:10.5px;font-weight:900;color:#111317;">${tmChip(tmAb, 18, false)} ${esc(gk.n.split(" ").slice(-1)[0])}</span>
               <span style="font-size:12px;font-weight:900;color:${gk.gsax>=0?W.green:W.red};">${gk.gsax>=0?"+":""}${gk.gsax.toFixed(2)} GSAx</span>
@@ -1117,9 +1225,11 @@
             <div style="display:flex;justify-content:space-between;font-size:9px;font-weight:700;color:#4B5563;">
               <span><b>${gk.sv}/${gk.sogA}</b> SV (${gk.svPct.toFixed(3)})</span>
               <span>xGA <b>${gk.xga}</b></span>
-              <span>HD <b>${gk.hdSv}/${gk.hdSog}</b> (${gk.hdSvPct}%)</span>
+              <span>${hdTxt}</span>
             </div>
-          </div>` : `<div class="gk-box" style="color:#9CA3AF;font-size:10px;">${tmChip(tmAb, 18)} No goalie data</div>`;
+            ${bk}
+          </div>`;
+        };
 
         const ba = pBox.away || {}, bh = pBox.home || {};
         const metrics = [
@@ -1142,37 +1252,33 @@
           </div>`;
         }).join("");
 
-        return headerHtml(`${g.away} ${g.aScore} — ${g.hScore} ${g.home} · MATCH OVERVIEW`,
-          `Expected Goals: ${g.away} ${aXg} vs ${g.home} ${hXg} · 10,000-Shot Deserve-to-Win O'Meter + Goalie Battle`,
-          pills, `${dtwH.toFixed(1)}%`, `${g.home} DESERVE-TO-WIN`, [g.away, g.home], theme)
+        return headerHtml(`${g.away} @ ${g.home} · MATCH OVERVIEW`,
+          `Expected Goals: ${g.away} ${aXg} vs ${g.home} ${hXg} · Shot Map, Cumulative xG Flow & Analytical Boxscore`,
+          pills, `${g.aScore} — ${g.hScore}`, `${g.status || "FINAL"} · ${g.date}`, [g.away, g.home], theme)
           + `<div class="body">
               <div class="panel" style="padding:9px 15px;flex-shrink:0;gap:5px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#111317;">
                   <span>${tmChip(g.away, 20)} <span style="color:${ac};">${dtwA.toFixed(1)}% Deserve-to-Win</span> · ${aXg} xG</span>
-                  <span style="color:${W.yellowOrange};">${isLive ? "LIVE · " + esc(g.status) : "1ST STAR: " + esc((g.star1||{}).n||"—")}</span>
+                  <span style="font-size:9px;color:#6B7280;letter-spacing:0.5px;">${isLive ? "LIVE · " + esc(g.status) : "10,000-SHOT DESERVE-TO-WIN O'METER"}</span>
                   <span>${hXg} xG · <span style="color:${hc};">${dtwH.toFixed(1)}% Deserve-to-Win</span> ${tmChip(g.home, 20)}</span>
                 </div>
                 <div class="prob-split" style="height:10px;">
                   <div style="width:${dtwA}%;background:${ac};"></div>
                   <div style="width:${dtwH}%;background:${hc};"></div>
+                  <div class="prob-mid"></div>
                 </div>
               </div>
               <div class="grid-pg">
                 <div style="display:flex;flex-direction:column;gap:12px;min-height:0;">
-                  <div class="panel" style="flex:1.12;min-height:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>SHOT MAP (WHITE ICE)</span><span>${is5?"5v5 ONLY":"ALL SITUATIONS"}</span></div>${rinkSvg}</div>
-                  <div class="panel" style="flex:1.22;min-height:0;gap:6px;">
-                    <div class="ph"><span class="ph-l"><i class="dot"></i>GAME FLOW &amp; LIVE MATCH FILM</span><span style="display:flex;gap:5px;">${pPills}</span></div>
+                  <div class="panel" style="flex:1.28;min-height:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>SHOT MAP (WHITE ICE)</span><span>${is5?"5v5 ONLY":"ALL SITUATIONS"}</span></div>${rinkSvg}</div>
+                  <div class="panel" style="flex:1;min-height:0;">
+                    <div class="ph"><span class="ph-l"><i class="dot"></i>CUMULATIVE xG GAME FLOW</span><span style="display:flex;gap:5px;">${pPills}</span></div>
                     <div style="flex:1;min-height:0;">${flowSvg}</div>
-                    <div class="film-bar">
-                      <span>MATCH FILM (LAST KEY EVENTS)</span>
-                      <span style="color:${isLive || LIVE_AUTO ? W.green : "#6B7280"};">${isLive ? "LIVE · AUTO-REFRESH 30s" : (LIVE_AUTO ? "AUTO-REFRESH 30s ON" : "ARCHIVE FEED")}</span>
-                    </div>
-                    <div class="film-list">${filmHtml}</div>
                   </div>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:12px;min-height:0;">
                   <div class="panel" style="flex-shrink:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>TOP 3 GAME SCORE PERFORMANCES</span><span>5v5 ON-ICE + INDIVIDUAL</span></div><div style="display:flex;flex-direction:column;gap:7px;">${starsHtml}</div></div>
-                  <div class="panel" style="flex-shrink:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>GOALIE BATTLE</span><span>GSAx &amp; HIGH-DANGER SV%</span></div><div class="gk-grid">${gkCard(gkA, g.away)}${gkCard(gkH, g.home)}</div></div>
+                  <div class="panel" style="flex-shrink:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>GOALIE BATTLE</span><span>GSAx &amp; HIGH-DANGER SV%</span></div><div class="gk-grid">${gkCard(gksA, g.away)}${gkCard(gksH, g.home)}</div></div>
                   <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>ANALYTICAL BOXSCORE</span><span>${esc(g.away)} vs ${esc(g.home)}</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">${mboxHtml}</div></div>
                 </div>
               </div>
@@ -1180,7 +1286,140 @@
           + footerHtml(`Post-Game Match Overview · ${g.away} @ ${g.home} (${g.date})`, theme);
       }
 
-      // --- SUB-VIEWS 2 & 3 : FULL TEAM GAME SCORE IMPACT (SINGLE TEAM COLORS) ---
+      // --- SUB-VIEW 5 : SCORING SUMMARY & LIVE FILM (WITH NHL SCORER PORTRAITS) ---
+      if (PG_SUB === "film") {
+        const theme = { mode: "matchup", away: g.away, home: g.home };
+        // Utilise g.scoring (Schema V5) ou fallback propre depuis g.shots si l'archive V5 n'a pas encore tourné
+        let goals = Array.isArray(g.scoring) ? g.scoring : null;
+        if (!goals) {
+          let ra = 0, rh = 0;
+          goals = (g.shots || []).filter(s => s.g === 1).map(s => {
+            const per = s.m <= 20 ? 1 : (s.m <= 40 ? 2 : (s.m <= 60 ? 3 : 4));
+            const pSec = Math.max(0, Math.round((s.m - (per - 1) * 20) * 60));
+            const tStr = `${String(Math.floor(pSec / 60)).padStart(2, "0")}:${String(pSec % 60).padStart(2, "0")}`;
+            if (s.h === 1) rh++; else ra++;
+            return {
+              per, pType: per > 3 ? "OT" : "REG", t: tStr, m: s.m,
+              tm: s.h === 1 ? g.home : g.away, h: s.h,
+              sit: s.sit === "PP" ? "PPG" : (s.sit === "SH" ? "SHG" : (s.sit === "EN" ? "EN" : "EV")),
+              pid: 0, n: s.p || "Scorer", hs: "", gNum: 0, assists: "Run V11.9 Engine for assists & portraits",
+              st: (s.st || "Wrist").replace(/-/g, " "), xg: s.xg, aSc: ra, hSc: rh
+            };
+          });
+        }
+
+        const isCompact = goals.length >= 8;
+        const mugSz = goals.length >= 10 ? 26 : (goals.length >= 8 ? 30 : 36);
+        const byPer = new Map();
+        goals.forEach(gl => {
+          const k = gl.pType === "OT" || gl.per > 3 ? "OVERTIME" : (gl.per === 1 ? "1ST PERIOD" : (gl.per === 2 ? "2ND PERIOD" : "3RD PERIOD"));
+          if (!byPer.has(k)) byPer.set(k, []);
+          byPer.get(k).push(gl);
+        });
+
+        let scoringHtml = "";
+        if (!goals.length) {
+          scoringHtml = `<div style="margin:auto;color:#6B7280;font-weight:800;font-size:12px;">No regulation/OT goals scored.</div>`;
+        } else {
+          for (const [perLbl, list] of byPer.entries()) {
+            scoringHtml += `<div class="sc-per-hdr"><span>${perLbl}</span><span>${list.length} GOAL${list.length>1?"S":""}</span></div>`;
+            list.forEach(gl => {
+              const gCol = gl.h === 1 ? hc : ac;
+              const sitBg = gl.sit === "PPG" ? W.red : (gl.sit === "SHG" ? W.blueViolet : (gl.sit === "EN" ? "#4B5563" : ""));
+              const sitTag = (gl.sit && gl.sit !== "EV") ? `<span class="sc-sit" style="background:${sitBg};">${esc(gl.sit)}</span>` : "";
+              const leadTxt = gl.aSc === gl.hSc ? `${gl.aSc}-${gl.hSc} Tied` : (gl.aSc > gl.hSc ? `${gl.aSc}-${gl.hSc} ${g.away}` : `${gl.hSc}-${gl.aSc} ${g.home}`);
+              const mugImg = gl.hs
+                ? `<img class="sc-mug nhl-mug" crossorigin="anonymous" src="${esc(gl.hs)}" data-fallback="assets/logos/${esc(gl.tm)}.svg" width="${mugSz}" height="${mugSz}" alt="${esc(gl.n)}" onerror="this.src='assets/logos/${esc(gl.tm)}.svg';this.style.objectFit='contain';this.style.padding='3px';"/>`
+                : `<img class="sc-mug" src="assets/logos/${esc(gl.tm)}.svg" width="${mugSz}" height="${mugSz}" style="object-fit:contain;padding:3px;" alt="${esc(gl.tm)}"/>`;
+              scoringHtml += `<div class="sc-goal-card ${isCompact?"compact":""}" style="border-left-color:${gCol};">
+                <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
+                  ${mugImg}
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:${isCompact?"10.8":"11.6"}px;font-weight:900;color:#111317;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                      ${esc(gl.n)}${gl.gNum ? ` <span style="color:#6B7280;font-weight:700;">(${gl.gNum})</span>` : ""}${sitTag}
+                    </div>
+                    <div style="display:flex;align-items:center;gap:5px;font-size:8.8px;color:#4B5563;font-weight:700;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                      ${tmChip(gl.tm, 15, false)} <span>${esc(gl.assists)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="sc-pills">
+                  <div class="sc-pill"><div class="sc-pill-v">${esc(leadTxt)}</div><div class="sc-pill-l">SCORE</div></div>
+                  <div class="sc-pill"><div class="sc-pill-v">${esc(gl.t)}</div><div class="sc-pill-l">TIME</div></div>
+                  <div class="sc-pill" style="min-width:78px;"><div class="sc-pill-v">${esc(gl.st)}</div><div class="sc-pill-l" style="color:${W.green};">${Number(gl.xg||0).toFixed(2)} xG</div></div>
+                </div>
+              </div>`;
+            });
+          }
+        }
+
+        // Tableau par période (droite haut)
+        const bx = g.box || { away: {}, home: {} };
+        const aPG = bx.away.pG || [0,0,0], hPG = bx.home.pG || [0,0,0];
+        const aPSog = bx.away.pSog || [0,0,0], hPSog = bx.home.pSog || [0,0,0];
+        const aPXg = bx.away.pXg || [0,0,0], hPXg = bx.home.pXg || [0,0,0];
+        const aPHd = bx.away.pHd || [0,0,0], hPHd = bx.home.pHd || [0,0,0];
+
+        const perTbl = `<table>
+          <thead><tr><th>PERIOD</th><th class="ctr">GOALS</th><th class="ctr">SHOTS</th><th class="ctr">xG</th><th class="ctr">HD CHANCES</th></tr></thead>
+          <tbody>
+            ${[0, 1, 2].map(i => `<tr>
+              <td style="color:#4B5563;">Period ${i+1}</td>
+              <td class="ctr"><b style="color:${ac};">${aPG[i]}</b> – <b style="color:${hc};">${hPG[i]}</b></td>
+              <td class="ctr">${aPSog[i]} – ${hPSog[i]}</td>
+              <td class="ctr"><b style="color:${aPXg[i]>=hPXg[i]?ac:"#4B5563"};">${Number(aPXg[i]).toFixed(2)}</b> – <b style="color:${hPXg[i]>=aPXg[i]?hc:"#4B5563"};">${Number(hPXg[i]).toFixed(2)}</b></td>
+              <td class="ctr">${aPHd[i]} – ${hPHd[i]}</td>
+            </tr>`).join("")}
+            <tr style="background:#F3F4F6;border-top:1.5px solid #D1D5DB;">
+              <td><b>TOTAL</b></td>
+              <td class="ctr"><b style="color:${ac};">${g.aScore}</b> – <b style="color:${hc};">${g.hScore}</b></td>
+              <td class="ctr"><b>${bx.away.sog||0} – ${bx.home.sog||0}</b></td>
+              <td class="ctr"><b style="color:${ac};">${g.aXg}</b> – <b style="color:${hc};">${g.hXg}</b></td>
+              <td class="ctr"><b>${bx.away.hd||0} – ${bx.home.hd||0}</b></td>
+            </tr>
+          </tbody>
+        </table>`;
+
+        // Top 7 plus grosses chances sauvées / ratées (droite bas)
+        const bigSaves = (g.shots || []).filter(s => s.g === 0).sort((a, b) => b.xg - a.xg).slice(0, 7);
+        const bigSavesHtml = bigSaves.length ? bigSaves.map(s => {
+          const tm = s.h === 1 ? g.home : g.away;
+          return `<div class="chance-row">
+            ${tmChip(tm, 18, false)}
+            <span style="color:#6B7280;min-width:34px;font-size:9px;">${s.m}'</span>
+            <div style="flex:1;min-width:0;">
+              <b style="color:#111317;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;">${esc(s.p || "Shot")}</b>
+              <span style="font-size:8.2px;color:#6B7280;">${esc((s.st||"wrist") + (s.reb?" · Rebound":"") + (s.rush?" · Rush":""))}</span>
+            </div>
+            <span style="font-weight:900;color:${W.blueViolet};">${s.xg.toFixed(2)} xG</span>
+          </div>`;
+        }).join("") : `<div style="color:#6B7280;font-size:10px;padding:12px 0;">No unconverted high-danger chances.</div>`;
+
+        return headerHtml(`${g.away} @ ${g.home} · SCORING & MATCH FILM`,
+          `Complete goal-by-goal scoring ledger with NHL portraits, period splits & biggest unconverted xG chances`,
+          pills, `${g.aScore} — ${g.hScore}`, `${g.status || "FINAL"} · ${g.date}`, [g.away, g.home], theme)
+          + `<div class="body">
+              <div class="grid-film">
+                <div class="panel fill">
+                  <div class="ph"><span class="ph-l"><i class="dot"></i>SCORING SUMMARY (${goals.length} GOALS)</span><span style="color:${isLive||LIVE_AUTO?W.green:"#6B7280"};">${isLive ? "LIVE · AUTO-REFRESH 30s" : "BY PERIOD · V11 xG"}</span></div>
+                  <div class="sc-feed">${scoringHtml}</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:13px;min-height:0;">
+                  <div class="panel" style="flex-shrink:0;">
+                    <div class="ph"><span class="ph-l"><i class="dot"></i>PERIOD-BY-PERIOD BREAKDOWN</span><span>${esc(g.away)} vs ${esc(g.home)}</span></div>
+                    ${perTbl}
+                  </div>
+                  <div class="panel fill">
+                    <div class="ph"><span class="ph-l"><i class="dot"></i>TOP UNCONVERTED CHANCES</span><span>BIG SAVES &amp; MISSES</span></div>
+                    <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">${bigSavesHtml}</div>
+                  </div>
+                </div>
+              </div>
+            </div>`
+          + footerHtml(`Scoring & Match Film · ${g.away} @ ${g.home} (${g.date})`, theme);
+      }
+
+      // --- SUB-VIEWS 2 & 3 : FULL TEAM GAME SCORE IMPACT ---
       if (PG_SUB === "away" || PG_SUB === "home") {
         const isHome = (PG_SUB === "home");
         const tmAb = isHome ? g.home : g.away;
@@ -1250,7 +1489,7 @@
           + footerHtml(`${tmAb} Full Roster Game Score · ${g.away} @ ${g.home} (${g.date})`, theme);
       }
 
-      // --- SUB-VIEW 4 : SPLIT ROSTERS (SUBTLE 2-TEAM GRADIENT AWAY -> HOME) ---
+      // --- SUB-VIEW 4 : SPLIT ROSTERS ---
       const theme = { mode: "matchup", away: g.away, home: g.home };
       const aList = (g.awayRoster || (g.topImpact || []).filter(p => p.t === g.away)).slice(0, 20);
       const hList = (g.homeRoster || (g.topImpact || []).filter(p => p.t === g.home)).slice(0, 20);
@@ -1274,8 +1513,8 @@
         </div>`;
       }).join("")}</div>`;
 
-      return headerHtml(`${g.away} ${g.aScore} — ${g.hScore} ${g.home} · FULL ROSTERS GAME SCORE`,
-        `Complete 40-player On-Ice + Individual Game Score breakdown · ${g.away} ${g.aXg} xG vs ${g.home} ${g.hXg} xG`,
+      return headerHtml(`${g.away} @ ${g.home} · FULL ROSTERS GAME SCORE`,
+        `Complete On-Ice + Individual Game Score breakdown · ${g.away} ${g.aXg} xG vs ${g.home} ${g.hXg} xG`,
         pills, `${g.aScore} — ${g.hScore}`, `${g.status || "FINAL"} · ${g.date}`, [g.away, g.home], theme)
         + `<div class="body"><div class="grid-2">
             <div class="panel fill"><div class="ph"><span class="ph-l">${tmChip(g.away, 18)} AWAY ROSTER (${aList.length})</span><span>${g.aXg} xG · ${g.dtwAway.toFixed(0)}% DTW</span></div>${makeSplit(aList)}</div>
@@ -1284,11 +1523,10 @@
         + footerHtml(`Full Rosters Split Impact · ${g.away} @ ${g.home} (${g.date})`, theme);
     }
 
-    /* ================= 4. SPATIAL HEATMAPS 32T & NHL EDGE (TEAM-COLORED HEADER & FOOTER) ================= */
+    /* ================= 4. SPATIAL HEATMAPS 32T & NHL EDGE ================= */
     function heatColorLight(val, isDef) {
       const intensity = Math.min(1, Math.abs(val) / 48);
       if (Math.abs(val) < 4) return "rgba(255,255,255,0)";
-      // Classic Wheel: Red (#C62828) danger/threat vs Blue (#1565C0) cold offense or Blue-Green (#00796B) suppression
       if (val > 0) return `rgba(198,40,40,${(0.16 + intensity * 0.68).toFixed(2)})`;
       return isDef
         ? `rgba(0,121,107,${(0.15 + intensity * 0.64).toFixed(2)})`
@@ -1329,7 +1567,7 @@
       const ed = ((DB.edge && DB.edge.teams) || {})[HM_TEAM] || {};
       const tm = ((DB.teamsMc && DB.teamsMc.teams) || []).find(x => x.t === HM_TEAM) || { name: HM_TEAM, rec: "—", xgfPct: 50 };
       const theme = { mode: "team", team: HM_TEAM };
-      if (!hm) return headerHtml("SPATIAL HEATMAPS", "No heatmap data", ["V11.8"], "—", "—", [HM_TEAM], theme);
+      if (!hm) return headerHtml("SPATIAL HEATMAPS", "No heatmap data", ["SPATIAL xG"], "—", "—", [HM_TEAM], theme);
 
       const zLine = (z, isDef) => ["lowSlot", "highSlot", "flanks", "point"].map(k => {
         const v = z[k] || 0;
@@ -1341,7 +1579,7 @@
 
       return headerHtml(`${tm.name.toUpperCase()} — 5v5 SPATIAL THREAT & NHL EDGE`,
         `5v5 xG density vs NHL average (${hm.gp} GP indexed) + official NHL EDGE tracking metrics`,
-        ["V11.8 SPATIAL xG", "5v5 ISOLATED THREAT", "NHL EDGE LIVE"],
+        ["SPATIAL xG MODEL", "5v5 ISOLATED THREAT", "NHL EDGE TRACKING"],
         `${tm.xgfPct}%`, "5v5 xGF% · " + tm.rec, [HM_TEAM], theme)
         + `<div class="body">
             <div class="kpi-grid">
@@ -1366,7 +1604,7 @@
         + footerHtml(`Spatial Threat Heatmaps & NHL EDGE · ${HM_TEAM}`, theme);
     }
 
-    /* ================= 5. WAR / RAPM LEADERBOARD (LEAGUE MONOCHROME OR SINGLE TEAM COLORS) ================= */
+    /* ================= 5. WAR / RAPM LEADERBOARD ================= */
     function renderWarBoard() {
       const q = WAR_QUERY.trim().toLowerCase();
       let list = ((DB.players && DB.players.players) || []).filter(p => {
@@ -1423,16 +1661,17 @@
         </tbody>
       </table></div>`;
 
-      const scopeLbl = (WAR_TEAM !== "ALL" ? WAR_TEAM + " · " : "") + ({ war:"V11 WAR/84", rapm:"TRUE 5v5 RAPM", evd:"5v5 DEFENSE (EVD)", surplus:"CAP SURPLUS" }[WAR_SORT]);
-      return headerHtml(`V11.8 ${scopeLbl} LEADERBOARD`,
+      const sortLbl = { war:"WAR/84", rapm:"TRUE 5v5 RAPM", evd:"5v5 DEFENSE (EVD)", surplus:"CAP SURPLUS" }[WAR_SORT];
+      const title = WAR_TEAM !== "ALL" ? `${WAR_TEAM} — ${sortLbl} LEADERBOARD` : `NHL ${sortLbl} LEADERBOARD`;
+      return headerHtml(title,
         "5-Year Rolling Bayesian WAR/84 blended with Team-Adjusted 5v5 Ridge RAPM · Market Values calibrated to $104M Cap",
         ["5-YR BAYESIAN WINDOW", "7-COMPONENT WAR", "TRUE 5v5 RAPM"],
         `${list.length}`, "PLAYERS MATCHED", WAR_TEAM !== "ALL" ? [WAR_TEAM] : [], theme)
-        + `<div class="body"><div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>TOP 16 NHL PLAYERS</span><span>SORTED BY ${scopeLbl}</span></div>${tbl}</div></div>`
+        + `<div class="body"><div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>TOP 16 NHL PLAYERS</span><span>SORTED BY ${sortLbl}</span></div>${tbl}</div></div>`
         + footerHtml("5-Yr Bayesian WAR + 5v5 RAPM Leaderboard", theme);
     }
 
-    /* ================= 6. MORNING X BRIEFING (LEAGUE MONOCHROME + RYB CATEGORY TAGS) ================= */
+    /* ================= 6. MORNING X BRIEFING (POLISHED WITH COLOR STRIPE + TEAM LOGO) ================= */
     function storyCatColor(cat) {
       const c = String(cat || "").toUpperCase();
       if (c.includes("THEFT") || c.includes("UPSET")) return W.redViolet;
@@ -1442,25 +1681,36 @@
       if (c.includes("SHUTDOWN") || c.includes("DEF")) return W.blueGreen;
       return W.violet;
     }
+    function extractTeamFromStory(s) {
+      const txt = `${s.title || ""} ${s.metric || ""}`;
+      const hits = txt.match(/\b[A-Z]{3}\b/g) || [];
+      return hits.find(code => TEAMS[code]) || null;
+    }
 
     function renderBriefing() {
       const stories = ((DB.storylines && DB.storylines.stories) || []).slice(0, 6);
       const theme = { mode: "league" };
-      const cards = stories.map((s, idx) => `
-        <div class="story-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="story-cat" style="background:${storyCatColor(s.cat)};">${esc(s.cat)}</span>
-            <button class="btn-lt" data-html2canvas-ignore="true" onclick="copyStory(${idx})">Copy Tweet</button>
+      const cards = stories.map((s, idx) => {
+        const col = storyCatColor(s.cat);
+        const tm = extractTeamFromStory(s);
+        return `<div class="story-card" style="border-left-color:${col};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span class="story-cat" style="background:${col};">${esc(s.cat)}</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              ${tm ? tmChip(tm, 22, false) : ""}
+              <button class="btn-lt" data-html2canvas-ignore="true" onclick="copyStory(${idx})">Copy Tweet</button>
+            </div>
           </div>
           <div class="story-t">${esc(s.title)}</div>
           <div class="story-m">${esc(s.metric)}</div>
           <div class="story-x">${esc(s.xDraft)}</div>
-        </div>`).join("");
+        </div>`;
+      }).join("");
 
       return headerHtml("NHL MORNING ANALYTICS BRIEFING — 32-TEAM RADAR",
         "Automated daily storyline detection across 10,000 Monte Carlo sims, 5v5 RAPM, Capology & Post-Game xG",
         ["LEAGUE STORYLINE DETECTOR", `${stories.length} DAILY ANGLES`, "READY FOR X"],
-        (DB.meta && DB.meta.slate_date) || "LIVE", "DAILY EDITION", [], theme)
+        (DB.meta && DB.meta.slate_date) || "DAILY", "DAILY EDITION", [], theme)
         + `<div class="body"><div class="grid-2x3">${cards}</div></div>`
         + footerHtml("32-Team League Storyline Detector", theme);
     }
@@ -1476,7 +1726,7 @@
           <div class="hdr-left">
             ${logosHtml}
             <div style="min-width:0;flex:1;">
-              <div class="kicker">${pills.map(p => `<span class="pill ${p.includes("LIVE")?"live":""}">${esc(p)}</span>`).join("")}</div>
+              <div class="kicker">${pills.map(p => `<span class="pill ${p.startsWith("LIVE")?"live":""}">${esc(p)}</span>`).join("")}</div>
               <div class="h-title${sm}">${esc(title)}</div>
               <div class="h-sub">${esc(sub)}</div>
             </div>
@@ -1492,7 +1742,7 @@
       const th = resolveCardTheme(theme);
       return `<div class="foot" style="background:${th.footBg};">
         <div class="foot-l">${hiLogo(22)}<span>@HockeyIndex · ${esc(modName)}</span></div>
-        <span>V11.8 EDITORIAL · Updated ${esc(upd)}</span>
+        <span>V11.9 EDITORIAL · Updated ${esc(upd)}</span>
       </div>`;
     }
 
@@ -1507,11 +1757,11 @@
       else if (TAB === "brief") st.innerHTML = renderBriefing();
     }
 
-    /* ================= EXPORTS PNG 2560x1920, CAROUSEL 3-PNG & POST X ================= */
-    const LOGO_PNG_CACHE = {};
+    /* ================= EXPORTS PNG 2560x1920 (SVG LOGOS + CORS-SAFE NHL PORTRAITS) ================= */
+    const IMG_PNG_CACHE = {};
 
     async function svgLogoToPngDataUrl(src, size = 128) {
-      if (LOGO_PNG_CACHE[src]) return LOGO_PNG_CACHE[src];
+      if (IMG_PNG_CACHE[src]) return IMG_PNG_CACHE[src];
       try {
         const resp = await fetch(src, { cache: "force-cache" });
         if (!resp.ok) return null;
@@ -1527,23 +1777,43 @@
           const im = new Image();
           im.onload = () => {
             const c = document.createElement("canvas");
-            c.width = size;
-            c.height = size;
+            c.width = size; c.height = size;
             c.getContext("2d").drawImage(im, 0, 0, size, size);
             URL.revokeObjectURL(url);
             resolve(c.toDataURL("image/png"));
           };
-          im.onerror = () => {
-            URL.revokeObjectURL(url);
-            resolve(null);
-          };
+          im.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
           im.src = url;
         });
-        if (dataUrl) LOGO_PNG_CACHE[src] = dataUrl;
+        if (dataUrl) IMG_PNG_CACHE[src] = dataUrl;
         return dataUrl;
-      } catch (e) {
-        return null;
+      } catch (e) { return null; }
+    }
+
+    async function externalMugToDataUrl(src) {
+      if (IMG_PNG_CACHE[src]) return IMG_PNG_CACHE[src];
+      const candidates = [
+        src,
+        `https://wsrv.nl/?url=${encodeURIComponent(src)}&w=112&h=112&fit=cover&output=png`
+      ];
+      for (const u of candidates) {
+        try {
+          const resp = await fetch(u, { mode: "cors", cache: "force-cache" });
+          if (!resp.ok) continue;
+          const blob = await resp.blob();
+          const dataUrl = await new Promise((resolve) => {
+            const fr = new FileReader();
+            fr.onload = () => resolve(fr.result);
+            fr.onerror = () => resolve(null);
+            fr.readAsDataURL(blob);
+          });
+          if (dataUrl) {
+            IMG_PNG_CACHE[src] = dataUrl;
+            return dataUrl;
+          }
+        } catch (e) {}
       }
+      return null;
     }
 
     async function prepareStageImagesForExport(stageEl) {
@@ -1559,6 +1829,17 @@
             if (img.nextElementSibling && img.nextElementSibling.classList.contains("tm-badge")) {
               img.nextElementSibling.style.display = "none";
             }
+            if (img.decode) await img.decode().catch(() => {});
+          }
+        } else if (src.startsWith("http")) {
+          let pngUrl = await externalMugToDataUrl(src);
+          if (!pngUrl && img.dataset.fallback) {
+            pngUrl = await svgLogoToPngDataUrl(img.dataset.fallback, 96);
+            img.style.objectFit = "contain";
+            img.style.padding = "3px";
+          }
+          if (pngUrl) {
+            img.src = pngUrl;
             if (img.decode) await img.decode().catch(() => {});
           }
         }
@@ -1697,7 +1978,7 @@
         txt = hm ? `${HM_TEAM} 5v5 Spatial Threat Profile (${hm.gp} GP): Off Low Slot ${hm.offZones.lowSlot>=0?"+":""}${hm.offZones.lowSlot}% vs NHL avg · Def Low Slot ${hm.defZones.lowSlot>=0?"+":""}${hm.defZones.lowSlot}%. #NHL @HockeyIndex` : "";
       } else {
         const s0 = ((DB.storylines && DB.storylines.stories) || [])[0];
-        txt = s0 ? s0.xDraft : "Hockey Index V11.8 Editorial — 5-Yr Bayesian WAR + True 5v5 RAPM. #NHL @HockeyIndex";
+        txt = s0 ? s0.xDraft : "Hockey Index V11.9 Editorial — 5-Yr Bayesian WAR + True 5v5 RAPM. #NHL @HockeyIndex";
       }
       navigator.clipboard.writeText(txt).then(() => setSt("Post X copied ✓"));
     }
@@ -1743,7 +2024,7 @@
         }
         renderControls();
         render();
-        setSt(`V11.8 Editorial · ${pgList.length} archived games · ${lcnt} LIVE now ✓`);
+        setSt(`V11.9 Editorial · ${pgList.length} archived games · ${lcnt} LIVE now ✓`);
       } catch (e) {
         setSt("Error loading JSON data.");
       }
