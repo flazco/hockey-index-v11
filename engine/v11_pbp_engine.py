@@ -1,974 +1,1055 @@
-"""
-HOCKEY INDEX V11 — PHASE 2 : PLAY-BY-PLAY, SPATIAL xG, TRUE 5v5 RAPM,
-POST-GAME IMPACT FACTORY & 32-TEAM SPATIAL HEATMAPS
-- Cache incrémental des matchs joués : data/history/pbp_shots_{Y}.csv.gz & pbp_stints_{Y}.csv.gz
-- Modèle xG maison (distance, angle, type, rebond, rush, Royal Road) + Brier/AUC out-of-sample
-- Vrai RAPM 5v5 (Sparse Ridge CV) : xGF/60, xGA/60, CF/60, CA/60 isolés (10 joueurs + score + zone)
-- Post-Game Cards automatiques de la dernière nuit NHL (Deserve-to-Win 10k, Game Flow, Shot Map, Game Score)
-- Heatmaps 2D lissées 32 équipes (Offense For & Defense Against vs moyenne LNH)
-"""
-
-import concurrent.futures
-import json
-import math
-import os
-import time
-from collections import defaultdict
-from datetime import datetime, timezone
-
-import numpy as np
-import pandas as pd
-import requests
-from scipy import sparse
-from scipy.ndimage import gaussian_filter
-from sklearn.metrics import brier_score_loss, roc_auc_score
-from sklearn.model_selection import KFold, cross_val_predict
-from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.linear_model import Ridge
-
-_NOW_UTC = datetime.now(timezone.utc)
-SEASON_YEAR = _NOW_UTC.year if _NOW_UTC.month >= 9 else (_NOW_UTC.year - 1)
-SEASON_ID = f"{SEASON_YEAR}{SEASON_YEAR + 1}"
-
-HISTORY_DIR = os.path.join("data", "history")
-SHOTS_CACHE = os.path.join(HISTORY_DIR, f"pbp_shots_{SEASON_YEAR}.csv.gz")
-STINTS_CACHE = os.path.join(HISTORY_DIR, f"pbp_stints_{SEASON_YEAR}.csv.gz")
-
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36",
-    "Accept": "application/json,*/*",
-}
-
-SHOT_TYPES = ["wrist", "slap", "snap", "tip-in", "backhand", "deflected", "wrap-around"]
-
-
-def get_json(url: str, retries: int = 3, timeout: int = 20):
-    for attempt in range(retries):
-        try:
-            r = requests.get(url, headers=HEADERS, timeout=timeout)
-            if r.status_code == 200:
-                return r.json()
-            if r.status_code in (429, 500, 502, 503, 504):
-                time.sleep(0.7 * (attempt + 1))
-                continue
-            return None
-        except Exception:
-            time.sleep(0.5 * (attempt + 1))
-    return None
-
-
-def parse_mmss(s: str) -> int:
-    try:
-        parts = str(s or "00:00").split(":")
-        return int(parts[0]) * 60 + int(parts[1])
-    except Exception:
-        return 0
-
-
-def parse_situation(sit_code: str):
-    """Décode situationCode NHL ('1551' -> awayG, awaySk, homeSk, homeG)."""
-    s = str(sit_code or "1551").strip()
-    if len(s) != 4 or not s.isdigit():
-        return 1, 5, 5, 1
-    return int(s[0]), int(s[1]), int(s[2]), int(s[3])
-
-
-# ============================================================================
-# 1. DÉCOUVERTE DES MATCHS TERMINÉS DE LA SAISON (32 ÉQUIPES)
-# ============================================================================
-
-def discover_completed_games():
-    stand = get_json("https://api-web.nhle.com/v1/standings/now")
-    if not stand or "standings" not in stand:
-        raise RuntimeError("Impossible de charger standings/now")
-
-    team_abbrevs = sorted({
-        (s.get("teamAbbrev") or {}).get("default", "")
-        for s in stand["standings"]
-        if (s.get("teamAbbrev") or {}).get("default")
-    })
-
-    def fetch_team_sched(ab):
-        return get_json(f"https://api-web.nhle.com/v1/club-schedule-season/{ab}/{SEASON_ID}")
-
-    games_map = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
-        for sched in ex.map(fetch_team_sched, team_abbrevs):
-            if not sched or "games" not in sched:
-                continue
-            for g in sched["games"]:
-                if g.get("gameType") != 2:
-                    continue
-                if g.get("gameState") not in ("FINAL", "OFF"):
-                    continue
-                gid = int(g["id"])
-                if gid not in games_map:
-                    games_map[gid] = {
-                        "gid": gid,
-                        "date": str(g.get("gameDate") or ""),
-                        "home": (g.get("homeTeam") or {}).get("abbrev", ""),
-                        "away": (g.get("awayTeam") or {}).get("abbrev", ""),
-                    }
-
-    completed = sorted(games_map.values(), key=lambda x: (x["date"], x["gid"]))
-    print(f"[PBP] Completed regular-season games found: {len(completed)}")
-    return completed
-
-
-# ============================================================================
-# 2. PARSEUR PLAY-BY-PLAY + SHIFT CHARTS -> TIRS & STINTS 5v5
-# ============================================================================
-
-def infer_attack_directions(plays, home_id: int):
-    """
-    Détermine le sens d'attaque (+1 vers +89, -1 vers -89) par (period, team_id).
-    Utilise homeTeamDefendingSide en priorité, puis la médiane des xCoord de tir.
-    """
-    dirs = {}
-    xs_by_pt = defaultdict(list)
-
-    for p in plays:
-        per = int((p.get("periodDescriptor") or {}).get("number") or 0)
-        if per <= 0:
-            continue
-        side = str(p.get("homeTeamDefendingSide") or "").lower()
-        if side in ("left", "right") and (per, "home_side") not in dirs:
-            dirs[(per, "home_side")] = 1 if side == "left" else -1
-
-        tk = p.get("typeDescKey", "")
-        det = p.get("details") or {}
-        if tk in ("shot-on-goal", "missed-shot", "goal", "blocked-shot"):
-            tid = det.get("eventOwnerTeamId")
-            xc = det.get("xCoord")
-            if tid is not None and xc is not None:
-                xs_by_pt[(per, int(tid))].append(float(xc))
-
-    def get_dir(per: int, team_id: int) -> int:
-        if (per, "home_side") in dirs:
-            h_dir = dirs[(per, "home_side")]
-            return h_dir if team_id == home_id else -h_dir
-        vals = xs_by_pt.get((per, team_id))
-        if vals:
-            return 1 if float(np.median(vals)) >= 0 else -1
-        return 1 if team_id == home_id else -1
-
-    return get_dir
-
-
-def parse_single_game(gid: int):
-    """Télécharge PBP + Shift Charts d'un match et extrait (shots_list, stints_list, roster_map)."""
-    pbp = get_json(f"https://api-web.nhle.com/v1/gamecenter/{gid}/play-by-play")
-    if not pbp or "plays" not in pbp:
-        return [], [], {}
-
-    home_id = int((pbp.get("homeTeam") or {}).get("id") or 0)
-    away_id = int((pbp.get("awayTeam") or {}).get("id") or 0)
-    home_ab = str((pbp.get("homeTeam") or {}).get("abbrev") or "")
-    away_ab = str((pbp.get("awayTeam") or {}).get("abbrev") or "")
-    gdate = str(pbp.get("gameDate") or "")
-    plays = pbp.get("plays") or []
-
-    roster_map = {}
-    goalie_ids = set()
-    for sp in pbp.get("rosterSpots") or []:
-        pid = int(sp.get("playerId") or 0)
-        if not pid:
-            continue
-        fn = (sp.get("firstName") or {}).get("default", "")
-        ln = (sp.get("lastName") or {}).get("default", "")
-        pos = str(sp.get("positionCode") or "F").upper()
-        tid = int(sp.get("teamId") or 0)
-        roster_map[pid] = {"n": f"{fn} {ln}".strip(), "pos": pos, "tid": tid}
-        if pos == "G":
-            goalie_ids.add(pid)
-
-    get_dir = infer_attack_directions(plays, home_id)
-
-    # --- A. Extraction de tous les tirs + contexte Pre-Shot Movement ---
-    shots = []
-    faceoffs = []
-    goals_times = []  # (abs_sec, is_home_goal)
-    corsi_events = []  # (period, abs_sec, is_home) pour CF/CA RAPM
-    prev_ev = None
-
-    for p in plays:
-        per_desc = p.get("periodDescriptor") or {}
-        per = int(per_desc.get("number") or 0)
-        per_type = str(per_desc.get("periodType") or "REG")
-        if per <= 0 or per_type == "SO":
-            continue
-
-        t_per = parse_mmss(p.get("timeInPeriod"))
-        abs_sec = (per - 1) * 1200 + t_per
-        tk = str(p.get("typeDescKey") or "")
-        det = p.get("details") or {}
-        tid = int(det.get("eventOwnerTeamId") or 0)
-        is_home = 1 if tid == home_id else 0
-        ag, ask, hsk, hg = parse_situation(p.get("situationCode"))
-        is_5v5 = 1 if (ag == 1 and hg == 1 and ask == 5 and hsk == 5 and per <= 3) else 0
-
-        if tk == "faceoff" and per <= 3:
-            z_raw = str(det.get("zoneCode") or "N").upper()
-            # Zone du point de vue de l'équipe à domicile
-            if is_home:
-                h_zone = z_raw
-            else:
-                h_zone = "D" if z_raw == "O" else ("O" if z_raw == "D" else "N")
-            faceoffs.append((per, abs_sec, h_zone))
-
-        if tk == "goal" and per <= 3:
-            goals_times.append((abs_sec, is_home))
-
-        if tk in ("shot-on-goal", "missed-shot", "goal", "blocked-shot") and is_5v5:
-            # Sur blocked-shot, eventOwnerTeamId est parfois le bloqueur ; vérifier le shooter si présent
-            if tk == "blocked-shot" and det.get("shootingPlayerId"):
-                sh_pid = int(det["shootingPlayerId"])
-                sh_tid = (roster_map.get(sh_pid) or {}).get("tid", tid)
-                corsi_events.append((per, abs_sec, 1 if sh_tid == home_id else 0))
-            else:
-                corsi_events.append((per, abs_sec, is_home))
-
-        if tk in ("shot-on-goal", "missed-shot", "goal"):
-            xc, yc = det.get("xCoord"), det.get("yCoord")
-            if xc is not None and yc is not None:
-                atk_dir = get_dir(per, tid)
-                x_norm = float(xc) * atk_dir
-                y_norm = float(yc) * atk_dir
-                dx = 89.0 - x_norm
-                dy = y_norm
-                dist = round(math.hypot(dx, dy), 2)
-                is_behind = 1 if x_norm > 89.0 else 0
-                angle_deg = round(math.degrees(math.atan2(abs(dy), max(0.5, dx))), 1) if not is_behind else 90.0
-
-                # États de force du point de vue du tireur
-                att_sk, def_sk = (hsk, ask) if is_home else (ask, hsk)
-                def_g = ag if is_home else hg
-                is_en = 1 if def_g == 0 else 0
-                is_pp = 1 if (not is_en and att_sk > def_sk) else 0
-                is_pk = 1 if (not is_en and att_sk < def_sk) else 0
-
-                # Contexte Pre-Shot Movement (Rebond, Rush, Royal Road)
-                is_rebound, is_rush, is_royal = 0, 0, 0
-                if prev_ev and prev_ev["per"] == per:
-                    dt_prev = abs_sec - prev_ev["sec"]
-                    if 0 <= dt_prev <= 3 and prev_ev["tk"] in ("shot-on-goal", "missed-shot", "blocked-shot") and prev_ev["tid"] == tid:
-                        is_rebound = 1
-                    if 0 <= dt_prev <= 4 and prev_ev["x"] is not None:
-                        px_norm = prev_ev["x"] * atk_dir
-                        py_norm = prev_ev["y"] * atk_dir
-                        if px_norm < 25.0 and prev_ev["tk"] in ("takeaway", "giveaway", "hit", "blocked-shot", "missed-shot", "shot-on-goal"):
-                            is_rush = 1
-                        if dt_prev <= 3 and (py_norm * y_norm < -12.0) and abs(py_norm - y_norm) >= 12.0 and x_norm >= 52.0:
-                            is_royal = 1
-
-                shooter_id = int(det.get("scoringPlayerId") or det.get("shootingPlayerId") or 0)
-                goalie_id = int(det.get("goalieInNetId") or 0)
-                stype = str(det.get("shotType") or "wrist").lower().strip()
-                if stype not in SHOT_TYPES:
-                    stype = "wrist"
-
-                shots.append({
-                    "gid": gid, "date": gdate, "per": per, "sec": abs_sec,
-                    "tid": tid, "tm": home_ab if is_home else away_ab,
-                    "opp": away_ab if is_home else home_ab,
-                    "is_home": is_home, "is_5v5": is_5v5, "is_pp": is_pp, "is_pk": is_pk, "is_en": is_en,
-                    "is_goal": 1 if tk == "goal" else 0,
-                    "is_sog": 1 if tk in ("shot-on-goal", "goal") else 0,
-                    "x": round(x_norm, 1), "y": round(y_norm, 1),
-                    "dist": dist, "angle": angle_deg, "behind": is_behind,
-                    "stype": stype, "reb": is_rebound, "rush": is_rush, "royal": is_royal,
-                    "shooter": shooter_id, "goalie": goalie_id,
-                })
-
-        prev_ev = {
-            "per": per, "sec": abs_sec, "tk": tk, "tid": tid,
-            "x": float(det["xCoord"]) if det.get("xCoord") is not None else None,
-            "y": float(det["yCoord"]) if det.get("yCoord") is not None else None,
-        }
-
-    # --- B. Extraction des Stints 5v5 exacts via Shift Charts NHL ---
-    stints = []
-    sc_json = get_json(f"https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId={gid}")
-    sc_rows = (sc_json or {}).get("data") or []
-    if sc_rows and home_id and away_id:
-        shifts_by_per = defaultdict(list)
-        for sh in sc_rows:
-            if sh.get("typeCode") != 517:
-                continue
-            per = int(sh.get("period") or 0)
-            if per < 1 or per > 3:
-                continue
-            pid = int(sh.get("playerId") or 0)
-            tid = int(sh.get("teamId") or 0)
-            if not pid or pid in goalie_ids or tid not in (home_id, away_id):
-                continue
-            st_s = parse_mmss(sh.get("startTime"))
-            en_s = parse_mmss(sh.get("endTime"))
-            if en_s <= st_s:
-                continue
-            base = (per - 1) * 1200
-            shifts_by_per[per].append((base + st_s, base + en_s, pid, 1 if tid == home_id else 0))
-
-        # Index rapide des mises en jeu & buts pour le contexte de chaque stint
-        fo_by_per = defaultdict(list)
-        for per, sec, hz in faceoffs:
-            fo_by_per[per].append((sec, hz))
-
-        corsi_by_per = defaultdict(list)
-        for per, sec, ih in corsi_events:
-            corsi_by_per[per].append((sec, ih))
-
-        for per in (1, 2, 3):
-            sh_list = shifts_by_per.get(per)
-            if not sh_list:
-                continue
-            starts = defaultdict(list)
-            ends = defaultdict(list)
-            pts = set()
-            for s0, s1, pid, ih in sh_list:
-                starts[s0].append((pid, ih))
-                ends[s1].append((pid, ih))
-                pts.add(s0)
-                pts.add(s1)
-            for gsec, _ in goals_times:
-                if (per - 1) * 1200 <= gsec <= per * 1200:
-                    pts.add(gsec)
-
-            times = sorted(pts)
-            h_on, a_on = set(), set()
-            fo_list = fo_by_per[per]
-            c_list = corsi_by_per[per]
-
-            for i in range(len(times) - 1):
-                t0, t1 = times[i], times[i + 1]
-                for pid, ih in ends.get(t0, ()):
-                    (h_on if ih else a_on).discard(pid)
-                for pid, ih in starts.get(t0, ()):
-                    (h_on if ih else a_on).add(pid)
-
-                dt = t1 - t0
-                if dt < 2 or len(h_on) != 5 or len(a_on) != 5:
-                    continue
-
-                # Score diff (Home - Away) juste avant t0, borné à [-2, +2]
-                sdiff = 0
-                for gsec, hg_flag in goals_times:
-                    if gsec < t0:
-                        sdiff += 1 if hg_flag else -1
-                sdiff = max(-2, min(2, sdiff))
-
-                # Zone de mise en jeu si faceoff à ±1s de t0
-                z_start = 0  # 0=NZ/Fly, 1=Home OZ, -1=Home DZ
-                for fsec, hz in fo_list:
-                    if abs(fsec - t0) <= 1:
-                        z_start = 1 if hz == "O" else (-1 if hz == "D" else 0)
-                        break
-
-                h_cf = sum(1 for csec, ih in c_list if t0 <= csec < t1 and ih == 1)
-                a_cf = sum(1 for csec, ih in c_list if t0 <= csec < t1 and ih == 0)
-                hs = sorted(h_on)
-                as_ = sorted(a_on)
-
-                stints.append({
-                    "gid": gid, "per": per, "t0": t0, "t1": t1, "dt": dt,
-                    "sdiff": sdiff, "zs": z_start, "h_cf": h_cf, "a_cf": a_cf,
-                    "h1": hs[0], "h2": hs[1], "h3": hs[2], "h4": hs[3], "h5": hs[4],
-                    "a1": as_[0], "a2": as_[1], "a3": as_[2], "a4": as_[3], "a5": as_[4],
-                })
-
-    return shots, stints, roster_map
-
-
-def update_pbp_caches(completed_games):
-    os.makedirs(HISTORY_DIR, exist_ok=True)
-    df_shots = pd.read_csv(SHOTS_CACHE, compression="gzip", low_memory=False) if os.path.exists(SHOTS_CACHE) else pd.DataFrame()
-    df_stints = pd.read_csv(STINTS_CACHE, compression="gzip", low_memory=False) if os.path.exists(STINTS_CACHE) else pd.DataFrame()
-
-    cached_gids = set(df_shots["gid"].astype(int).unique()) if not df_shots.empty else set()
-    missing = [g["gid"] for g in completed_games if g["gid"] not in cached_gids]
-    print(f"[PBP] Cached games: {len(cached_gids)} | New games to fetch: {len(missing)}")
-
-    roster_global = {}
-    if missing:
-        new_shots, new_stints = [], []
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
-            for sh, st, rmap in ex.map(parse_single_game, missing):
-                new_shots.extend(sh)
-                new_stints.extend(st)
-                roster_global.update(rmap)
-
-        if new_shots:
-            df_new_sh = pd.DataFrame(new_shots)
-            df_shots = pd.concat([df_shots, df_new_sh], ignore_index=True) if not df_shots.empty else df_new_sh
-            df_shots.to_csv(SHOTS_CACHE, index=False, compression="gzip")
-            print(f"[PBP] Shots cache saved: {len(df_shots)} total shots")
-
-        if new_stints:
-            df_new_st = pd.DataFrame(new_stints)
-            df_stints = pd.concat([df_stints, df_new_st], ignore_index=True) if not df_stints.empty else df_new_st
-            df_stints.to_csv(STINTS_CACHE, index=False, compression="gzip")
-            print(f"[PBP] Stints cache saved: {len(df_stints)} total 5v5 stints")
-
-    return df_shots, df_stints, roster_global
-
-
-# ============================================================================
-# 3. MODÈLE xG SPATIAL MAISON (PRE-SHOT MOVEMENT + CALIBRATION OUT-OF-SAMPLE)
-# ============================================================================
-
-def build_xg_features(df: pd.DataFrame) -> pd.DataFrame:
-    dist = pd.to_numeric(df["dist"], errors="coerce").fillna(35.0).clip(1.0, 120.0)
-    ang = pd.to_numeric(df["angle"], errors="coerce").fillna(30.0).clip(0.0, 90.0)
-    ang_rad = np.radians(ang)
-
-    X = pd.DataFrame({
-        "dist": dist,
-        "log_dist": np.log1p(dist),
-        "angle": ang,
-        "cos_ang": np.cos(ang_rad),
-        "dist_x_ang": dist * ang_rad,
-        "behind": pd.to_numeric(df["behind"], errors="coerce").fillna(0.0),
-        "reb": pd.to_numeric(df["reb"], errors="coerce").fillna(0.0),
-        "rush": pd.to_numeric(df["rush"], errors="coerce").fillna(0.0),
-        "royal": pd.to_numeric(df["royal"], errors="coerce").fillna(0.0),
-        "is_pp": pd.to_numeric(df["is_pp"], errors="coerce").fillna(0.0),
-        "is_pk": pd.to_numeric(df["is_pk"], errors="coerce").fillna(0.0),
-        "is_en": pd.to_numeric(df["is_en"], errors="coerce").fillna(0.0),
-    }, index=df.index)
-
-    stype_s = df["stype"].fillna("wrist").astype(str)
-    for st in SHOT_TYPES:
-        X[f"st_{st}"] = (stype_s == st).astype(float)
-    return X
-
-def train_and_score_xg(df_shots: pd.DataFrame):
-    X = build_xg_features(df_shots)
-    y = pd.to_numeric(df_shots["is_goal"], errors="coerce").fillna(0).astype(int).values
-
-    model = HistGradientBoostingClassifier(
-        max_iter=240,
-        max_depth=5,
-        learning_rate=0.045,
-        min_samples_leaf=45,
-        l2_regularization=2.5,
-        random_state=42,
-    )
-
-    cv = KFold(n_splits=5, shuffle=True, random_state=42)
-    oof_probs = cross_val_predict(model, X, y, cv=cv, method="predict_proba")[:, 1]
-    brier = round(float(brier_score_loss(y, oof_probs)), 5)
-    auc = round(float(roc_auc_score(y, oof_probs)), 4)
-
-    model.fit(X, y)
-    df_shots = df_shots.copy()
-    df_shots["xg"] = np.clip(model.predict_proba(X)[:, 1], 0.002, 0.96).round(4)
-
-    print(f"[xG-HGB] Calibrated on {len(df_shots):,} shots ({int(y.sum())} goals) | OOF Brier={brier} | OOF AUC={auc}")
-    return df_shots, model, {"model": "HistGradientBoosting", "shots": int(len(df_shots)), "goals": int(y.sum()), "brier": brier, "auc": auc}
-
-
-
-# ============================================================================
-# 4. VRAI RAPM 5v5 (SPARSE RIDGE CV SUR TOUS LES STINTS DE LA SAISON)
-# ============================================================================
-
-def compute_true_rapm(df_shots: pd.DataFrame, df_stints: pd.DataFrame):
-    if df_stints.empty:
-        return {}, {"stints": 0, "players": 0, "alpha_xg": 0}
-
-    # Attacher h_xg et a_xg exacts à chaque stint en O(N log N)
-    st = df_stints.copy().reset_index(drop=True)
-    h_xg = np.zeros(len(st), dtype=np.float64)
-    a_xg = np.zeros(len(st), dtype=np.float64)
-
-    sh5 = df_shots[df_shots["is_5v5"] == 1]
-    sh_groups = sh5.groupby(["gid", "per"])
-    st_groups = st.groupby(["gid", "per"])
-
-    for key, st_sub in st_groups:
-        if key not in sh_groups.groups:
-            continue
-        sh_sub = sh_groups.get_group(key)
-        t0s = st_sub["t0"].values
-        t1s = st_sub["t1"].values
-        orig_idx = st_sub.index.values
-        ord_pos = np.argsort(t0s)
-        t0_s = t0s[ord_pos]
-        t1_s = t1s[ord_pos]
-        idx_s = orig_idx[ord_pos]
-
-        secs = sh_sub["sec"].values
-        xgs = sh_sub["xg"].values
-        ihs = sh_sub["is_home"].values
-
-        pos = np.searchsorted(t0_s, secs, side="right") - 1
-        valid = (pos >= 0) & (secs < t1_s[np.clip(pos, 0, len(t1_s) - 1)])
-        for k in np.where(valid)[0]:
-            s_idx = idx_s[pos[k]]
-            if ihs[k] == 1:
-                h_xg[s_idx] += xgs[k]
-            else:
-                a_xg[s_idx] += xgs[k]
-
-    st["h_xg"] = h_xg
-    st["a_xg"] = a_xg
-
-    # Inventaire des patineurs et TOI 5v5 cumulé
-    h_cols = ["h1", "h2", "h3", "h4", "h5"]
-    a_cols = ["a1", "a2", "a3", "a4", "a5"]
-    all_pids = pd.unique(st[h_cols + a_cols].values.ravel())
-    all_pids = sorted(int(x) for x in all_pids if int(x) > 0)
-    pid_to_col = {pid: i for i, pid in enumerate(all_pids)}
-    n_p = len(all_pids)
-    n_st = len(st)
-
-    # Temps 5v5 exact (en minutes) par joueur
-    toi_sec = defaultdict(float)
-    dt_vals = st["dt"].values.astype(np.float64)
-    for col in h_cols + a_cols:
-        vals = st[col].values
-        for idx_r in range(n_st):
-            toi_sec[int(vals[idx_r])] += dt_vals[idx_r]
-
-    # Mapper chaque gid -> (home_tm, away_tm) depuis df_shots (aucun re-téléchargement nécessaire)
-    gid_teams = {}
-    h_sh = df_shots[df_shots["is_home"] == 1].drop_duplicates("gid")
-    for _, r in h_sh.iterrows():
-        gid_teams[int(r["gid"])] = (str(r["tm"]), str(r["opp"]))
-    all_tms = sorted({t for pair in gid_teams.values() for t in pair if t})
-    tm_to_col = {tm: i for i, tm in enumerate(all_tms)}
-    n_tm = len(all_tms)
-
-    # Colonnes : [0..n_p-1 = Off], [n_p..2*n_p-1 = Def], [2*n_p..+2*n_tm-1 = Team Off/Def System], [ctx = 7]
-    n_ctx = 7
-    base_tm = 2 * n_p
-    base_ctx = 2 * n_p + 2 * n_tm
-    n_cols = base_ctx + n_ctx
-    n_rows = 2 * n_st
-
-    rows_idx, cols_idx, vals_arr = [], [], []
-    y_xg = np.zeros(n_rows, dtype=np.float64)
-    y_cf = np.zeros(n_rows, dtype=np.float64)
-    weights = np.zeros(n_rows, dtype=np.float64)
-
-    h_mat = st[h_cols].values
-    a_mat = st[a_cols].values
-    gid_vals = st["gid"].values
-    sdiff_vals = st["sdiff"].values
-    zs_vals = st["zs"].values
-    h_cf_vals = st["h_cf"].values
-    a_cf_vals = st["a_cf"].values
-    score_col_map = {-2: 1, -1: 2, 1: 3, 2: 4}
-
-    for i in range(n_st):
-        wt_hr = dt_vals[i] / 3600.0
-        r_h = 2 * i
-        r_a = 2 * i + 1
-
-        weights[r_h] = wt_hr
-        weights[r_a] = wt_hr
-        y_xg[r_h] = h_xg[i] / wt_hr
-        y_xg[r_a] = a_xg[i] / wt_hr
-        y_cf[r_h] = h_cf_vals[i] / wt_hr
-        y_cf[r_a] = a_cf_vals[i] / wt_hr
-
-        htm, atm = gid_teams.get(int(gid_vals[i]), ("", ""))
-        ht_c = tm_to_col.get(htm, -1)
-        at_c = tm_to_col.get(atm, -1)
-
-        # Home Off vs Away Def
-        for p in h_mat[i]:
-            rows_idx.append(r_h); cols_idx.append(pid_to_col[int(p)]); vals_arr.append(1.0)
-        for p in a_mat[i]:
-            rows_idx.append(r_h); cols_idx.append(n_p + pid_to_col[int(p)]); vals_arr.append(1.0)
-        if ht_c >= 0:
-            rows_idx.append(r_h); cols_idx.append(base_tm + ht_c); vals_arr.append(1.6)
-        if at_c >= 0:
-            rows_idx.append(r_h); cols_idx.append(base_tm + n_tm + at_c); vals_arr.append(1.6)
-        rows_idx.append(r_h); cols_idx.append(base_ctx); vals_arr.append(1.0)
-        sc_h = int(sdiff_vals[i])
-        if sc_h in score_col_map:
-            rows_idx.append(r_h); cols_idx.append(base_ctx + score_col_map[sc_h]); vals_arr.append(1.0)
-        if zs_vals[i] == 1:
-            rows_idx.append(r_h); cols_idx.append(base_ctx + 5); vals_arr.append(1.0)
-        elif zs_vals[i] == -1:
-            rows_idx.append(r_h); cols_idx.append(base_ctx + 6); vals_arr.append(1.0)
-
-        # Away Off vs Home Def
-        for p in a_mat[i]:
-            rows_idx.append(r_a); cols_idx.append(pid_to_col[int(p)]); vals_arr.append(1.0)
-        for p in h_mat[i]:
-            rows_idx.append(r_a); cols_idx.append(n_p + pid_to_col[int(p)]); vals_arr.append(1.0)
-        if at_c >= 0:
-            rows_idx.append(r_a); cols_idx.append(base_tm + at_c); vals_arr.append(1.6)
-        if ht_c >= 0:
-            rows_idx.append(r_a); cols_idx.append(base_tm + n_tm + ht_c); vals_arr.append(1.6)
-        sc_a = -sc_h
-        if sc_a in score_col_map:
-            rows_idx.append(r_a); cols_idx.append(base_ctx + score_col_map[sc_a]); vals_arr.append(1.0)
-        if zs_vals[i] == -1:
-            rows_idx.append(r_a); cols_idx.append(base_ctx + 5); vals_arr.append(1.0)
-        elif zs_vals[i] == 1:
-            rows_idx.append(r_a); cols_idx.append(base_ctx + 6); vals_arr.append(1.0)
-
-    X_sp = sparse.csr_matrix((vals_arr, (rows_idx, cols_idx)), shape=(n_rows, n_cols))
-
-    best_alpha, best_loss = 18.0, float("inf")
-    kf = KFold(n_splits=3, shuffle=True, random_state=42)
-    for alpha in (8.0, 15.0, 28.0, 50.0):
-        fold_losses = []
-        for tr, va in kf.split(X_sp):
-            m = Ridge(alpha=alpha, solver="lsqr", fit_intercept=True, max_iter=350)
-            m.fit(X_sp[tr], y_xg[tr], sample_weight=weights[tr])
-            pred = m.predict(X_sp[va])
-            fold_losses.append(float(np.average((y_xg[va] - pred) ** 2, weights=weights[va])))
-        avg_loss = float(np.mean(fold_losses))
-        if avg_loss < best_loss:
-            best_loss = avg_loss
-            best_alpha = alpha
-
-    m_xg = Ridge(alpha=best_alpha, solver="lsqr", fit_intercept=True, max_iter=450)
-    m_xg.fit(X_sp, y_xg, sample_weight=weights)
-    m_cf = Ridge(alpha=best_alpha * 1.25, solver="lsqr", fit_intercept=True, max_iter=450)
-    m_cf.fit(X_sp, y_cf, sample_weight=weights)
-
-    off_xg = m_xg.coef_[:n_p]
-    def_xg = -m_xg.coef_[n_p:2 * n_p]  # Positif = meilleure suppression défensive
-    off_cf = m_cf.coef_[:n_p]
-    def_cf = -m_cf.coef_[n_p:2 * n_p]
-
-    # Centrer à 0 et convertir en percentiles sur les joueurs >= 60 min 5v5
-    rapm_rows = []
-    for i, pid in enumerate(all_pids):
-        mins = round(toi_sec[pid] / 60.0, 1)
-        ox = float(off_xg[i])
-        dx = float(def_xg[i])
-        rapm_rows.append({
-            "id": pid,
-            "toi5": mins,
-            "xgf60": round(ox, 3),
-            "xga60": round(dx, 3),
-            "netXg60": round(ox + dx, 3),
-            "cf60": round(float(off_cf[i]), 2),
-            "ca60": round(float(def_cf[i]), 2),
-        })
-
-    df_r = pd.DataFrame(rapm_rows)
-    df_r["offPct"] = (1.0 + df_r["xgf60"].rank(pct=True) * 98.0).round().astype(int)
-    df_r["defPct"] = (1.0 + df_r["xga60"].rank(pct=True) * 98.0).round().astype(int)
-    df_r["netPct"] = (1.0 + df_r["netXg60"].rank(pct=True) * 98.0).round().astype(int)
-
-    rapm_map = {int(r["id"]): r for r in df_r.to_dict(orient="records")}
-    print(f"[RAPM] Solved 5v5 Sparse Ridge (alpha={best_alpha}) over {n_st:,} stints for {n_p} skaters")
-    return rapm_map, {"stints": int(n_st), "players": int(n_p), "alpha_xg": float(best_alpha)}
-
-
-# ============================================================================
-# 5. HEATMAPS SPATIALES 32 ÉQUIPES (OFFENSE FOR & DEFENSE AGAINST vs LNH)
-# ============================================================================
-
-def build_team_heatmaps(df_shots: pd.DataFrame):
-    sh5 = df_shots[(df_shots["is_5v5"] == 1) & (df_shots["x"] >= 25.0) & (df_shots["x"] <= 89.0)].copy()
-    if sh5.empty:
-        return {}
-
-    x_edges = np.linspace(25.0, 89.0, 9)   # 8 tranches de 8 pieds
-    y_edges = np.linspace(-42.0, 42.0, 8)  # 7 tranches de 12 pieds
-
-    def hist_smooth(sub_df, n_games):
-        H, _, _ = np.histogram2d(sub_df["x"].values, sub_df["y"].values, bins=[x_edges, y_edges], weights=sub_df["xg"].values)
-        H_rate = H / max(1, n_games)
-        return gaussian_filter(H_rate, sigma=0.85)
-
-    games_per_team = sh5.groupby("tm")["gid"].nunique().to_dict()
-    total_team_games = sum(games_per_team.values()) or 1
-    lg_grid = hist_smooth(sh5, total_team_games)
-    lg_safe = np.maximum(lg_grid, 0.004)
-
-    def zone_pct(sub_df, n_g):
-        if sub_df.empty:
-            return {"lowSlot": 0.0, "highSlot": 0.0, "flanks": 0.0, "point": 0.0}
-        x, y, xg = sub_df["x"].values, np.abs(sub_df["y"].values), sub_df["xg"].values
-        low_s = xg[(x >= 69) & (y <= 14)].sum() / max(1, n_g)
-        high_s = xg[(x >= 52) & (x < 69) & (y <= 16)].sum() / max(1, n_g)
-        flanks = xg[(x >= 52) & (y > 16)].sum() / max(1, n_g)
-        point = xg[(x < 52)].sum() / max(1, n_g)
-        return {
-            "lowSlot": round(float(low_s), 3),
-            "highSlot": round(float(high_s), 3),
-            "flanks": round(float(flanks), 3),
-            "point": round(float(point), 3),
-        }
-
-    lg_zones = zone_pct(sh5, total_team_games)
-
-    def rel_zones(z):
-        return {
-            k: round(((z[k] - lg_zones[k]) / max(0.01, lg_zones[k])) * 100.0, 1)
-            for k in lg_zones
-        }
-
-    out = {}
-    for tm in sorted(games_per_team.keys()):
-        ng = games_per_team[tm]
-        off_sub = sh5[sh5["tm"] == tm]
-        def_sub = sh5[sh5["opp"] == tm]
-
-        off_grid = hist_smooth(off_sub, ng)
-        def_grid = hist_smooth(def_sub, ng)
-        # Relatif vs moyenne LNH en % (borné à [-65%, +65%])
-        off_rel = np.clip(((off_grid - lg_grid) / lg_safe) * 100.0, -65.0, 65.0).round(0).astype(int)
-        def_rel = np.clip(((def_grid - lg_grid) / lg_safe) * 100.0, -65.0, 65.0).round(0).astype(int)
-
-        out[tm] = {
-            "gp": int(ng),
-            "offGrid": off_rel.tolist(),  # 8 x 7
-            "defGrid": def_rel.tolist(),  # 8 x 7
-            "offZones": rel_zones(zone_pct(off_sub, ng)),
-            "defZones": rel_zones(zone_pct(def_sub, ng)),
-        }
-
-    print(f"[HEATMAPS] Generated 2D spatial threat grids for {len(out)} teams")
-    return out
-
-
-# ============================================================================
-# 6. USINE POST-GAME AUTOMATIQUE (DERNIÈRE NUIT NHL)
-# ============================================================================
-
-def build_last_night_postgame(completed_games, df_shots: pd.DataFrame):
-    if not completed_games:
-        return "", []
-    last_date = max(g["date"] for g in completed_games)
-    night_games = [g for g in completed_games if g["date"] == last_date]
-    print(f"[POSTGAME] Building Impact Cards for {len(night_games)} games on {last_date}...")
-
-    rng = np.random.default_rng(101)
-    cards = []
-
-    for g in night_games:
-        gid = g["gid"]
-        pbp = get_json(f"https://api-web.nhle.com/v1/gamecenter/{gid}/play-by-play")
-        if not pbp:
-            continue
-
-        h_meta = pbp.get("homeTeam") or {}
-        a_meta = pbp.get("awayTeam") or {}
-        h_id = int(h_meta.get("id") or 0)
-        a_id = int(a_meta.get("id") or 0)
-        h_ab = str(h_meta.get("abbrev") or g["home"])
-        a_ab = str(a_meta.get("abbrev") or g["away"])
-        h_sc = int(h_meta.get("score") or 0)
-        a_sc = int(a_meta.get("score") or 0)
-
-        roster = {}
-        for sp in pbp.get("rosterSpots") or []:
-            pid = int(sp.get("playerId") or 0)
-            if not pid:
-                continue
-            fn = (sp.get("firstName") or {}).get("default", "")
-            ln = (sp.get("lastName") or {}).get("default", "")
-            tid = int(sp.get("teamId") or 0)
-            roster[pid] = {
-                "id": pid, "n": f"{fn} {ln}".strip(),
-                "t": h_ab if tid == h_id else a_ab,
-                "pos": str(sp.get("positionCode") or "F").upper(),
-            }
-
-        g_shots = df_shots[df_shots["gid"] == gid].sort_values(["per", "sec"]).copy()
-        h_xgs = g_shots[g_shots["is_home"] == 1]["xg"].values
-        a_xgs = g_shots[g_shots["is_home"] == 0]["xg"].values
-
-        # 1. Deserve-to-Win O'Meter (10 000 simulations de tirs Bernoulli)
-        n_sim = 10000
-        h_sim = (rng.random((n_sim, len(h_xgs))) < h_xgs[None, :]).sum(axis=1) if len(h_xgs) else np.zeros(n_sim)
-        a_sim = (rng.random((n_sim, len(a_xgs))) < a_xgs[None, :]).sum(axis=1) if len(a_xgs) else np.zeros(n_sim)
-        h_win_dtw = float(np.mean(h_sim > a_sim) + 0.5 * np.mean(h_sim == a_sim)) * 100.0
-
-        # 2. Courbe de momentum xG (minute 0 -> 60+) & Shot Map
-        flow = [{"m": 0.0, "h": 0.0, "a": 0.0}]
-        shot_pts = []
-        cum_h, cum_a = 0.0, 0.0
-        for _, s in g_shots.iterrows():
-            minute = round(float(s["sec"]) / 60.0, 1)
-            if int(s["is_home"]) == 1:
-                cum_h += float(s["xg"])
-            else:
-                cum_a += float(s["xg"])
-            flow.append({"m": minute, "h": round(cum_h, 2), "a": round(cum_a, 2), "g": int(s["is_goal"])})
-            sh_info = roster.get(int(s["shooter"])) or {}
-            shot_pts.append({
-                "x": float(s["x"]) if int(s["is_home"]) == 1 else -float(s["x"]),
-                "y": float(s["y"]) if int(s["is_home"]) == 1 else -float(s["y"]),
-                "xg": round(float(s["xg"]), 3),
-                "g": int(s["is_goal"]),
-                "h": int(s["is_home"]),
-                "p": sh_info.get("n", ""),
-                "m": minute,
-            })
-
-        # 3. Game Score Impact Card (Offense vs Defense par joueur)
-        gs_map = {
-            pid: {
-                "id": pid, "n": info["n"], "t": info["t"], "pos": info["pos"],
-                "g": 0, "a1": 0, "a2": 0, "sog": 0, "blk": 0, "pd": 0, "pt": 0,
-                "fow": 0, "fol": 0, "ixg": 0.0, "ga": 0, "sv": 0, "xga": 0.0,
-            }
-            for pid, info in roster.items()
-        }
-
-        for _, s in g_shots.iterrows():
-            sh_id = int(s["shooter"])
-            gk_id = int(s["goalie"])
-            if sh_id in gs_map:
-                gs_map[sh_id]["ixg"] += float(s["xg"])
-                if int(s["is_sog"]):
-                    gs_map[sh_id]["sog"] += 1
-            if gk_id in gs_map and int(s["is_sog"]):
-                gs_map[gk_id]["xga"] += float(s["xg"])
-                if int(s["is_goal"]):
-                    gs_map[gk_id]["ga"] += 1
-                else:
-                    gs_map[gk_id]["sv"] += 1
-
-        for p in pbp.get("plays") or []:
-            if (p.get("periodDescriptor") or {}).get("periodType") == "SO":
-                continue
-            tk = p.get("typeDescKey", "")
-            det = p.get("details") or {}
-            if tk == "goal":
-                sc_id = int(det.get("scoringPlayerId") or 0)
-                a1_id = int(det.get("assist1PlayerId") or 0)
-                a2_id = int(det.get("assist2PlayerId") or 0)
-                if sc_id in gs_map: gs_map[sc_id]["g"] += 1
-                if a1_id in gs_map: gs_map[a1_id]["a1"] += 1
-                if a2_id in gs_map: gs_map[a2_id]["a2"] += 1
-            elif tk == "blocked-shot":
-                bl_id = int(det.get("blockingPlayerId") or 0)
-                if bl_id in gs_map: gs_map[bl_id]["blk"] += 1
-            elif tk == "penalty":
-                cm_id = int(det.get("committedByPlayerId") or 0)
-                dr_id = int(det.get("drawnByPlayerId") or 0)
-                if cm_id in gs_map: gs_map[cm_id]["pt"] += 1
-                if dr_id in gs_map: gs_map[dr_id]["pd"] += 1
-            elif tk == "faceoff":
-                w_id = int(det.get("winningPlayerId") or 0)
-                l_id = int(det.get("losingPlayerId") or 0)
-                if w_id in gs_map: gs_map[w_id]["fow"] += 1
-                if l_id in gs_map: gs_map[l_id]["fol"] += 1
-
-        impact = []
-        for pid, st_p in gs_map.items():
-            if st_p["pos"] == "G":
-                if (st_p["sv"] + st_p["ga"]) == 0:
-                    continue
-                gsax = st_p["xga"] - st_p["ga"]
-                gs_val = round(gsax * 0.90 + st_p["sv"] * 0.03, 2)
-                impact.append({
-                    "id": pid, "n": st_p["n"], "t": st_p["t"], "pos": "G",
-                    "line": f"{st_p['sv']}/{st_p['sv'] + st_p['ga']} SV · GSAx {gsax:+.2f}",
-                    "gs": gs_val, "gsOff": 0.0, "gsDef": gs_val,
-                })
-            else:
-                gs_off = (
-                    st_p["g"] * 0.75 + st_p["a1"] * 0.70 + st_p["a2"] * 0.55
-                    + st_p["ixg"] * 0.65 + st_p["sog"] * 0.075 + st_p["pd"] * 0.15
-                )
-                gs_def = (
-                    st_p["blk"] * 0.12 - st_p["pt"] * 0.20
-                    + (st_p["fow"] - st_p["fol"]) * 0.015
-                )
-                gs_tot = round(gs_off + gs_def, 2)
-                pts = st_p["g"] + st_p["a1"] + st_p["a2"]
-                impact.append({
-                    "id": pid, "n": st_p["n"], "t": st_p["t"], "pos": st_p["pos"],
-                    "line": f"{st_p['g']}-{st_p['a1'] + st_p['a2']}—{pts} · {st_p['ixg']:.2f} ixG",
-                    "gs": gs_tot, "gsOff": round(gs_off, 2), "gsDef": round(gs_def, 2),
-                })
-
-        impact.sort(key=lambda x: -x["gs"])
-        cards.append({
-            "gid": gid,
-            "date": last_date,
-            "away": a_ab, "home": h_ab,
-            "aScore": a_sc, "hScore": h_sc,
-            "aXg": round(float(cum_a), 2), "hXg": round(float(cum_h), 2),
-            "dtwHome": round(h_win_dtw, 1), "dtwAway": round(100.0 - h_win_dtw, 1),
-            "flow": flow,
-            "shots": shot_pts,
-            "topImpact": impact[:24],
-            "star1": impact[0] if impact else None,
-        })
-
-    return last_date, cards
-
-
-def main():
-    os.makedirs("data", exist_ok=True)
-    completed = discover_completed_games()
-    df_shots, df_stints, _ = update_pbp_caches(completed)
-    if df_shots.empty:
-        raise RuntimeError("Aucun tir Play-by-Play collecté.")
-
-    df_shots, _, xg_meta = train_and_score_xg(df_shots)
-    rapm_map, rapm_meta = compute_true_rapm(df_shots, df_stints)
-    heatmaps = build_team_heatmaps(df_shots)
-    last_date, postgame_cards = build_last_night_postgame(completed, df_shots)
-
-    # Enrichir les noms dans le top RAPM via v11_players.json s'il existe déjà
-    name_map = {}
-    if os.path.exists("data/v11_players.json"):
-        try:
-            with open("data/v11_players.json", "r", encoding="utf-8") as f:
-                for p in json.load(f).get("players", []):
-                    name_map[int(p["id"])] = {"n": p["n"], "t": p["t"], "pos": p["pos"]}
-        except Exception:
-            pass
-
-    top_rapm = sorted(
-        [r for r in rapm_map.values() if r["toi5"] >= 180.0],
-        key=lambda x: -x["netXg60"],
-    )[:10]
-    for r in top_rapm:
-        info = name_map.get(r["id"]) or {}
-        r["n"] = info.get("n", str(r["id"]))
-        r["t"] = info.get("t", "")
-        r["pos"] = info.get("pos", "")
-
-    now_utc = _NOW_UTC.strftime("%Y-%m-%dT%H:%M:%SZ")
-    pbp_meta = {
-        "version": "V11.3-PBP-RAPM-SPATIAL",
-        "season": SEASON_ID,
-        "updated_utc": now_utc,
-        "games_indexed": int(df_shots["gid"].nunique()),
-        "xg_model": xg_meta,
-        "rapm_5v5": rapm_meta,
-        "last_night_date": last_date,
-        "last_night_games": len(postgame_cards),
-        "top5_rapm_5v5": top_rapm[:5],
-        "last_night_highlights": [
-            {
-                "match": f"{c['away']} {c['aScore']} @ {c['home']} {c['hScore']}",
-                "xG": f"{c['aXg']}-{c['hXg']}",
-                "dtwHome": c["dtwHome"],
-                "mvp": c["star1"]["n"] if c["star1"] else "",
-                "mvpGs": c["star1"]["gs"] if c["star1"] else 0,
-            }
-            for c in postgame_cards[:5]
-        ],
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HOCKEY INDEX V11.5 — BROADCAST ANALYTICS STUDIO (4:3)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --chrome-bg: #070A10; --chrome-panel: #0D121C; --chrome-bd: #212B3D;
+      --dark-bg: #0B0F17; --dark-foot: #080C12;
+      --mint: #00FF9D; --sky: #38BDF8; --gold-lt: #F5D061;
+      --body-bg: #EDF2F7; --panel-bg: #FFFFFF; --sub-bg: #F8FAFC;
+      --bd: #D5DFEC; --bd-soft: #E5ECF5;
+      --ink: #0F172A; --ink-2: #334155; --mut: #64748B;
+      --good: #059669; --good-dk: #047857; --blue: #0284C7; --amber: #B45309; --bad: #DC2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--chrome-bg); color: #F4F7FB; font-family: 'Lexend', Arial, sans-serif;
+      display: flex; flex-direction: column; align-items: center; padding: 12px 14px 36px; gap: 12px;
+      font-variant-numeric: tabular-nums;
     }
 
-    with open("data/v11_pbp_meta.json", "w", encoding="utf-8") as f:
-        json.dump(pbp_meta, f, ensure_ascii=False, indent=2)
-    with open("data/v11_rapm.json", "w", encoding="utf-8") as f:
-        json.dump({"updated_utc": now_utc, "meta": rapm_meta, "players": rapm_map}, f, ensure_ascii=False, separators=(",", ":"))
-    with open("data/v11_heatmaps.json", "w", encoding="utf-8") as f:
-        json.dump({"updated_utc": now_utc, "teams": heatmaps}, f, ensure_ascii=False, separators=(",", ":"))
-    with open("data/v11_postgame.json", "w", encoding="utf-8") as f:
-        json.dump({"updated_utc": now_utc, "date": last_date, "games": postgame_cards}, f, ensure_ascii=False, separators=(",", ":"))
+    /* STUDIO TOOLBAR */
+    .topbar {
+      width: 1280px; max-width: 100%; background: var(--chrome-panel); border: 1px solid var(--chrome-bd);
+      border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .tb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .tb-row.r2 { padding-top: 8px; border-top: 1px solid #1B2333; }
+    .brand { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 900; letter-spacing: 0.4px; }
+    .brand span { color: var(--mint); }
+    .fmt-pill { font-size: 9px; font-weight: 900; color: #94A3B8; background: #141B29; border: 1px solid #263147; padding: 3px 8px; border-radius: 6px; }
+    .nav { display: flex; gap: 4px; background: #141B29; border: 1px solid #263147; border-radius: 8px; padding: 3px; flex-wrap: wrap; }
+    .nav-btn {
+      background: transparent; color: #94A3B8; border: none; border-radius: 6px;
+      padding: 6px 10px; font-family: 'Lexend', sans-serif; font-size: 10px; font-weight: 800; cursor: pointer;
+    }
+    .nav-btn.act { background: var(--mint); color: #070B10; }
+    .grp { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .sel, .inp {
+      background: #141B29; color: #F4F7FB; border: 1px solid #2A354D; border-radius: 7px;
+      padding: 6px 10px; font-family: 'Lexend', sans-serif; font-size: 10.5px; font-weight: 700; outline: none;
+    }
+    .btn {
+      background: #161E2E; color: #E2E8F0; border: 1px solid #2A354D; border-radius: 7px;
+      padding: 6px 11px; font-family: 'Lexend', sans-serif; font-size: 10px; font-weight: 800; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--mint); color: var(--mint); }
+    .btn.pri { background: var(--mint); color: #070B10; border-color: var(--mint); }
+    .btn.blue { background: rgba(56,189,248,0.16); color: #38BDF8; border-color: rgba(56,189,248,0.45); }
+    .btn-lt {
+      background: #FFFFFF; color: var(--ink); border: 1px solid #CBD5E1; border-radius: 6px;
+      padding: 3px 8px; font-family: 'Lexend', sans-serif; font-size: 8.5px; font-weight: 800; cursor: pointer;
+    }
+    .btn-lt:hover { border-color: var(--good); color: var(--good-dk); }
+    .st { font-size: 10px; font-weight: 800; color: var(--mint); }
 
-    print(f"[DONE] Phase 2 PBP/RAPM/Post-Game complete! Top RAPM: {top_rapm[:3]}")
+    /* LOCKED 4:3 BROADCAST STAGE (1280 x 960 -> EXPORT 2560 x 1920) */
+    #stage-wrap { width: 100%; display: flex; justify-content: center; overflow-x: auto; padding-bottom: 6px; }
+    #stage {
+      width: 1280px; height: 960px; flex-shrink: 0;
+      display: flex; flex-direction: column; overflow: hidden;
+      background: var(--body-bg); color: var(--ink);
+      border: 1px solid #232D3F; box-shadow: 0 28px 70px rgba(0,0,0,0.85);
+    }
 
+    /* FIXED DARK BROADCAST HEADER (94px) */
+    .hdr {
+      height: 94px; flex-shrink: 0; padding: 14px 26px;
+      background: linear-gradient(115deg, #081714 0%, #0D121D 52%, #0B1522 100%);
+      border-bottom: 3px solid var(--mint); color: #F8FAFC;
+      display: flex; justify-content: space-between; align-items: center; gap: 20px;
+    }
+    .hdr-left { min-width: 0; flex: 1; }
+    .kicker { display: flex; gap: 7px; margin-bottom: 5px; }
+    .pill {
+      background: #06090E; color: var(--mint); border: 1px solid rgba(0,255,157,0.52);
+      font-size: 8.5px; font-weight: 900; padding: 2px 8px; border-radius: 4px; letter-spacing: 0.5px; white-space: nowrap;
+    }
+    .pill.gold { color: var(--gold-lt); border-color: rgba(245,208,97,0.55); }
+    .pill.blue { color: var(--sky); border-color: rgba(56,189,248,0.55); }
+    .h-title { font-size: 24px; font-weight: 900; letter-spacing: -0.4px; line-height: 1.08; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .h-title.sm { font-size: 20.5px; }
+    .h-sub { font-size: 10.5px; font-weight: 600; color: #94A3B8; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .h-kpi { text-align: right; flex-shrink: 0; }
+    .h-kpi-v { font-size: 26px; font-weight: 900; color: var(--mint); line-height: 1; white-space: nowrap; }
+    .h-kpi-l { font-size: 9px; font-weight: 800; color: #94A3B8; margin-top: 4px; white-space: nowrap; letter-spacing: 0.4px; }
 
-if __name__ == "__main__":
-    main()
+    /* FIXED LIGHT EDITORIAL BODY (824px) */
+    .body {
+      flex: 1; min-height: 0; overflow: hidden;
+      padding: 16px 22px; background: var(--body-bg);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; flex: 1; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; flex: 1; min-height: 0; }
+    .grid-pg { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; flex: 1; min-height: 0; }
+    .grid-2x3 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 14px; flex: 1; min-height: 0; }
+
+    .panel {
+      background: var(--panel-bg); border: 1px solid var(--bd); border-radius: 10px;
+      padding: 13px 16px; display: flex; flex-direction: column; gap: 10px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); min-height: 0;
+    }
+    .panel.fill { flex: 1; height: 100%; }
+    .ph {
+      display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
+      font-size: 9.2px; font-weight: 900; letter-spacing: 0.7px; color: var(--mut);
+      padding-bottom: 7px; border-bottom: 1.5px solid var(--bd-soft);
+    }
+    .ph-l { display: flex; align-items: center; gap: 7px; color: var(--ink); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); display: inline-block; }
+
+    /* TABLES */
+    .tbl-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    table { width: 100%; height: 100%; border-collapse: collapse; font-size: 11px; color: var(--ink); }
+    table.spacious { font-size: 12px; }
+    th {
+      text-align: left; font-size: 8.8px; font-weight: 900; color: var(--mut);
+      padding: 7px 7px; border-bottom: 1.5px solid #CBD5E1; letter-spacing: 0.5px; background: #F8FAFC;
+      height: 30px;
+    }
+    td { padding: 4px 7px; border-bottom: 1px solid #E9EEF5; font-weight: 700; vertical-align: middle; }
+    tbody tr:nth-child(even) td { background: #FAFBFD; }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; }
+    .ctr { text-align: center; }
+
+    .tm-badge {
+      display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 9px;
+      font-weight: 900; letter-spacing: 0.3px; min-width: 35px; text-align: center;
+    }
+    .b2b-tag {
+      display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 8px;
+      font-weight: 900; background: #FEF3C7; color: #B45309; border: 1px solid #F59E0B;
+    }
+    .surp-pill {
+      display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 900;
+    }
+    .bar-tr { width: 100%; height: 7px; background: #E2E8F0; border-radius: 99px; overflow: hidden; }
+    .bar-fl { height: 100%; border-radius: 99px; }
+
+    /* LEVERAGE CARDS */
+    .lev-card {
+      background: var(--panel-bg); border: 1px solid var(--bd); border-radius: 10px; padding: 14px 16px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    }
+    .lev-card.top { border: 2px solid #D97706; background: linear-gradient(125deg, #FFFBEB 0%, #FFFFFF 55%); }
+    .lev-top { display: flex; justify-content: space-between; align-items: center; }
+    .lev-match { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 900; color: var(--ink); }
+    .lev-swing { font-size: 11.5px; font-weight: 900; color: var(--amber); }
+    .prob-split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: #E2E8F0; }
+
+    /* POSTGAME IMPACT BARS */
+    .gs-list { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
+    .gs-row { display: grid; grid-template-columns: 205px 1fr 48px; align-items: center; gap: 9px; padding: 2px 0; border-bottom: 1px solid #EDF2F7; }
+    .gs-row:last-child { border-bottom: none; }
+    .gs-row.sep { border-top: 1.5px dashed #CBD5E1; padding-top: 5px; margin-top: 2px; }
+    .gs-nm { font-size: 10.2px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gs-ln { font-size: 7.8px; color: var(--mut); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gs-axis { position: relative; height: 13px; background: #EDF2F7; border-radius: 4px; overflow: hidden; border: 1px solid #E2E8F0; }
+    .gs-zero { position: absolute; top: 0; bottom: 0; width: 1.5px; background: #475569; }
+    .gs-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; }
+
+    /* KPI BOXES */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; flex-shrink: 0; }
+    .kpi-box {
+      background: var(--panel-bg); border: 1px solid var(--bd); border-radius: 9px;
+      padding: 11px 12px; text-align: center; box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    }
+    .panel .kpi-box { background: var(--sub-bg); box-shadow: none; padding: 9px 8px; }
+    .kpi-v { font-size: 18px; font-weight: 900; color: var(--ink); }
+    .kpi-v.good { color: var(--good-dk); }
+    .kpi-v.blue { color: var(--blue); }
+    .kpi-l { font-size: 8.2px; font-weight: 800; color: var(--mut); margin-top: 2px; letter-spacing: 0.4px; }
+
+    /* MORNING BRIEFING CARDS (2x3 LOCKED GRID) */
+    .story-card {
+      background: var(--panel-bg); border: 1px solid var(--bd); border-radius: 10px; padding: 15px 18px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 7px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.05);
+    }
+    .story-cat {
+      display: inline-block; font-size: 8.5px; font-weight: 900; color: var(--good-dk);
+      background: #ECFDF5; border: 1px solid #A7F3D0; padding: 2px 8px; border-radius: 4px; letter-spacing: 0.6px;
+    }
+    .story-t { font-size: 14px; font-weight: 900; color: var(--ink); line-height: 1.25; }
+    .story-m { font-size: 10.5px; font-weight: 800; color: var(--amber); }
+    .story-x {
+      font-size: 10px; color: var(--ink-2); background: var(--sub-bg); border: 1px solid #DCE4F0;
+      border-radius: 7px; padding: 9px 11px; line-height: 1.45;
+    }
+
+    /* FIXED DARK BROADCAST FOOTER (42px) */
+    .foot {
+      height: 42px; flex-shrink: 0; padding: 0 26px; background: var(--dark-foot); border-top: 2px solid #1E293B;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 9.8px; font-weight: 700; color: #94A3B8;
+    }
+    .foot-l { display: flex; align-items: center; gap: 9px; color: #E2E8F0; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="tb-row">
+      <div class="brand">
+        <span id="top-logo"></span>
+        HOCKEY INDEX <span>V11.5 STUDIO</span>
+        <span class="fmt-pill">LOCKED 4:3 · 1280×960</span>
+      </div>
+      <div class="nav">
+        <button class="nav-btn act" id="tab-po" onclick="setTab('po')">1. Playoffs &amp; Cup</button>
+        <button class="nav-btn" id="tab-lev" onclick="setTab('lev')">2. Tonight's Leverage</button>
+        <button class="nav-btn" id="tab-pg" onclick="setTab('pg')">3. Post-Game Archive</button>
+        <button class="nav-btn" id="tab-hm" onclick="setTab('hm')">4. Spatial Heatmaps &amp; EDGE</button>
+        <button class="nav-btn" id="tab-war" onclick="setTab('war')">5. WAR / RAPM Board</button>
+        <button class="nav-btn" id="tab-brief" onclick="setTab('brief')">6. Morning X Briefing</button>
+      </div>
+      <div class="grp">
+        <button class="btn pri" onclick="exportPng()">PNG HD (2560×1920)</button>
+        <button class="btn" onclick="copyPng()">Copy PNG</button>
+        <button class="btn blue" onclick="copyPostX()">Copy Post X</button>
+      </div>
+    </div>
+    <div class="tb-row r2">
+      <div class="grp" id="ctx-controls"></div>
+      <div class="st" id="st">Loading V11.5 cloud data...</div>
+    </div>
+  </div>
+
+  <div id="stage-wrap">
+    <div id="stage">
+      <div style="margin:auto;color:#475569;font-weight:800;">Loading Hockey Index V11.5 Studio...</div>
+    </div>
+  </div>
+
+  <script>
+    const TEAMS = {
+      ANA:{bg:"#EA580C",fg:"#FFFFFF",alt:"#0F172A"}, BOS:{bg:"#FFB81C",fg:"#0B0E14",alt:"#111827"},
+      BUF:{bg:"#003087",fg:"#FFFFFF",alt:"#D97706"}, CAR:{bg:"#CC0000",fg:"#FFFFFF",alt:"#1E293B"},
+      CBJ:{bg:"#002654",fg:"#FFFFFF",alt:"#DC2626"}, CGY:{bg:"#D2001C",fg:"#FFFFFF",alt:"#D97706"},
+      CHI:{bg:"#CF0A2C",fg:"#FFFFFF",alt:"#0F172A"}, COL:{bg:"#6F263D",fg:"#FFFFFF",alt:"#0284C7"},
+      DAL:{bg:"#006847",fg:"#FFFFFF",alt:"#0F172A"}, DET:{bg:"#CE1126",fg:"#FFFFFF",alt:"#1E293B"},
+      EDM:{bg:"#EA580C",fg:"#FFFFFF",alt:"#1D4ED8"}, FLA:{bg:"#C8102E",fg:"#FFFFFF",alt:"#0369A1"},
+      LAK:{bg:"#334155",fg:"#FFFFFF",alt:"#7C3AED"}, MIN:{bg:"#154734",fg:"#FFFFFF",alt:"#B91C1C"},
+      MTL:{bg:"#AF1E2D",fg:"#FFFFFF",alt:"#1D4ED8"}, NJD:{bg:"#CE1126",fg:"#FFFFFF",alt:"#111827"},
+      NSH:{bg:"#EAB308",fg:"#0B0E14",alt:"#1D4ED8"}, NYI:{bg:"#00539B",fg:"#FFFFFF",alt:"#EA580C"},
+      NYR:{bg:"#0038A8",fg:"#FFFFFF",alt:"#DC2626"}, OTT:{bg:"#DA1A32",fg:"#FFFFFF",alt:"#B45309"},
+      PHI:{bg:"#F74902",fg:"#FFFFFF",alt:"#0F172A"}, PIT:{bg:"#EAB308",fg:"#0B0E14",alt:"#111827"},
+      SEA:{bg:"#0F766E",fg:"#FFFFFF",alt:"#0284C7"}, SJS:{bg:"#006D75",fg:"#FFFFFF",alt:"#EA580C"},
+      STL:{bg:"#002F87",fg:"#FFFFFF",alt:"#D97706"}, TBL:{bg:"#002868",fg:"#FFFFFF",alt:"#0284C7"},
+      TOR:{bg:"#00205B",fg:"#FFFFFF",alt:"#0EA5E9"}, UTA:{bg:"#0284C7",fg:"#FFFFFF",alt:"#1E293B"},
+      VAN:{bg:"#00205B",fg:"#FFFFFF",alt:"#059669"}, VGK:{bg:"#9A7B3E",fg:"#FFFFFF",alt:"#334155"},
+      WPG:{bg:"#041E42",fg:"#FFFFFF",alt:"#0284C7"}, WSH:{bg:"#C8102E",fg:"#FFFFFF",alt:"#1D4ED8"}
+    };
+
+    const LINE_OVERRIDE = { BOS:"#C88A04", NSH:"#CA8A04", PIT:"#CA8A04", VGK:"#8C6D2E" };
+    function baseChartCol(ab) { return LINE_OVERRIDE[ab] || (TEAMS[ab] && TEAMS[ab].bg) || "#0284C7"; }
+    function hexToRgb(h) {
+      const m = String(h || "#0284C7").replace("#", "");
+      return [parseInt(m.slice(0,2),16)||0, parseInt(m.slice(2,4),16)||0, parseInt(m.slice(4,6),16)||0];
+    }
+    function colDist(c1, c2) {
+      const [r1,g1,b1] = hexToRgb(c1), [r2,g2,b2] = hexToRgb(c2);
+      return Math.hypot((r1 - r2) * 0.85, (g1 - g2), (b1 - b2) * 0.75);
+    }
+    // Anti-collision automatique (ex: DET rouge vs NJD rouge -> DET passe en ardoise #1E293B)
+    function resolvePairColors(awayAb, homeAb) {
+      const hc = baseChartCol(homeAb);
+      let ac = baseChartCol(awayAb);
+      if (colDist(ac, hc) < 115) {
+        const alt = (TEAMS[awayAb] && TEAMS[awayAb].alt) || "#1E293B";
+        ac = colDist(alt, hc) >= 95 ? alt : (colDist("#1E293B", hc) >= 95 ? "#1E293B" : "#0284C7");
+      }
+      return { ac, hc };
+    }
+
+    const DB = {};
+    const PG_DATE_CACHE = {};
+    let TAB = "po";
+    let PO_FILTER = "ALL";
+    let PG_MODE = "date"; // date | team | theft | mvp
+    let PG_DATE = "";
+    let PG_TEAM = "BOS";
+    let PG_GID = 0;
+    let PG_CURRENT_CARD = null;
+    let HM_TEAM = "BOS";
+    let WAR_POS = "ALL";
+    let WAR_TEAM = "ALL";
+    let WAR_SORT = "war";
+    let WAR_QUERY = "";
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function setSt(t) { document.getElementById("st").textContent = t; }
+    function tmBadge(ab) {
+      const c = TEAMS[ab] || { bg: "#1E293B", fg: "#FFFFFF" };
+      return `<span class="tm-badge" style="background:${c.bg};color:${c.fg};">${esc(ab)}</span>`;
+    }
+    function ovrStyle(v) {
+      if (v >= 92) return "background:#059669;color:#FFFFFF;";
+      if (v >= 80) return "background:#10B981;color:#FFFFFF;";
+      if (v >= 65) return "background:#0284C7;color:#FFFFFF;";
+      if (v >= 45) return "background:#475569;color:#FFFFFF;";
+      return "background:#DC2626;color:#FFFFFF;";
+    }
+    function hiLogo(sz = 24) {
+      return `<svg viewBox="0 0 200 200" width="${sz}" height="${sz}" style="display:block;flex-shrink:0;">
+        <circle cx="100" cy="100" r="98" fill="#0D0F12"/>
+        <circle cx="100" cy="100" r="90" fill="none" stroke="#F4F6F9" stroke-width="5.5" opacity="0.75"/>
+        <polygon points="48,124 68,82 85,82 65,124" fill="#1E6B87"/>
+        <polygon points="75,124 95,82 112,82 92,124" fill="#00FF9D"/>
+        <polygon points="102,124 122,82 139,82 119,124" fill="#39FF14"/>
+        <path d="M 164,44 L 174,56 L 146,114 Q 140,124 132,124 L 125,124 Z" fill="#F4F6F9"/>
+        <circle cx="100" cy="154" r="14.5" fill="#F4F6F9"/>
+      </svg>`;
+    }
+    document.getElementById("top-logo").innerHTML = hiLogo(24);
+
+    function setTab(t) {
+      TAB = t;
+      ["po", "lev", "pg", "hm", "war", "brief"].forEach(k => document.getElementById("tab-" + k).classList.toggle("act", k === t));
+      renderControls();
+      render();
+    }
+
+    /* ================= POST-GAME FULL-SEASON ARCHIVE LOADER ================= */
+    function getPgIndexGames() {
+      if (DB.pgIndex && Array.isArray(DB.pgIndex.games) && DB.pgIndex.games.length) return DB.pgIndex.games;
+      // Fallback si le run Python V11.5 n'a pas encore tourné
+      return ((DB.postgame && DB.postgame.games) || []).map(c => ({
+        gid: c.gid, date: c.date, away: c.away, home: c.home,
+        aScore: c.aScore, hScore: c.hScore, aXg: c.aXg, hXg: c.hXg,
+        dtwHome: c.dtwHome, dtwAway: c.dtwAway,
+        theftScore: Number((50 - (c.hScore > c.aScore ? c.dtwHome : c.dtwAway)).toFixed(1)),
+        mvp: (c.star1 || {}).n || "", mvpGs: (c.star1 || {}).gs || 0
+      }));
+    }
+
+    function getFilteredPgList() {
+      const all = getPgIndexGames();
+      if (PG_MODE === "date") return all.filter(g => g.date === PG_DATE);
+      if (PG_MODE === "team") return all.filter(g => g.home === PG_TEAM || g.away === PG_TEAM);
+      if (PG_MODE === "theft") return all.slice().sort((a, b) => b.theftScore - a.theftScore).slice(0, 25);
+      if (PG_MODE === "mvp") return all.slice().sort((a, b) => b.mvpGs - a.mvpGs).slice(0, 25);
+      return all.slice(0, 20);
+    }
+
+    async function loadPostgameCard(gid, dateStr) {
+      PG_GID = Number(gid);
+      if (!dateStr) {
+        const hit = getPgIndexGames().find(x => x.gid === PG_GID);
+        dateStr = hit ? hit.date : "";
+      }
+      if (!dateStr) return;
+
+      // 1. Check déjà en cache (ou dernier soir déjà chargé)
+      if (!PG_DATE_CACHE[dateStr] && DB.postgame && DB.postgame.date === dateStr) {
+        PG_DATE_CACHE[dateStr] = DB.postgame.games || [];
+      }
+      if (!PG_DATE_CACHE[dateStr]) {
+        setSt(`Loading archive ${dateStr}...`);
+        try {
+          const r = await fetch(`data/postgame/${dateStr}.json?v=${Date.now()}`);
+          if (r.ok) {
+            const d = await r.json();
+            PG_DATE_CACHE[dateStr] = d.games || [];
+          }
+        } catch (e) {}
+      }
+      const list = PG_DATE_CACHE[dateStr] || [];
+      PG_CURRENT_CARD = list.find(c => Number(c.gid) === PG_GID) || list[0] || null;
+      if (TAB === "pg") render();
+      if (PG_CURRENT_CARD) setSt(`Post-Game ${PG_CURRENT_CARD.away} @ ${PG_CURRENT_CARD.home} (${dateStr}) ✓`);
+    }
+
+    function onPgFilterChange() {
+      const list = getFilteredPgList();
+      if (list.length) {
+        PG_GID = list[0].gid;
+        renderControls();
+        loadPostgameCard(list[0].gid, list[0].date);
+      } else {
+        renderControls();
+      }
+    }
+
+    function renderControls() {
+      const box = document.getElementById("ctx-controls");
+      if (TAB === "po") {
+        box.innerHTML = `
+          <span style="font-size:10px;color:#94A3B8;font-weight:800;">View:</span>
+          <select class="sel" onchange="PO_FILTER=this.value;render();">
+            <option value="ALL" ${PO_FILTER==="ALL"?"selected":""}>All 32 Teams (East &amp; West Side-by-Side)</option>
+            <option value="E" ${PO_FILTER==="E"?"selected":""}>Eastern Conference — Full Bracket Odds (16)</option>
+            <option value="W" ${PO_FILTER==="W"?"selected":""}>Western Conference — Full Bracket Odds (16)</option>
+            <option value="CUP" ${PO_FILTER==="CUP"?"selected":""}>Top 12 Stanley Cup Contenders</option>
+            <option value="LOTTO" ${PO_FILTER==="LOTTO"?"selected":""}>2027 Draft Lottery Watch (Bottom 12)</option>
+          </select>`;
+      } else if (TAB === "lev") {
+        const cal = DB.calibration || {};
+        const xgm = (DB.pbpMeta && DB.pbpMeta.xg_model) || {};
+        box.innerHTML = `<span style="font-size:10px;color:#CBD5E1;font-weight:700;">Slate: <b>${esc((DB.leverage||{}).slate_date||"—")}</b> · HGB xG AUC: <b style="color:#00FF9D;">${xgm.auc||"—"}</b> · Brier: <b>${xgm.brier||"—"}</b> · Pending Picks: <b style="color:#38BDF8;">${Object.keys(cal.pending||{}).length}</b></span>`;
+      } else if (TAB === "pg") {
+        const all = getPgIndexGames();
+        const dates = [...new Set(all.map(g => g.date))].sort().reverse();
+        if (!PG_DATE && dates.length) PG_DATE = dates[0];
+        const filtered = getFilteredPgList();
+        const subCtrl = PG_MODE === "date"
+          ? `<select class="sel" onchange="PG_DATE=this.value;onPgFilterChange();">${dates.map(d => `<option value="${d}" ${d===PG_DATE?"selected":""}>${d} (${all.filter(x=>x.date===d).length} GP)</option>`).join("")}</select>`
+          : (PG_MODE === "team"
+            ? `<select class="sel" onchange="PG_TEAM=this.value;onPgFilterChange();">${Object.keys(TEAMS).sort().map(t => `<option value="${t}" ${t===PG_TEAM?"selected":""}>${t}</option>`).join("")}</select>`
+            : "");
+        const gameOpts = filtered.map(g => {
+          const extra = PG_MODE === "theft" ? ` · Theft +${g.theftScore}%` : (PG_MODE === "mvp" ? ` · ${g.mvp} (${g.mvpGs} GS)` : ` · xG ${g.aXg}-${g.hXg}`);
+          const dTag = PG_MODE === "date" ? "" : `[${g.date.slice(5)}] `;
+          return `<option value="${g.gid}|${g.date}" ${g.gid===PG_GID?"selected":""}>${dTag}${esc(g.away)} ${g.aScore} @ ${esc(g.home)} ${g.hScore}${esc(extra)}</option>`;
+        }).join("");
+        box.innerHTML = `
+          <select class="sel" onchange="PG_MODE=this.value;onPgFilterChange();">
+            <option value="date" ${PG_MODE==="date"?"selected":""}>Browse: By Date (${dates.length} nights)</option>
+            <option value="team" ${PG_MODE==="team"?"selected":""}>Browse: By Team (All Season)</option>
+            <option value="theft" ${PG_MODE==="theft"?"selected":""}>Season Top 25 Goalie Thefts</option>
+            <option value="mvp" ${PG_MODE==="mvp"?"selected":""}>Season Top 25 Game Scores</option>
+          </select>
+          ${subCtrl}
+          <select class="sel" style="max-width:410px;" onchange="const p=this.value.split('|');loadPostgameCard(p[0],p[1]);">${gameOpts || "<option>No games</option>"}</select>`;
+      } else if (TAB === "hm") {
+        const tms = Object.keys((DB.heatmaps && DB.heatmaps.teams) || {}).sort();
+        box.innerHTML = `<span style="font-size:10px;color:#94A3B8;font-weight:800;">Franchise:</span><select class="sel" onchange="HM_TEAM=this.value;render();">${tms.map(t => `<option value="${t}" ${t===HM_TEAM?"selected":""}>${t}</option>`).join("")}</select>`;
+      } else if (TAB === "war") {
+        const tmOpts = `<option value="ALL" ${WAR_TEAM==="ALL"?"selected":""}>All 32 Teams</option>` + Object.keys(TEAMS).sort().map(t => `<option value="${t}" ${t===WAR_TEAM?"selected":""}>${t}</option>`).join("");
+        box.innerHTML = `
+          <input class="inp" style="width:190px;" placeholder="Search player..." value="${esc(WAR_QUERY)}" oninput="WAR_QUERY=this.value;render();" />
+          <select class="sel" onchange="WAR_TEAM=this.value;render();">${tmOpts}</select>
+          <select class="sel" onchange="WAR_POS=this.value;render();">
+            <option value="ALL" ${WAR_POS==="ALL"?"selected":""}>All Positions</option>
+            <option value="F" ${WAR_POS==="F"?"selected":""}>Forwards</option>
+            <option value="D" ${WAR_POS==="D"?"selected":""}>Defensemen</option>
+            <option value="G" ${WAR_POS==="G"?"selected":""}>Goalies</option>
+          </select>
+          <select class="sel" onchange="WAR_SORT=this.value;render();">
+            <option value="war" ${WAR_SORT==="war"?"selected":""}>Sort: V11 WAR/84</option>
+            <option value="rapm" ${WAR_SORT==="rapm"?"selected":""}>Sort: True 5v5 RAPM</option>
+            <option value="evd" ${WAR_SORT==="evd"?"selected":""}>Sort: Defensive Impact (EVD)</option>
+            <option value="surplus" ${WAR_SORT==="surplus"?"selected":""}>Sort: Cap Surplus ($M)</option>
+          </select>`;
+      } else if (TAB === "brief") {
+        box.innerHTML = `<button class="btn blue" onclick="copyThreadX()">Copy Full 6-Tweet X Thread</button><span style="font-size:10px;color:#94A3B8;font-weight:700;">Auto-detected every morning at 06:30 CET across all 32 NHL teams</span>`;
+      }
+    }
+
+    /* ================= 1. PLAYOFFS & CUP (LOCKED 1280x960) ================= */
+    function renderPlayoffs() {
+      const all = (DB.teamsMc && DB.teamsMc.teams) || [];
+      const isLotto = (PO_FILTER === "LOTTO");
+      const isSplit = (PO_FILTER === "ALL");
+      const cupFav = all.slice().sort((a,b) => b.cupPct - a.cupPct)[0] || {};
+      const lottoFav = all.slice().sort((a,b) => b.lotto1Pct - a.lotto1Pct)[0] || {};
+
+      const compactTable = (rows) => `
+        <div class="tbl-wrap"><table>
+          <thead><tr>
+            <th>#</th><th>TEAM</th><th class="num">REC</th><th class="num">PTS</th>
+            <th class="num">PROJ (P10-90)</th><th class="num">PLAYOFFS</th>
+            <th class="num">CUP %</th><th class="num">SOS</th>
+          </tr></thead>
+          <tbody>
+            ${rows.map((t, i) => {
+              const cutStyle = (i === 7) ? 'style="border-bottom:2px dashed #059669;"' : '';
+              const poCol = t.poPct >= 75 ? "#059669" : (t.poPct >= 40 ? "#0284C7" : "#DC2626");
+              return `<tr ${cutStyle}>
+                <td style="color:#64748B;">${i + 1}</td>
+                <td>${tmBadge(t.t)} <span style="font-size:9px;color:#64748B;margin-left:3px;">${esc(t.div)}</span></td>
+                <td class="num" style="color:#334155;">${esc(t.rec)}</td>
+                <td class="num">${t.pts}</td>
+                <td class="num"><b>${t.projPts.toFixed(1)}</b> <span style="font-size:8.8px;color:#64748B;">(${t.ptsP10}-${t.ptsP90})</span></td>
+                <td class="num" style="width:118px;">
+                  <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end;">
+                    <div class="bar-tr" style="width:54px;"><div class="bar-fl" style="width:${t.poPct}%;background:${poCol};"></div></div>
+                    <span style="color:${poCol};min-width:34px;font-weight:900;">${t.poPct.toFixed(0)}%</span>
+                  </div>
+                </td>
+                <td class="num" style="color:${t.cupPct>=6?"#B45309":"#64748B"};font-weight:900;">${t.cupPct.toFixed(1)}%</td>
+                <td class="num" style="color:${t.sosRank<=8?"#DC2626":(t.sosRank>=25?"#059669":"#64748B")};font-weight:800;">#${t.sosRank}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table></div>`;
+
+      const richTable = (rows) => `
+        <div class="tbl-wrap"><table class="spacious">
+          <thead><tr>
+            <th>#</th><th>FRANCHISE</th><th class="num">REC</th><th class="num">PTS</th>
+            <th class="num">PROJ (P10-90)</th><th class="num">5v5 xGF%</th>
+            <th class="num">${isLotto ? "#1 PICK ODDS" : "PLAYOFFS"}</th>
+            <th class="num">${isLotto ? "PLAYOFFS" : "DIV %"}</th>
+            <th class="num">${isLotto ? "REM GP" : "CONF FINAL"}</th>
+            <th class="num">CUP %</th><th class="num">SOS</th>
+          </tr></thead>
+          <tbody>
+            ${rows.map((t, i) => {
+              const cutStyle = (!isLotto && PO_FILTER !== "CUP" && i === 7) ? 'style="border-bottom:2px dashed #059669;"' : '';
+              const poCol = t.poPct >= 75 ? "#059669" : (t.poPct >= 40 ? "#0284C7" : "#DC2626");
+              const barPct = isLotto ? Math.min(100, (t.lotto1Pct / 20) * 100) : t.poPct;
+              const barCol = isLotto ? (t.lotto1Pct >= 10 ? "#DC2626" : "#D97706") : poCol;
+              const barVal = isLotto ? `${t.lotto1Pct.toFixed(1)}%` : `${t.poPct.toFixed(0)}%`;
+              return `<tr ${cutStyle}>
+                <td style="color:#64748B;">${i + 1}</td>
+                <td>${tmBadge(t.t)} <b style="margin-left:5px;">${esc(t.name)}</b></td>
+                <td class="num" style="color:#334155;">${esc(t.rec)}</td>
+                <td class="num">${t.pts}</td>
+                <td class="num"><b>${t.projPts.toFixed(1)}</b> <span style="font-size:9.5px;color:#64748B;">(${t.ptsP10}-${t.ptsP90})</span></td>
+                <td class="num" style="color:${t.xgfPct>=51?"#047857":(t.xgfPct<=48?"#DC2626":"#475569")};">${t.xgfPct.toFixed(1)}%</td>
+                <td class="num" style="width:140px;">
+                  <div style="display:flex;align-items:center;gap:7px;justify-content:flex-end;">
+                    <div class="bar-tr" style="width:68px;"><div class="bar-fl" style="width:${barPct}%;background:${barCol};"></div></div>
+                    <span style="color:${barCol};min-width:40px;font-weight:900;">${barVal}</span>
+                  </div>
+                </td>
+                <td class="num" style="color:${isLotto?poCol:"#475569"};">${isLotto ? (t.poPct.toFixed(0)+"%") : (t.divPct.toFixed(0)+"%")}</td>
+                <td class="num" style="color:#475569;">${isLotto ? t.remGp : (t.cfPct.toFixed(1)+"%")}</td>
+                <td class="num" style="color:${t.cupPct>=6?"#B45309":"#64748B"};font-weight:900;">${t.cupPct.toFixed(1)}%</td>
+                <td class="num" style="color:${t.sosRank<=8?"#DC2626":(t.sosRank>=25?"#059669":"#64748B")};font-weight:800;">#${t.sosRank}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table></div>`;
+
+      let title = "NHL PLAYOFF ODDS & STANLEY CUP SIMULATOR";
+      let sub = "10,000 Monte Carlo simulations of remaining schedule · Back-to-Backs, 5-Yr Bayesian WAR & 5v5 xGF%";
+      let body = "";
+      if (isSplit) {
+        body = `<div class="grid-2">
+          <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>EASTERN CONFERENCE</span><span>16 TEAMS · DASHED = PLAYOFF CUT</span></div>${compactTable(all.filter(x=>x.conf==="E"))}</div>
+          <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>WESTERN CONFERENCE</span><span>16 TEAMS · DASHED = PLAYOFF CUT</span></div>${compactTable(all.filter(x=>x.conf==="W"))}</div>
+        </div>`;
+      } else {
+        let rows = all.slice();
+        let pTitle = "NHL MONTE CARLO PROJECTIONS";
+        if (PO_FILTER === "E") { rows = rows.filter(x => x.conf === "E"); title = "EASTERN CONFERENCE — PLAYOFF & CUP SIMULATOR"; pTitle = "EASTERN CONFERENCE (16 TEAMS)"; }
+        else if (PO_FILTER === "W") { rows = rows.filter(x => x.conf === "W"); title = "WESTERN CONFERENCE — PLAYOFF & CUP SIMULATOR"; pTitle = "WESTERN CONFERENCE (16 TEAMS)"; }
+        else if (PO_FILTER === "CUP") { rows = rows.sort((a,b) => b.cupPct - a.cupPct).slice(0, 12); title = "TOP 12 STANLEY CUP CONTENDERS (10,000 SIMS)"; pTitle = "STANLEY CUP PROBABILITY LEADERBOARD"; }
+        else if (isLotto) { rows = rows.sort((a,b) => b.lotto1Pct - a.lotto1Pct).slice(0, 12); title = "2027 NHL DRAFT LOTTERY WATCH (#1 OVERALL)"; pTitle = "LOTTERY ODDS LEADERBOARD (BOTTOM 12)"; sub = "Exact NHL Draft Lottery weights applied across 10,000 simulated season endings"; }
+        body = `<div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>${pTitle}</span><span>84-GAME PROJECTION · 10,000 SIMS</span></div>${richTable(rows)}</div>`;
+      }
+
+      return headerHtml(title, sub,
+        ["V11.5 BAYESIAN 5-YR", "10,000 MONTE CARLO SIMS", "TRUE SCHEDULE + B2B"],
+        isLotto ? `${lottoFav.t || "—"} ${lottoFav.lotto1Pct || 0}%` : `${cupFav.t || "—"} ${cupFav.cupPct || 0}%`,
+        isLotto ? "#1 OVERALL LOTTERY FAVORITE" : "STANLEY CUP FAVORITE")
+        + `<div class="body">${body}</div>`
+        + footerHtml("Playoff & Stanley Cup Monte Carlo Engine");
+    }
+
+    /* ================= 2. TONIGHT'S LEVERAGE (LOCKED 1280x960) ================= */
+    function renderLeverage() {
+      const lev = DB.leverage || {};
+      const games = (lev.games || []).slice(0, 12);
+      const cal = DB.calibration || {};
+      const xgm = (DB.pbpMeta && DB.pbpMeta.xg_model) || {};
+      const top = games[0] || {};
+      const cols = games.length <= 6 ? 2 : 3;
+
+      const cards = games.map((g, i) => {
+        const { ac, hc } = resolvePairColors(g.away, g.home);
+        return `<div class="lev-card ${i === 0 ? "top" : ""}">
+          <div class="lev-top">
+            <div class="lev-match">
+              ${tmBadge(g.away)} ${g.aB2b ? '<span class="b2b-tag">B2B</span>' : ""}
+              <span style="color:#64748B;font-size:10.5px;">@</span>
+              ${tmBadge(g.home)} ${g.hB2b ? '<span class="b2b-tag">B2B</span>' : ""}
+            </div>
+            <div class="lev-swing">${g.totalLeverage.toFixed(1)}% SWING</div>
+          </div>
+          <div class="prob-split">
+            <div style="width:${g.aWinPct}%;background:${ac};"></div>
+            <div style="width:${g.hWinPct}%;background:${hc};"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#0F172A;">
+            <span>${esc(g.away)} <b style="color:#047857;">${g.aWinPct.toFixed(1)}%</b> <span style="color:#64748B;font-size:9.5px;">(±${g.aPoSwing}%)</span></span>
+            <span>${esc(g.home)} <b style="color:#047857;">${g.hWinPct.toFixed(1)}%</b> <span style="color:#64748B;font-size:9.5px;">(±${g.hPoSwing}%)</span></span>
+          </div>
+        </div>`;
+      }).join("");
+
+      return headerHtml("TONIGHT'S NHL SLATE & PLAYOFF LEVERAGE",
+        "Pre-game win probabilities & exact playoff-odds swing from 10,000 V11 season simulations",
+        ["V11.5 PRE-GAME MODEL", `SLATE: ${lev.slate_date || "LIVE"}`, `${games.length} GAMES TONIGHT`],
+        top.away ? `${top.away} @ ${top.home}` : "—", top.totalLeverage ? `TOP LEVERAGE: ${top.totalLeverage}% SWING` : "NO GAMES")
+        + `<div class="body">
+            <div class="kpi-grid">
+              <div class="kpi-box"><div class="kpi-v good">${xgm.auc || "—"}</div><div class="kpi-l">HGB xG MODEL OOF AUC</div></div>
+              <div class="kpi-box"><div class="kpi-v good">${xgm.brier || "—"}</div><div class="kpi-l">xG BRIER SCORE (${(xgm.shots||0).toLocaleString()} SHOTS)</div></div>
+              <div class="kpi-box"><div class="kpi-v good">${cal.accuracy_pct != null ? cal.accuracy_pct + "%" : Object.keys(cal.pending||{}).length + " LOGGED"}</div><div class="kpi-l">${cal.graded_games ? `PRE-GAME ACCURACY (${cal.graded_games} GP)` : "PRE-GAME PICKS PENDING"}</div></div>
+              <div class="kpi-box"><div class="kpi-v blue">${(DB.pbpMeta && DB.pbpMeta.rapm_5v5 && DB.pbpMeta.rapm_5v5.stints || 0).toLocaleString()}</div><div class="kpi-l">5v5 RAPM STINTS INDEXED</div></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(${cols},1fr);grid-auto-rows:1fr;gap:14px;flex:1;min-height:0;">
+              ${cards || '<div style="color:#64748B;">No scheduled games found.</div>'}
+            </div>
+          </div>`
+        + footerHtml("Pre-Game Probabilities & Playoff Leverage");
+    }
+
+    /* ================= 3. POST-GAME IMPACT CARD (LOCKED 1280x960) ================= */
+    function renderPostgame() {
+      const g = PG_CURRENT_CARD;
+      if (!g) return headerHtml("POST-GAME IMPACT ARCHIVE", "Select any game from the 2026-27 NHL season", ["V11.5 FULL ARCHIVE"], "—", "—") + `<div class="body"><div style="margin:auto;color:#64748B;font-weight:700;">Loading game data...</div></div>` + footerHtml("Post-Game Impact Factory");
+
+      const { ac, hc } = resolvePairColors(g.away, g.home);
+
+      // 1. Cumulative xG Game Flow avec marge droite 82px réservée aux labels (zéro collision)
+      const flow = g.flow || [];
+      const maxM = Math.max(60, ...flow.map(p => p.m));
+      const maxXg = Math.max(2.5, g.hXg, g.aXg) * 1.15;
+      const fx = m => 38 + (m / maxM) * 496;
+      const fy = v => 182 - (v / maxXg) * 158;
+      const polyH = flow.map(p => `${fx(p.m).toFixed(1)},${fy(p.h).toFixed(1)}`).join(" ");
+      const polyA = flow.map(p => `${fx(p.m).toFixed(1)},${fy(p.a).toFixed(1)}`).join(" ");
+      const goalDots = flow.map((p, idx) => {
+        if (p.g !== 1) return "";
+        const prev = flow[idx - 1] || { h: 0, a: 0 };
+        const isHomeGoal = (p.gh != null) ? (p.gh === 1) : ((p.h - prev.h) >= (p.a - prev.a));
+        const yVal = isHomeGoal ? p.h : p.a;
+        return `<circle cx="${fx(p.m).toFixed(1)}" cy="${fy(yVal).toFixed(1)}" r="4.4" fill="#F59E0B" stroke="#0F172A" stroke-width="1.6"/>`;
+      }).join("");
+
+      let yLblH = Math.max(22, Math.min(176, fy(g.hXg) + 3));
+      let yLblA = Math.max(22, Math.min(176, fy(g.aXg) + 3));
+      if (Math.abs(yLblH - yLblA) < 16) {
+        if (g.hXg >= g.aXg) { yLblH = Math.max(20, yLblH - 8); yLblA = Math.min(178, yLblA + 9); }
+        else { yLblA = Math.max(20, yLblA - 8); yLblH = Math.min(178, yLblH + 9); }
+      }
+
+      const flowSvg = `<svg viewBox="0 0 620 206" style="width:100%;height:100%;background:#FFFFFF;border-radius:8px;border:1px solid #CBD5E1;display:block;">
+        <line x1="38" y1="24" x2="534" y2="24" stroke="#F1F5F9" stroke-width="1"/>
+        <line x1="38" y1="103" x2="534" y2="103" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+        <line x1="38" y1="182" x2="534" y2="182" stroke="#94A3B8" stroke-width="1.2"/>
+        <line x1="${fx(20)}" y1="18" x2="${fx(20)}" y2="182" stroke="#CBD5E1" stroke-dasharray="4 3"/>
+        <line x1="${fx(40)}" y1="18" x2="${fx(40)}" y2="182" stroke="#CBD5E1" stroke-dasharray="4 3"/>
+        <text x="${fx(10)}" y="198" fill="#64748B" font-size="9.5" text-anchor="middle" font-weight="800">P1</text>
+        <text x="${fx(30)}" y="198" fill="#64748B" font-size="9.5" text-anchor="middle" font-weight="800">P2</text>
+        <text x="${fx(50)}" y="198" fill="#64748B" font-size="9.5" text-anchor="middle" font-weight="800">P3</text>
+        <text x="30" y="28" fill="#64748B" font-size="9" text-anchor="end" font-weight="700">${maxXg.toFixed(1)}</text>
+        <text x="30" y="106" fill="#64748B" font-size="9" text-anchor="end" font-weight="700">${(maxXg/2).toFixed(1)}</text>
+        <text x="30" y="185" fill="#64748B" font-size="9" text-anchor="end" font-weight="700">0.0</text>
+        <polyline fill="none" stroke="${ac}" stroke-width="3" points="${polyA}"/>
+        <polyline fill="none" stroke="${hc}" stroke-width="3" points="${polyH}"/>
+        ${goalDots}
+        <text x="542" y="${yLblH.toFixed(1)}" fill="${hc}" font-size="11" font-weight="900">${esc(g.home)} ${g.hXg}</text>
+        <text x="542" y="${yLblA.toFixed(1)}" fill="${ac}" font-size="11" font-weight="900">${esc(g.away)} ${g.aXg}</text>
+      </svg>`;
+
+      // 2. White-Ice Full-Rink Shot Map
+      const sx = x => 310 + x * 2.90;
+      const sy = y => 136 - y * 2.86;
+      const shotDots = (g.shots || []).map(s => {
+        const col = s.h === 1 ? hc : ac;
+        const r = Math.max(3.0, Math.min(11, 2.4 + Math.sqrt(s.xg) * 10.8));
+        return s.g === 1
+          ? `<circle cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${(r+1.6).toFixed(1)}" fill="#F59E0B" stroke="#0F172A" stroke-width="1.9"/>`
+          : `<circle cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="0.52" stroke="${col}" stroke-width="1.2"/>`;
+      }).join("");
+
+      const rinkSvg = `
+        <div style="display:flex;justify-content:space-between;font-size:9.2px;font-weight:900;padding:0 4px;flex-shrink:0;">
+          <span style="color:${ac};">● ${esc(g.away)} ATTACKING ←</span>
+          <span style="color:#64748B;">GOLD RING = GOAL · SIZE = xG</span>
+          <span style="color:${hc};">→ ${esc(g.home)} ATTACKING ●</span>
+        </div>
+        <svg viewBox="0 0 620 272" style="width:100%;height:100%;background:#F8FAFC;border-radius:8px;border:1px solid #CBD5E1;display:block;">
+          <rect x="14" y="10" width="592" height="252" rx="46" fill="#FFFFFF" stroke="#64748B" stroke-width="2.2"/>
+          <line x1="310" y1="10" x2="310" y2="262" stroke="#DC2626" stroke-opacity="0.55" stroke-width="2.2"/>
+          <line x1="${sx(-25)}" y1="10" x2="${sx(-25)}" y2="262" stroke="#2563EB" stroke-opacity="0.62" stroke-width="2.2"/>
+          <line x1="${sx(25)}" y1="10" x2="${sx(25)}" y2="262" stroke="#2563EB" stroke-opacity="0.62" stroke-width="2.2"/>
+          <line x1="${sx(-89)}" y1="22" x2="${sx(-89)}" y2="250" stroke="#DC2626" stroke-opacity="0.55" stroke-width="1.5"/>
+          <line x1="${sx(89)}" y1="22" x2="${sx(89)}" y2="250" stroke="#DC2626" stroke-opacity="0.55" stroke-width="1.5"/>
+          <path d="M ${sx(-89)},123 A 13,13 0 0 1 ${sx(-89)},149 Z" fill="#BAE6FD" stroke="#DC2626" stroke-width="1.3"/>
+          <path d="M ${sx(89)},123 A 13,13 0 0 0 ${sx(89)},149 Z" fill="#BAE6FD" stroke="#DC2626" stroke-width="1.3"/>
+          <circle cx="310" cy="136" r="30" fill="none" stroke="#2563EB" stroke-opacity="0.45" stroke-width="1.5"/>
+          <circle cx="310" cy="136" r="3.2" fill="#2563EB"/>
+          <circle cx="${sx(-69)}" cy="${sy(22)}" r="24" fill="none" stroke="#DC2626" stroke-opacity="0.38" stroke-width="1.3"/>
+          <circle cx="${sx(-69)}" cy="${sy(-22)}" r="24" fill="none" stroke="#DC2626" stroke-opacity="0.38" stroke-width="1.3"/>
+          <circle cx="${sx(69)}" cy="${sy(22)}" r="24" fill="none" stroke="#DC2626" stroke-opacity="0.38" stroke-width="1.3"/>
+          <circle cx="${sx(69)}" cy="${sy(-22)}" r="24" fill="none" stroke="#DC2626" stroke-opacity="0.38" stroke-width="1.3"/>
+          ${shotDots}
+        </svg>`;
+
+      // 3. Game Score Impact (Top 11 + Bottom 3 si négatifs, pour voir stars & dominés)
+      const allImp = g.topImpact || [];
+      const negs = allImp.filter(p => p.gs < -0.15).slice(-3);
+      let shown = allImp.slice(0, negs.length ? 11 : 14);
+      let sepIdx = -1;
+      if (negs.length) {
+        const ids = new Set(shown.map(x => x.id));
+        const extra = negs.filter(x => !ids.has(x.id));
+        if (extra.length) { sepIdx = shown.length; shown = shown.concat(extra); }
+      }
+
+      const maxPos = Math.max(2.2, ...shown.map(p => Math.max(p.gs, p.gsOff, 0)));
+      const maxNeg = Math.max(0.8, ...shown.map(p => Math.max(-p.gs, -p.gsDef, 0)));
+      const zero = Math.round(Math.max(18, Math.min(36, (maxNeg / (maxPos + maxNeg)) * 92)));
+      const posScale = (95 - zero) / maxPos;
+      const negScale = (zero - 3) / maxNeg;
+
+      const gsRows = shown.map((p, idx) => {
+        let bars = "";
+        if (p.pos === "G") {
+          const w = p.gs >= 0 ? Math.min(95 - zero, p.gs * posScale) : Math.min(zero - 3, -p.gs * negScale);
+          const l = p.gs >= 0 ? zero : (zero - w);
+          bars = `<div class="gs-bar" style="left:${l}%;width:${w}%;background:#D97706;"></div>`;
+        } else {
+          const wOffPos = p.gsOff > 0 ? Math.min(95 - zero, p.gsOff * posScale) : 0;
+          const wOffNeg = p.gsOff < 0 ? Math.min(zero - 3, -p.gsOff * negScale) : 0;
+          const wDefPos = p.gsDef > 0 ? Math.min(95 - zero - wOffPos, p.gsDef * posScale) : 0;
+          const wDefNeg = p.gsDef < 0 ? Math.min(zero - 3 - wOffNeg, -p.gsDef * negScale) : 0;
+          if (wOffPos > 0) bars += `<div class="gs-bar" style="left:${zero}%;width:${wOffPos}%;background:#059669;"></div>`;
+          if (wDefPos > 0) bars += `<div class="gs-bar" style="left:${zero + wOffPos}%;width:${wDefPos}%;background:#0284C7;"></div>`;
+          if (wOffNeg > 0) bars += `<div class="gs-bar" style="left:${zero - wOffNeg}%;width:${wOffNeg}%;background:#F97316;"></div>`;
+          if (wDefNeg > 0) bars += `<div class="gs-bar" style="left:${zero - wOffNeg - wDefNeg}%;width:${wDefNeg}%;background:#DC2626;"></div>`;
+        }
+        const col = p.pos === "G" ? "#B45309" : (p.gs >= 0 ? "#047857" : "#DC2626");
+        return `<div class="gs-row ${idx === sepIdx ? "sep" : ""}">
+          <div><div class="gs-nm">${tmBadge(p.t)} ${esc(p.n)}</div><div class="gs-ln">${esc(p.line)}</div></div>
+          <div class="gs-axis"><div class="gs-zero" style="left:${zero}%;"></div>${bars}</div>
+          <div style="text-align:right;font-size:10.8px;font-weight:900;color:${col};">${p.gs >= 0 ? "+" : ""}${p.gs.toFixed(2)}</div>
+        </div>`;
+      }).join("");
+
+      return headerHtml(`${g.away} ${g.aScore} — ${g.hScore} ${g.home} · POST-GAME IMPACT CARD`,
+        `Expected Goals: ${g.away} ${g.aXg} vs ${g.home} ${g.hXg} · 10,000-Shot Deserve-to-Win O'Meter + 5v5 On-Ice Game Score`,
+        ["V11.5 HGB xG MODEL", `GAME DATE: ${g.date}`, "ON-ICE GAME SCORE"],
+        `${g.dtwHome.toFixed(1)}%`, `${g.home} DESERVE-TO-WIN`)
+        + `<div class="body">
+            <div class="panel" style="padding:10px 16px;flex-shrink:0;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#0F172A;">
+                <span>${tmBadge(g.away)} <span style="color:${ac};">${g.dtwAway.toFixed(1)}% Deserve-to-Win</span> · ${g.aXg} xG</span>
+                <span style="color:#B45309;">1ST STAR: ${esc((g.star1||{}).n||"—")} (${(g.star1||{}).gs||0} GS)</span>
+                <span>${g.hXg} xG · <span style="color:${hc};">${g.dtwHome.toFixed(1)}% Deserve-to-Win</span> ${tmBadge(g.home)}</span>
+              </div>
+              <div class="prob-split" style="height:11px;">
+                <div style="width:${g.dtwAway}%;background:${ac};"></div>
+                <div style="width:${g.dtwHome}%;background:${hc};"></div>
+              </div>
+            </div>
+            <div class="grid-pg">
+              <div style="display:flex;flex-direction:column;gap:14px;min-height:0;">
+                <div class="panel" style="flex:1.28;min-height:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>SHOT MAP (WHITE ICE)</span><span>ALL SITUATIONS</span></div>${rinkSvg}</div>
+                <div class="panel" style="flex:1;min-height:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>CUMULATIVE xG GAME FLOW</span><span>MINUTE 0 → FINAL</span></div>${flowSvg}</div>
+              </div>
+              <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>GAME SCORE IMPACT (5v5 ON-ICE)</span><span>GREEN=OFF · BLUE/RED=DEF · GOLD=G</span></div><div class="gs-list">${gsRows}</div></div>
+            </div>
+          </div>`
+        + footerHtml(`Post-Game Impact Archive · ${g.away} @ ${g.home} (${g.date})`);
+    }
+
+    /* ================= 4. SPATIAL HEATMAPS 32T & NHL EDGE (LOCKED 1280x960) ================= */
+    function heatColorLight(val, isDef) {
+      const intensity = Math.min(1, Math.abs(val) / 48);
+      if (Math.abs(val) < 4) return "rgba(255,255,255,0)";
+      if (val > 0) return `rgba(220,38,38,${(0.16 + intensity * 0.68).toFixed(2)})`;
+      return isDef
+        ? `rgba(5,150,105,${(0.15 + intensity * 0.64).toFixed(2)})`
+        : `rgba(37,99,235,${(0.14 + intensity * 0.62).toFixed(2)})`;
+    }
+
+    function halfRinkHeatmapSvg(grid, isDef, title) {
+      const cw = 320 / 7, ch = 232 / 8;
+      let cells = "";
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < 7; j++) {
+          const val = (grid[i] && grid[i][j]) || 0;
+          cells += `<rect x="${(20 + j * cw).toFixed(1)}" y="${(276 - (i + 1) * ch).toFixed(1)}" width="${(cw+1).toFixed(1)}" height="${(ch+1).toFixed(1)}" fill="${heatColorLight(val, isDef)}"/>`;
+        }
+      }
+      return `<svg viewBox="0 0 360 298" style="width:100%;height:100%;max-height:490px;background:#F8FAFC;border-radius:9px;border:1px solid #CBD5E1;display:block;">
+        <defs>
+          <clipPath id="clip-${isDef?"d":"o"}"><rect x="20" y="20" width="320" height="256" rx="46"/></clipPath>
+          <filter id="blur-${isDef?"d":"o"}"><feGaussianBlur stdDeviation="12"/></filter>
+        </defs>
+        <rect x="20" y="20" width="320" height="256" rx="46" fill="#FFFFFF" stroke="#64748B" stroke-width="2.2"/>
+        <g clip-path="url(#clip-${isDef?"d":"o"})" filter="url(#blur-${isDef?"d":"o"})">${cells}</g>
+        <line x1="20" y1="276" x2="340" y2="276" stroke="#2563EB" stroke-width="2.8" stroke-opacity="0.85"/>
+        <line x1="36" y1="44" x2="324" y2="44" stroke="#DC2626" stroke-width="1.8" stroke-opacity="0.78"/>
+        <path d="M 156,44 A 24,20 0 0 0 204,44 Z" fill="#BAE6FD" fill-opacity="0.72" stroke="#DC2626" stroke-width="1.5"/>
+        <circle cx="96" cy="116" r="38" fill="none" stroke="#DC2626" stroke-opacity="0.48" stroke-width="1.5"/>
+        <circle cx="264" cy="116" r="38" fill="none" stroke="#DC2626" stroke-opacity="0.48" stroke-width="1.5"/>
+        <circle cx="96" cy="116" r="3" fill="#DC2626" fill-opacity="0.7"/>
+        <circle cx="264" cy="116" r="3" fill="#DC2626" fill-opacity="0.7"/>
+        <rect x="132" y="44" width="96" height="72" fill="none" stroke="#0F172A" stroke-opacity="0.32" stroke-dasharray="4 3" stroke-width="1.2"/>
+        <text x="180" y="14" fill="#0F172A" font-size="9.5" font-weight="900" text-anchor="middle">${esc(title)}</text>
+        <text x="180" y="291" fill="#475569" font-size="8.2" font-weight="800" text-anchor="middle">${isDef ? "GREEN = SUPPRESSION · RED = DANGER ALLOWED vs NHL AVG" : "RED = ABOVE NHL AVG THREAT · BLUE = BELOW NHL AVG"}</text>
+      </svg>`;
+    }
+
+    function renderHeatmaps() {
+      const hm = ((DB.heatmaps && DB.heatmaps.teams) || {})[HM_TEAM];
+      const ed = ((DB.edge && DB.edge.teams) || {})[HM_TEAM] || {};
+      const tm = ((DB.teamsMc && DB.teamsMc.teams) || []).find(x => x.t === HM_TEAM) || { name: HM_TEAM, rec: "—", xgfPct: 50 };
+      if (!hm) return headerHtml("SPATIAL HEATMAPS", "No heatmap data", ["V11.5"], "—", "—");
+
+      const zLine = (z, isDef) => ["lowSlot", "highSlot", "flanks", "point"].map(k => {
+        const v = z[k] || 0;
+        const good = isDef ? (v <= 0) : (v >= 0);
+        const col = good ? "#047857" : "#DC2626";
+        const lbl = { lowSlot: "LOW SLOT", highSlot: "HIGH SLOT", flanks: "FLANKS", point: "POINT" }[k];
+        return `<div class="kpi-box"><div class="kpi-v" style="color:${col};font-size:15px;">${v >= 0 ? "+" : ""}${v}%</div><div class="kpi-l">${lbl}</div></div>`;
+      }).join("");
+
+      return headerHtml(`${tm.name.toUpperCase()} — 5v5 SPATIAL THREAT & NHL EDGE`,
+        `5v5 xG density vs NHL average (${hm.gp} GP indexed) + official NHL EDGE tracking metrics`,
+        ["V11.5 SPATIAL xG", "5v5 ISOLATED THREAT", "NHL EDGE LIVE"],
+        `${tm.xgfPct}%`, "5v5 xGF% · " + tm.rec)
+        + `<div class="body">
+            <div class="kpi-grid">
+              <div class="kpi-box"><div class="kpi-v good">${ed.maxMph ? ed.maxMph + " mph" : "—"}</div><div class="kpi-l">MAX SKATING SPEED ${ed.maxMphPct ? "(" + ed.maxMphPct + "th)" : ""}</div></div>
+              <div class="kpi-box"><div class="kpi-v good">${ed.bursts20 != null ? ed.bursts20 : "—"}</div><div class="kpi-l">BURSTS &gt;20 MPH ${ed.bursts20Pct ? "(" + ed.bursts20Pct + "th)" : ""}</div></div>
+              <div class="kpi-box"><div class="kpi-v good">${ed.shotMph ? ed.shotMph + " mph" : "—"}</div><div class="kpi-l">TOP SHOT VELOCITY ${ed.shotMphPct ? "(" + ed.shotMphPct + "th)" : ""}</div></div>
+              <div class="kpi-box"><div class="kpi-v blue">${ed.ozPct ? ed.ozPct + "%" : "—"}</div><div class="kpi-l">OFFENSIVE ZONE TIME ${ed.ozPctRank ? "(" + ed.ozPctRank + "th)" : ""}</div></div>
+            </div>
+            <div class="grid-2">
+              <div class="panel fill">
+                <div class="ph"><span class="ph-l"><i class="dot"></i>OFFENSIVE THREAT FOR (5v5)</span><span>VS NHL AVERAGE</span></div>
+                <div style="flex:1;display:flex;align-items:center;min-height:0;">${halfRinkHeatmapSvg(hm.offGrid, false, `${HM_TEAM} OFFENSE FOR (xGF DENSITY)`)}</div>
+                <div class="kpi-grid">${zLine(hm.offZones, false)}</div>
+              </div>
+              <div class="panel fill">
+                <div class="ph"><span class="ph-l"><i class="dot"></i>DEFENSIVE SUPPRESSION AGAINST (5v5)</span><span>VS NHL AVERAGE</span></div>
+                <div style="flex:1;display:flex;align-items:center;min-height:0;">${halfRinkHeatmapSvg(hm.defGrid, true, `${HM_TEAM} DEFENSE AGAINST (xGA DENSITY)`)}</div>
+                <div class="kpi-grid">${zLine(hm.defZones, true)}</div>
+              </div>
+            </div>
+          </div>`
+        + footerHtml(`Spatial Threat Heatmaps & NHL EDGE · ${HM_TEAM}`);
+    }
+
+    /* ================= 5. WAR / RAPM LEADERBOARD (DEDICATED 1280x960) ================= */
+    function renderWarBoard() {
+      const q = WAR_QUERY.trim().toLowerCase();
+      let list = ((DB.players && DB.players.players) || []).filter(p => {
+        if (WAR_TEAM !== "ALL" && p.t !== WAR_TEAM) return false;
+        if (WAR_POS === "F" && (p.g === 1 || p.pos === "D")) return false;
+        if (WAR_POS === "D" && p.pos !== "D") return false;
+        if (WAR_POS === "G" && p.g !== 1) return false;
+        if (q && !p.n.toLowerCase().includes(q) && !p.t.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (WAR_SORT === "rapm") list = list.filter(p => p.rapm && p.rapm.toi5 >= 120).sort((a,b) => b.rapm.net - a.rapm.net);
+      else if (WAR_SORT === "evd") list = list.filter(p => p.g === 0).sort((a,b) => b.w7.evd - a.w7.evd);
+      else if (WAR_SORT === "surplus") list = list.filter(p => p.cap >= 1.5).sort((a,b) => (b.mv - b.cap) - (a.mv - a.cap));
+      else list = list.sort((a,b) => b.war - a.war);
+
+      const top16 = list.slice(0, 16);
+      const maxWar = Math.max(3.5, ...top16.map(p => Math.abs(p.war)));
+
+      const tbl = `<div class="tbl-wrap"><table class="spacious">
+        <thead><tr>
+          <th>#</th><th>PLAYER</th><th>POS</th><th class="num">AGE</th>
+          <th class="num">WAR / 84</th><th class="num">EVO / EVD</th>
+          <th class="num">5v5 RAPM</th><th class="num">CAP → MARKET</th>
+          <th class="num">SURPLUS</th><th class="ctr">OVR (±CI)</th>
+        </tr></thead>
+        <tbody>
+          ${top16.map((p, i) => {
+            const r = p.rapm;
+            const surp = p.cap > 0 ? (p.mv - p.cap) : null;
+            const surpHtml = surp == null
+              ? `<span style="color:#94A3B8;">ELC / —</span>`
+              : `<span class="surp-pill" style="background:${surp>=0?"#ECFDF5":"#FEF2F2"};color:${surp>=0?"#047857":"#DC2626"};">${surp>=0?"+":""}$${surp.toFixed(1)}M</span>`;
+            const barW = Math.min(100, (Math.max(0, p.war) / maxWar) * 100);
+            return `<tr>
+              <td style="color:#64748B;">${i + 1}</td>
+              <td>${tmBadge(p.t)} <b style="margin-left:5px;">${esc(p.n)}</b></td>
+              <td style="color:#64748B;">${esc(p.pos)}</td>
+              <td class="num" style="color:#475569;">${p.age}</td>
+              <td class="num" style="width:138px;">
+                <div style="display:flex;align-items:center;gap:7px;justify-content:flex-end;">
+                  <div class="bar-tr" style="width:60px;"><div class="bar-fl" style="width:${barW}%;background:#059669;"></div></div>
+                  <span style="color:#047857;font-weight:900;min-width:44px;">${p.war >= 0 ? "+" : ""}${p.war.toFixed(2)}</span>
+                </div>
+              </td>
+              <td class="num" style="font-size:10.5px;color:#334155;">${p.g===1 ? ("GSAx " + (p.gsax84>=0?"+":"") + p.gsax84) : (`${p.w7.evo>=0?"+":""}${p.w7.evo.toFixed(1)} / ${p.w7.evd>=0?"+":""}${p.w7.evd.toFixed(1)}`)}</td>
+              <td class="num" style="color:${r && r.net>=0?"#0284C7":"#DC2626"};font-weight:800;">${r ? ((r.net>=0?"+":"") + r.net.toFixed(3)) : "—"}</td>
+              <td class="num" style="font-size:10.5px;color:#475569;">${p.cap ? "$"+p.cap.toFixed(1)+"M" : "—"} → <b style="color:#0F172A;">$${p.mv.toFixed(1)}M</b></td>
+              <td class="num">${surpHtml}</td>
+              <td class="ctr"><span style="${ovrStyle(p.ovr)}padding:2px 7px;border-radius:4px;font-weight:900;">${p.ovr}</span> <span style="font-size:8.8px;color:#64748B;">±${p.ci}</span></td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table></div>`;
+
+      const scopeLbl = (WAR_TEAM !== "ALL" ? WAR_TEAM + " · " : "") + ({ war:"V11 WAR/84", rapm:"TRUE 5v5 RAPM", evd:"5v5 DEFENSE (EVD)", surplus:"CAP SURPLUS" }[WAR_SORT]);
+      return headerHtml(`V11.5 ${scopeLbl} LEADERBOARD`,
+        "5-Year Rolling Bayesian WAR/84 blended with Team-Adjusted 5v5 Ridge RAPM · Market Values calibrated to $104M Cap",
+        ["5-YR BAYESIAN WINDOW", "7-COMPONENT WAR", "TRUE 5v5 RAPM"],
+        `${list.length}`, "PLAYERS MATCHED")
+        + `<div class="body"><div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>TOP 16 NHL PLAYERS</span><span>SORTED BY ${scopeLbl}</span></div>${tbl}</div></div>`
+        + footerHtml("5-Yr Bayesian WAR + 5v5 RAPM Leaderboard");
+    }
+
+    /* ================= 6. MORNING X BRIEFING (LOCKED 2x3 1280x960) ================= */
+    function renderBriefing() {
+      const stories = ((DB.storylines && DB.storylines.stories) || []).slice(0, 6);
+      const cards = stories.map((s, idx) => `
+        <div class="story-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="story-cat">${esc(s.cat)}</span>
+            <button class="btn-lt" data-html2canvas-ignore="true" onclick="copyStory(${idx})">Copy Tweet</button>
+          </div>
+          <div class="story-t">${esc(s.title)}</div>
+          <div class="story-m">${esc(s.metric)}</div>
+          <div class="story-x">${esc(s.xDraft)}</div>
+        </div>`).join("");
+
+      return headerHtml("NHL MORNING ANALYTICS BRIEFING — 32-TEAM RADAR",
+        "Automated daily storyline detection across 10,000 Monte Carlo sims, 5v5 RAPM, Capology & Post-Game xG",
+        ["LEAGUE STORYLINE DETECTOR", `${stories.length} DAILY ANGLES`, "READY FOR X"],
+        (DB.meta && DB.meta.slate_date) || "LIVE", "DAILY EDITION")
+        + `<div class="body"><div class="grid-2x3">${cards}</div></div>`
+        + footerHtml("32-Team League Storyline Detector");
+    }
+
+    function headerHtml(title, sub, pills, kpiVal, kpiLbl) {
+      const sm = title.length > 46 ? " sm" : "";
+      return `<div class="hdr">
+        <div class="hdr-left">
+          <div class="kicker">${pills.map((p, i) => `<span class="pill ${i===1?"gold":(i===2?"blue":"")}">${esc(p)}</span>`).join("")}</div>
+          <div class="h-title${sm}">${esc(title)}</div>
+          <div class="h-sub">${esc(sub)}</div>
+        </div>
+        <div class="h-kpi"><div class="h-kpi-v">${esc(kpiVal)}</div><div class="h-kpi-l">${esc(kpiLbl)}</div></div>
+      </div>`;
+    }
+
+    function footerHtml(modName) {
+      const upd = (DB.meta && DB.meta.updated_utc || "").slice(0, 10);
+      return `<div class="foot">
+        <div class="foot-l">${hiLogo(22)}<span>@HockeyIndex · ${esc(modName)}</span></div>
+        <span>${esc((DB.meta && DB.meta.version) || "V11.5")} · Updated ${esc(upd)}</span>
+      </div>`;
+    }
+
+    function render() {
+      const st = document.getElementById("stage");
+      if (TAB === "po") st.innerHTML = renderPlayoffs();
+      else if (TAB === "lev") st.innerHTML = renderLeverage();
+      else if (TAB === "pg") st.innerHTML = renderPostgame();
+      else if (TAB === "hm") st.innerHTML = renderHeatmaps();
+      else if (TAB === "war") st.innerHTML = renderWarBoard();
+      else if (TAB === "brief") st.innerHTML = renderBriefing();
+    }
+
+    /* ================= EXPORTS PNG 2560x1920 & POST X ================= */
+    function captureStage() {
+      return (document.fonts ? document.fonts.ready : Promise.resolve()).then(() =>
+        html2canvas(document.getElementById("stage"), { scale: 2, width: 1280, height: 960, backgroundColor: "#0B0F17", useCORS: true })
+      );
+    }
+    function exportPng() {
+      setSt("Rendering 2560×1920 PNG HD...");
+      captureStage().then(cv => {
+        const a = document.createElement("a");
+        a.download = `HockeyIndex_V11_${TAB}_4x3.png`;
+        a.href = cv.toDataURL("image/png");
+        a.click();
+        setSt("PNG HD (2560×1920) downloaded ✓");
+      });
+    }
+    function copyPng() {
+      setSt("Copying 2560×1920 PNG...");
+      captureStage().then(cv => cv.toBlob(blob => {
+        if (!blob || !navigator.clipboard || !window.ClipboardItem) { setSt("Use PNG HD button."); return; }
+        navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(() => setSt("PNG copied — Ctrl+V on X ✓"));
+      }));
+    }
+    function copyStory(idx) {
+      const s = ((DB.storylines && DB.storylines.stories) || [])[idx];
+      if (s) navigator.clipboard.writeText(s.xDraft).then(() => setSt(`Storyline #${idx+1} copied ✓`));
+    }
+    function copyThreadX() {
+      const stories = (DB.storylines && DB.storylines.stories) || [];
+      if (!stories.length) return;
+      const txt = stories.map((s, i) => `${i+1}/${stories.length} ${s.xDraft}`).join("\n\n");
+      navigator.clipboard.writeText(txt).then(() => setSt(`Full ${stories.length}-tweet X thread copied ✓`));
+    }
+    function copyPostX() {
+      let txt = "";
+      if (TAB === "po") {
+        if (PO_FILTER === "LOTTO") {
+          const top3 = ((DB.teamsMc && DB.teamsMc.teams) || []).slice().sort((a,b)=>b.lotto1Pct-a.lotto1Pct).slice(0,3).map(x=>`${x.t} ${x.lotto1Pct}%`).join(" · ");
+          txt = `2027 NHL Draft Lottery Watch (10,000 V11 Monte Carlo sims): Top #1 Overall Odds — ${top3}. #NHL @HockeyIndex`;
+        } else {
+          const top3 = (DB.meta && DB.meta.top3_cup || []).map(x => `${x.t} ${x.cupPct}%`).join(" · ");
+          txt = `2026-27 NHL Playoff & Stanley Cup Odds (10,000 V11 Monte Carlo sims): Cup Favorites — ${top3}. #NHL @HockeyIndex`;
+        }
+      } else if (TAB === "lev") {
+        const g = ((DB.leverage && DB.leverage.games) || [])[0];
+        txt = g ? `Tonight's #1 NHL Playoff Leverage game (${g.date}): ${g.away} @ ${g.home} (${g.totalLeverage}% combined playoff-odds swing · ${g.home} ${g.hWinPct}% favorite). #NHL @HockeyIndex` : "";
+      } else if (TAB === "pg" && PG_CURRENT_CARD) {
+        const g = PG_CURRENT_CARD;
+        txt = `Post-Game Impact (${g.date}): ${g.away} ${g.aScore} @ ${g.home} ${g.hScore} | xG: ${g.aXg}-${g.hXg} | Deserve-to-Win: ${g.home} ${g.dtwHome}% | 1st Star: ${(g.star1||{}).n||""} (${(g.star1||{}).gs||0} GS). #NHL @HockeyIndex`;
+      } else if (TAB === "hm") {
+        const hm = ((DB.heatmaps && DB.heatmaps.teams) || {})[HM_TEAM];
+        txt = hm ? `${HM_TEAM} 5v5 Spatial Threat Profile (${hm.gp} GP): Off Low Slot ${hm.offZones.lowSlot>=0?"+":""}${hm.offZones.lowSlot}% vs NHL avg · Def Low Slot ${hm.defZones.lowSlot>=0?"+":""}${hm.defZones.lowSlot}%. #NHL @HockeyIndex` : "";
+      } else {
+        const s0 = ((DB.storylines && DB.storylines.stories) || [])[0];
+        txt = s0 ? s0.xDraft : "Hockey Index V11.5 — 5-Yr Bayesian WAR + True 5v5 RAPM. #NHL @HockeyIndex";
+      }
+      navigator.clipboard.writeText(txt).then(() => setSt("Post X copied ✓"));
+    }
+
+    async function boot() {
+      const files = [
+        ["meta", "data/v11_meta.json"],
+        ["pbpMeta", "data/v11_pbp_meta.json"],
+        ["teamsMc", "data/v11_teams_mc.json"],
+        ["leverage", "data/v11_leverage.json"],
+        ["postgame", "data/v11_postgame.json"],
+        ["pgIndex", "data/postgame/index.json"],
+        ["heatmaps", "data/v11_heatmaps.json"],
+        ["edge", "data/v11_edge.json"],
+        ["players", "data/v11_players.json"],
+        ["storylines", "data/v11_storylines.json"],
+        ["calibration", "data/v11_calibration.json"]
+      ];
+      try {
+        const res = await Promise.all(files.map(([k, url]) =>
+          fetch(url + "?v=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => [k, d]).catch(() => [k, null])
+        ));
+        res.forEach(([k, d]) => { DB[k] = d; });
+        const pgList = getPgIndexGames();
+        if (pgList.length) {
+          PG_DATE = pgList[0].date;
+          PG_GID = pgList[0].gid;
+          if (DB.postgame && DB.postgame.date === PG_DATE) {
+            PG_DATE_CACHE[PG_DATE] = DB.postgame.games || [];
+            PG_CURRENT_CARD = PG_DATE_CACHE[PG_DATE].find(c => c.gid === PG_GID) || PG_DATE_CACHE[PG_DATE][0] || null;
+          }
+        }
+        renderControls();
+        render();
+        setSt(`V11.5 Live · ${pgList.length} archived games · ${(DB.meta && DB.meta.players_count) || 0} players ✓`);
+      } catch (e) {
+        setSt("Error loading JSON data.");
+      }
+    }
+    boot();
+  </script>
+</body>
+</html>
