@@ -23,6 +23,12 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Run Hockey Index V11 Phase 2 (PBP xG + True 5v5 RAPM + Post-Game + Heatmaps)
+        run: python engine/v11_pbp_engine.py
+
+      - name: Run Hockey Index V11.2 (5-Yr Bayesian + 10k Monte Carlo + Leverage)
+        run: python engine/v11_pipeline.py
+
       - name: Run Hockey Index V11.1 (5-Yr Bayesian + 10k Monte Carlo)
         run: python engine/v11_pipeline.py
 
