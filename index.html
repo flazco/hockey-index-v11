@@ -202,11 +202,17 @@
       color: #FFFFFF;
     }
     .lev-card.top { border: 2px solid var(--c-yellow-orange); box-shadow: 0 3px 12px rgba(217,138,0,0.28); }
-    .lev-bg-a, .lev-bg-h { position: absolute; top: 0; bottom: 0; z-index: 0; }
+    .lev-bg-a, .lev-bg-h { position: absolute; top: 0; bottom: 0; z-index: 0; overflow: hidden; }
     .lev-bg-a { left: 0; }
+    .lev-wm {
+      position: absolute; top: calc(50% - 62px);
+      pointer-events: none; object-fit: contain; display: block;
+    }
+    .lev-wm.away { left: -20px; }
+    .lev-wm.home { right: -20px; }
     .lev-vignette {
       position: absolute; inset: 0; z-index: 1; pointer-events: none;
-      background: linear-gradient(180deg, rgba(11,14,20,0.08) 0%, rgba(11,14,20,0.26) 100%);
+      background: linear-gradient(180deg, rgba(11,14,20,0.06) 0%, rgba(11,14,20,0.28) 100%);
     }
     .lev-mid50 {
       position: absolute; top: 0; bottom: 0; left: 50%; width: 0; z-index: 1;
@@ -239,20 +245,22 @@
       border: 1px solid rgba(255,255,255,0.25);
     }
     .lev-hero {
-      padding: 2px 13px 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 4px 16px 10px; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px;
     }
-    .lev-side { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .lev-side.right { flex-direction: row-reverse; text-align: right; }
-    .lev-logo-halo {
-      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
-      background: radial-gradient(circle, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.72) 55%, rgba(255,255,255,0) 76%);
-      display: flex; align-items: center; justify-content: center;
+    .lev-side { display: flex; flex-direction: column; min-width: 0; }
+    .lev-side.right { text-align: right; align-items: flex-end; }
+    .lev-tm-code {
+      font-size: 13.5px; font-weight: 900; letter-spacing: 0.5px;
+      color: rgba(255,255,255,0.92); line-height: 1.05;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.62);
     }
-    .lev-tm-code { font-size: 13px; font-weight: 900; color: #FFFFFF; line-height: 1.05; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
-    .lev-pct { font-size: 19px; font-weight: 900; color: #FFFFFF; line-height: 1.05; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
-    .lev-pct.underdog { opacity: 0.86; font-size: 16.5px; }
+    .lev-pct {
+      font-size: 22.5px; font-weight: 900; color: #FFFFFF; line-height: 1.05; margin-top: 2px;
+      text-shadow: 0 2px 7px rgba(0,0,0,0.68);
+    }
+    .lev-pct.underdog { opacity: 0.88; font-size: 19.5px; }
     .lev-foot {
-      background: rgba(11,14,20,0.48); border-top: 1px solid rgba(255,255,255,0.14);
+      background: rgba(11,14,20,0.52); border-top: 1px solid rgba(255,255,255,0.14);
       padding: 6px 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
       font-size: 8.3px; font-weight: 700; color: rgba(243,244,246,0.92);
     }
@@ -260,9 +268,12 @@
     .lev-foot-col.right { text-align: right; align-items: flex-end; }
     .lev-foot-scen { font-size: 8.2px; font-weight: 800; color: #D1D5DB; }
     .lev-card.compact .lev-head { padding: 6px 9px 2px; }
-    .lev-card.compact .lev-hero { padding: 2px 9px 5px; }
-    .lev-card.compact .lev-logo-halo { width: 26px; height: 26px; }
-    .lev-card.compact .lev-pct { font-size: 14.5px; }
+    .lev-card.compact .lev-hero { padding: 2px 10px 6px; }
+    .lev-card.compact .lev-wm { top: calc(50% - 44px); }
+    .lev-card.compact .lev-wm.away { left: -14px; }
+    .lev-card.compact .lev-wm.home { right: -14px; }
+    .lev-card.compact .lev-tm-code { font-size: 11px; }
+    .lev-card.compact .lev-pct { font-size: 16.5px; }
     .lev-card.compact .lev-foot { padding: 4px 9px; font-size: 7.6px; }
     .lev-summary {
       background: linear-gradient(145deg, #141820 0%, #1F2632 100%);
@@ -1212,8 +1223,6 @@
         return `Swing: ±${Math.abs(swing || 0).toFixed(1)}%`;
       };
 
-      const logoHalo = (ab, sz) => `<div class="lev-logo-halo"><img src="assets/logos/${esc(ab)}.svg" width="${sz}" height="${sz}" style="object-fit:contain;display:block;" alt="${esc(ab)}" onerror="this.style.display='none';"/></div>`;
-
       const cards = games.map((g) => {
         const { ac, hc } = resolvePairColors(g.away, g.home);
         const sp = Number(g.aWinPct || 50);
@@ -1230,10 +1239,17 @@
         const hRec = [g.hRec, g.hXgf != null ? `${g.hXgf.toFixed(0)}% xG` : "", !isCompact && g.hL10 ? `L10 ${g.hL10}` : ""].filter(Boolean).join(" · ");
         const aScen = smartScenario(g.away, g.aPoNow, g.aPoWin, g.aPoSwing);
         const hScen = smartScenario(g.home, g.hPoNow, g.hPoWin, g.hPoSwing);
+        const wmSz = isCompact ? 86 : 122;
+        const wmOpA = aFav ? 0.34 : 0.24;
+        const wmOpH = !aFav ? 0.34 : 0.24;
 
         return `<div class="lev-card ${isMarquee ? "top" : ""} ${isCompact ? "compact" : ""}">
-          <div class="lev-bg-a" style="width:${sp.toFixed(1)}%;background:${bgA};"></div>
-          <div class="lev-bg-h" style="left:${sp.toFixed(1)}%;width:${(100 - sp).toFixed(1)}%;background:${bgH};"></div>
+          <div class="lev-bg-a" style="width:${sp.toFixed(1)}%;background:${bgA};">
+            <img class="lev-wm away" src="assets/logos/${esc(g.away)}.svg" width="${wmSz}" height="${wmSz}" style="opacity:${wmOpA};" alt="" onerror="this.remove();"/>
+          </div>
+          <div class="lev-bg-h" style="left:${sp.toFixed(1)}%;width:${(100 - sp).toFixed(1)}%;background:${bgH};">
+            <img class="lev-wm home" src="assets/logos/${esc(g.home)}.svg" width="${wmSz}" height="${wmSz}" style="opacity:${wmOpH};" alt="" onerror="this.remove();"/>
+          </div>
           <div class="lev-vignette"></div>
           <div class="lev-mid50"></div>
           <div class="lev-split-line" style="left:${sp.toFixed(1)}%;"></div>
@@ -1251,18 +1267,12 @@
             </div>
             <div class="lev-hero">
               <div class="lev-side">
-                ${logoHalo(g.away, isCompact ? 20 : 27)}
-                <div>
-                  <div class="lev-tm-code">${esc(g.away)}</div>
-                  <div class="lev-pct ${aFav ? "" : "underdog"}">${formatOdd(g.aWinPct, LEV_ODDS)}</div>
-                </div>
+                <div class="lev-tm-code">${esc(g.away)}</div>
+                <div class="lev-pct ${aFav ? "" : "underdog"}">${formatOdd(g.aWinPct, LEV_ODDS)}</div>
               </div>
               <div class="lev-side right">
-                ${logoHalo(g.home, isCompact ? 20 : 27)}
-                <div>
-                  <div class="lev-tm-code">${esc(g.home)}</div>
-                  <div class="lev-pct ${!aFav ? "" : "underdog"}">${formatOdd(g.hWinPct, LEV_ODDS)}</div>
-                </div>
+                <div class="lev-tm-code">${esc(g.home)}</div>
+                <div class="lev-pct ${!aFav ? "" : "underdog"}">${formatOdd(g.hWinPct, LEV_ODDS)}</div>
               </div>
             </div>
             <div class="lev-foot">
@@ -1278,6 +1288,7 @@
           </div>
         </div>`;
       }).join("");
+        
 
       let summaryTile = "";
       if (n > 0 && n % cols !== 0) {
