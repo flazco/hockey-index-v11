@@ -1,0 +1,43 @@
+name: Hockey Index V11 Live Game-Night Engine
+
+on:
+  schedule:
+    - cron: '*/10 0-6,17-23 * * *' # Toutes les 10 min pendant la fenêtre des matchs NHL (18h00 -> 07h50 CET)
+  workflow_dispatch:               # Bouton 1 clic pour forcer un rafraîchissement live
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hockey-index-v11-git
+  cancel-in-progress: false
+
+jobs:
+  live-refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Live Game-Night Engine
+        run: python engine/v11_live_engine.py
+
+      - name: Commit & push live JSON if updated
+        run: |
+          git config user.name "hockey-index-bot"
+          git config user.email "bot@hockey-index.local"
+          git add data/v11_live.json
+          if ! git diff --staged --quiet; then
+            git commit -m "live(v11): game-night update"
+            git pull --rebase origin main
+            git push
+          fi
