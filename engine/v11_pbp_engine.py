@@ -717,13 +717,79 @@ def _dtw_sim(h_xgs, a_xgs, seed):
     a_sim = (rng.random((n_sim, len(a_xgs))) < a_xgs[None, :]).sum(axis=1) if len(a_xgs) else np.zeros(n_sim)
     return float(np.mean(h_sim > a_sim) + 0.5 * np.mean(h_sim == a_sim)) * 100.0
 
+def fetch_boxscore_player_map(gid: int):
+    """Récupère le vrai TOI total, Hits, Blocks et +/- depuis l'endpoint officiel boxscore."""
+    bx = get_json(f"[https://api-web.nhle.com/v1/gamecenter/](https://api-web.nhle.com/v1/gamecenter/){gid}/boxscore", retries=2, timeout=15)
+    out = {}
+    pbg = (bx or {}).get("playerByGameStats") or {}
+    for side in ("awayTeam", "homeTeam"):
+        s_obj = pbg.get(side) or {}
+        for grp in ("forwards", "defense", "goalies"):
+            for pl in s_obj.get(grp) or []:
+                pid = int(pl.get("playerId") or 0)
+                if not pid:
+                    continue
+                toi_str = str(pl.get("toi") or "00:00")
+                out[pid] = {
+                    "toiStr": toi_str,
+                    "toiSec": parse_mmss(toi_str),
+                    "hits": int(pl.get("hits") or 0),
+                    "blk": int(pl.get("blockedShots") or 0),
+                }
+    return out
+
+
+def compute_onice_5v5_goals(pbp, st_game: pd.DataFrame, home_id: int):
+    """Attribue chaque but 5v5 aux 10 patineurs présents sur la glace au moment du but."""
+    gf_ga = defaultdict(lambda: [0, 0])
+    if st_game is None or st_game.empty:
+        return gf_ga
+
+    st_by_per = {}
+    for per, grp in st_game.groupby("per"):
+        st_by_per[int(per)] = (
+            grp["t0"].values, grp["t1"].values,
+            grp[["h1", "h2", "h3", "h4", "h5"]].values,
+            grp[["a1", "a2", "a3", "a4", "a5"]].values,
+        )
+
+    for p in pbp.get("plays") or []:
+        if p.get("typeDescKey") != "goal":
+            continue
+        per_d = p.get("periodDescriptor") or {}
+        per = int(per_d.get("number") or 0)
+        if per < 1 or per > 3 or per not in st_by_per:
+            continue
+        ag, ask, hsk, hg = parse_situation(p.get("situationCode"))
+        if not (ag == 1 and hg == 1 and ask == 5 and hsk == 5):
+            continue
+        sec = (per - 1) * 1200 + parse_mmss(p.get("timeInPeriod"))
+        tid = int((p.get("details") or {}).get("eventOwnerTeamId") or 0)
+        is_h = (tid == home_id)
+        t0s, t1s, h_mat, a_mat = st_by_per[per]
+        # Un shift s'arrête souvent exactement à la seconde du but -> on teste (sec - 0.5)
+        probe = sec - 0.5
+        hits = np.where((t0s <= probe) & (probe < t1s))[0]
+        if not len(hits):
+            hits = np.where((t0s <= sec) & (sec <= t1s))[0]
+        if len(hits):
+            idx = int(hits[0])
+            scorers = h_mat[idx] if is_h else a_mat[idx]
+            defenders = a_mat[idx] if is_h else h_mat[idx]
+            for pid in scorers:
+                gf_ga[int(pid)][0] += 1
+            for pid in defenders:
+                gf_ga[int(pid)][1] += 1
+    return gf_ga
+
 
 def build_single_postgame_card_v3(g_meta, g_shots: pd.DataFrame, oi_game: dict, st_game: pd.DataFrame = None, pbp_override=None):
     gid = int(g_meta["gid"])
-    pbp = pbp_override if pbp_override is not None else get_json(f"https://api-web.nhle.com/v1/gamecenter/{gid}/play-by-play")
+    pbp = pbp_override if pbp_override is not None else get_json(f"[https://api-web.nhle.com/v1/gamecenter/](https://api-web.nhle.com/v1/gamecenter/){gid}/play-by-play")
     if not pbp:
         return None
 
+    bx_map = fetch_boxscore_player_map(gid)
     h_meta = pbp.get("homeTeam") or {}
     a_meta = pbp.get("awayTeam") or {}
     h_id, a_id = int(h_meta.get("id") or 0), int(a_meta.get("id") or 0)
@@ -731,7 +797,6 @@ def build_single_postgame_card_v3(g_meta, g_shots: pd.DataFrame, oi_game: dict, 
     a_ab = str(a_meta.get("abbrev") or g_meta.get("away") or "")
     h_sc, a_sc = int(h_meta.get("score") or 0), int(a_meta.get("score") or 0)
 
-    # Statut Live / Final
     g_state = str(pbp.get("gameState") or "FINAL").upper()
     clk = pbp.get("clock") or {}
     per_d = pbp.get("periodDescriptor") or {}
@@ -758,6 +823,9 @@ def build_single_postgame_card_v3(g_meta, g_shots: pd.DataFrame, oi_game: dict, 
             "t": h_ab if tid == h_id else a_ab,
             "pos": str(sp.get("positionCode") or "F").upper(),
         }
+
+    oi_goals = compute_onice_5v5_goals(pbp, st_game, h_id)
+    shifts_ready = bool(oi_game)
 
     g_sh = g_shots.sort_values(["per", "sec"]) if (g_shots is not None and not g_shots.empty) else pd.DataFrame()
     h_xgs = g_sh[g_sh["is_home"] == 1]["xg"].values if not g_sh.empty else np.array([])
@@ -789,37 +857,25 @@ def build_single_postgame_card_v3(g_meta, g_shots: pd.DataFrame, oi_game: dict, 
     if not g_sh.empty:
         for _, s in g_sh.iterrows():
             minute = round(float(s["sec"]) / 60.0, 1)
-            is_h = int(s["is_home"])
-            is_5 = int(s["is_5v5"])
-            is_pp = int(s["is_pp"])
-            is_pk = int(s["is_pk"])
-            is_en = int(s["is_en"])
-            is_g = int(s["is_goal"])
-            is_sog = int(s["is_sog"])
-            xg_v = float(s["xg"])
+            is_h, is_5, is_pp, is_pk, is_en = int(s["is_home"]), int(s["is_5v5"]), int(s["is_pp"]), int(s["is_pk"]), int(s["is_en"])
+            is_g, is_sog, xg_v = int(s["is_goal"]), int(s["is_sog"]), float(s["xg"])
             per_i = min(2, max(0, int(s["per"]) - 1))
             sit = "EN" if is_en else ("PP" if is_pp else ("SH" if is_pk else ("5v5" if is_5 else "EV")))
 
             side = "home" if is_h == 1 else "away"
             box[side]["xgAll"] += xg_v
-            if is_5:
-                box[side]["xg5v5"] += xg_v
-            if is_pp:
-                box[side]["xgPp"] += xg_v
-            if is_sog:
-                box[side]["sog"] += 1
-            if xg_v >= 0.12:
-                box[side]["hd"] += 1
+            if is_5: box[side]["xg5v5"] += xg_v
+            if is_pp: box[side]["xgPp"] += xg_v
+            if is_sog: box[side]["sog"] += 1
+            if xg_v >= 0.12: box[side]["hd"] += 1
             box[side]["pXg"][per_i] += xg_v
 
             if is_h == 1:
                 cum_h += xg_v
-                if is_5:
-                    cum_h5 += xg_v
+                if is_5: cum_h5 += xg_v
             else:
                 cum_a += xg_v
-                if is_5:
-                    cum_a5 += xg_v
+                if is_5: cum_a5 += xg_v
 
             pt = {"m": minute, "h": round(cum_h, 2), "a": round(cum_a, 2), "h5": round(cum_h5, 2), "a5": round(cum_a5, 2)}
             if is_g:
@@ -832,25 +888,20 @@ def build_single_postgame_card_v3(g_meta, g_shots: pd.DataFrame, oi_game: dict, 
                 "x": float(s["x"]) if is_h == 1 else -float(s["x"]),
                 "y": float(s["y"]) if is_h == 1 else -float(s["y"]),
                 "xg": round(xg_v, 3), "g": is_g, "h": is_h, "is5": is_5, "sit": sit,
+                "st": str(s.get("stype") or "wrist"), "reb": int(s.get("reb") or 0), "rush": int(s.get("rush") or 0),
                 "p": sh_info.get("n", ""), "m": minute,
             })
 
             if sh_id in gs_map:
-                gs_map[sh_id]["ixg"] += xg_v
-                gs_map[sh_id]["touched"] = True
-                if is_sog:
-                    gs_map[sh_id]["sog"] += 1
+                gs_map[sh_id]["ixg"] += xg_v; gs_map[sh_id]["touched"] = True
+                if is_sog: gs_map[sh_id]["sog"] += 1
             if gk_id in gs_map and is_sog:
-                gs_map[gk_id]["xga"] += xg_v
-                gs_map[gk_id]["touched"] = True
-                if xg_v >= 0.12:
-                    gs_map[gk_id]["hdSog"] += 1
-                if is_g:
-                    gs_map[gk_id]["ga"] += 1
+                gs_map[gk_id]["xga"] += xg_v; gs_map[gk_id]["touched"] = True
+                if xg_v >= 0.12: gs_map[gk_id]["hdSog"] += 1
+                if is_g: gs_map[gk_id]["ga"] += 1
                 else:
                     gs_map[gk_id]["sv"] += 1
-                    if xg_v >= 0.12:
-                        gs_map[gk_id]["hdSv"] += 1
+                    if xg_v >= 0.12: gs_map[gk_id]["hdSv"] += 1
 
     for p in pbp.get("plays") or []:
         if (p.get("periodDescriptor") or {}).get("periodType") == "SO":
@@ -859,26 +910,20 @@ def build_single_postgame_card_v3(g_meta, g_shots: pd.DataFrame, oi_game: dict, 
         if tk == "goal":
             for key_id, col in (("scoringPlayerId", "g"), ("assist1PlayerId", "a1"), ("assist2PlayerId", "a2")):
                 pid = int(det.get(key_id) or 0)
-                if pid in gs_map:
-                    gs_map[pid][col] += 1; gs_map[pid]["touched"] = True
+                if pid in gs_map: gs_map[pid][col] += 1; gs_map[pid]["touched"] = True
         elif tk == "blocked-shot":
             pid = int(det.get("blockingPlayerId") or 0)
-            if pid in gs_map:
-                gs_map[pid]["blk"] += 1; gs_map[pid]["touched"] = True
+            if pid in gs_map: gs_map[pid]["blk"] += 1; gs_map[pid]["touched"] = True
         elif tk == "penalty":
             c_id, d_id = int(det.get("committedByPlayerId") or 0), int(det.get("drawnByPlayerId") or 0)
-            if c_id in gs_map:
-                gs_map[c_id]["pt"] += 1; gs_map[c_id]["touched"] = True
-            if d_id in gs_map:
-                gs_map[d_id]["pd"] += 1; gs_map[d_id]["touched"] = True
+            if c_id in gs_map: gs_map[c_id]["pt"] += 1; gs_map[c_id]["touched"] = True
+            if d_id in gs_map: gs_map[d_id]["pd"] += 1; gs_map[d_id]["touched"] = True
         elif tk == "faceoff":
             w_id, l_id = int(det.get("winningPlayerId") or 0), int(det.get("losingPlayerId") or 0)
             if w_id in gs_map:
                 gs_map[w_id]["fow"] += 1; gs_map[w_id]["touched"] = True
-                w_side = "home" if gs_map[w_id]["t"] == h_ab else "away"
-                box[w_side]["foW"] += 1
-            if l_id in gs_map:
-                gs_map[l_id]["fol"] += 1; gs_map[l_id]["touched"] = True
+                box["home" if gs_map[w_id]["t"] == h_ab else "away"]["foW"] += 1
+            if l_id in gs_map: gs_map[l_id]["fol"] += 1; gs_map[l_id]["touched"] = True
 
     fo_total = box["home"]["foW"] + box["away"]["foW"]
     for side in ("home", "away"):
@@ -887,6 +932,90 @@ def build_single_postgame_card_v3(g_meta, g_shots: pd.DataFrame, oi_game: dict, 
         box[side]["xgPp"] = round(box[side]["xgPp"], 2)
         box[side]["pXg"] = [round(v, 2) for v in box[side]["pXg"]]
         box[side]["foPct"] = round((box[side]["foW"] / fo_total) * 100.0, 1) if fo_total > 0 else 50.0
+
+    all_impact, goalies_out = [], {"away": [], "home": []}
+    for pid, st_p in gs_map.items():
+        bx_p = bx_map.get(pid) or {}
+        toi_tot_sec = int(bx_p.get("toiSec") or 0)
+        toi_tot_str = str(bx_p.get("toiStr") or "")
+        hits_p = int(bx_p.get("hits") or 0)
+        blk_p = max(st_p["blk"], int(bx_p.get("blk") or 0))
+
+        if st_p["pos"] == "G":
+            sog_g = st_p["sv"] + st_p["ga"]
+            if sog_g == 0:
+                continue
+            gsax = st_p["xga"] - st_p["ga"]
+            gs_val = round(gsax * 0.90 + st_p["sv"] * 0.03, 2)
+            sv_pct = round(st_p["sv"] / sog_g, 3)
+            hd_pct = round((st_p["hdSv"] / st_p["hdSog"]) * 100.0, 1) if st_p["hdSog"] > 0 else 100.0
+            rec = {
+                "id": pid, "n": st_p["n"], "t": st_p["t"], "pos": "G",
+                "toiTot": toi_tot_str or "60:00", "toi5": 0.0,
+                "g": 0, "a": 0, "pts": 0, "sog": 0, "ixg": 0.0, "oiXgf": 0.0, "oiXga": 0.0, "oiGf": 0, "oiGa": 0,
+                "sv": st_p["sv"], "sogA": sog_g, "ga": st_p["ga"], "svPct": sv_pct,
+                "xga": round(st_p["xga"], 2), "gsax": round(gsax, 2),
+                "hdSv": st_p["hdSv"], "hdSog": st_p["hdSog"], "hdSvPct": hd_pct,
+                "line": f"{st_p['sv']}/{sog_g} SV ({sv_pct:.3f}) · GSAx {gsax:+.2f}",
+                "gs": gs_val, "gsOff": 0.0, "gsDef": gs_val,
+            }
+            all_impact.append(rec)
+            goalies_out["home" if st_p["t"] == h_ab else "away"].append(rec)
+        else:
+            oi_sec, oi_xgf, oi_xga = oi_game.get(pid, (0.0, 0.0, 0.0))
+            oi_gf, oi_ga = oi_goals.get(pid, (0, 0))
+            if toi_tot_sec == 0 and oi_sec == 0 and not st_p["touched"]:
+                if shifts_ready or bx_map:
+                    continue
+            avg_xg = oi_sec * (2.40 / 3600.0)
+            oi_off = (oi_xgf - avg_xg) * 0.65 + oi_gf * 0.15 if oi_sec >= 60 else 0.0
+            oi_def = (avg_xg - oi_xga) * 0.75 - oi_ga * 0.15 if oi_sec >= 60 else 0.0
+
+            gs_off = (
+                st_p["g"] * 0.75 + st_p["a1"] * 0.70 + st_p["a2"] * 0.55
+                + st_p["ixg"] * 0.65 + st_p["sog"] * 0.075 + st_p["pd"] * 0.15 + oi_off
+            )
+            gs_def = (
+                blk_p * 0.12 + min(hits_p, 8) * 0.02 - st_p["pt"] * 0.20
+                + (st_p["fow"] - st_p["fol"]) * 0.015 + oi_def
+            )
+            gs_tot = round(gs_off + gs_def, 2)
+            a_tot = st_p["a1"] + st_p["a2"]
+            pts = st_p["g"] + a_tot
+            if not toi_tot_str and oi_sec > 0:
+                toi_tot_str = f"{int(oi_sec // 60)}:{int(oi_sec % 60):02d}"
+            all_impact.append({
+                "id": pid, "n": st_p["n"], "t": st_p["t"], "pos": st_p["pos"],
+                "toiTot": toi_tot_str or "—", "toi5": round(oi_sec / 60.0, 1),
+                "g": st_p["g"], "a": a_tot, "pts": pts, "sog": st_p["sog"], "hits": hits_p, "blk": blk_p,
+                "ixg": round(st_p["ixg"], 2),
+                "oiXgf": round(oi_xgf, 2), "oiXga": round(oi_xga, 2),
+                "oiGf": int(oi_gf), "oiGa": int(oi_ga),
+                "line": f"{st_p['g']}-{a_tot}—{pts} · {st_p['ixg']:.2f} ixG" + (f" · 5v5 {oi_xgf:.1f}/{oi_xga:.1f}" if oi_sec >= 60 else ""),
+                "gs": gs_tot, "gsOff": round(gs_off, 2), "gsDef": round(gs_def, 2),
+            })
+
+    all_impact.sort(key=lambda x: -x["gs"])
+    away_roster = [p for p in all_impact if p["t"] == a_ab]
+    home_roster = [p for p in all_impact if p["t"] == h_ab]
+    for side in ("away", "home"):
+        goalies_out[side].sort(key=lambda x: -x["sogA"])
+
+    return {
+        "gid": gid, "date": str(g_meta.get("date") or pbp.get("gameDate") or ""),
+        "state": g_state, "status": status_lbl, "shiftsReady": shifts_ready,
+        "away": a_ab, "home": h_ab, "aScore": a_sc, "hScore": h_sc,
+        "aXg": round(float(cum_a), 2), "hXg": round(float(cum_h), 2),
+        "aXg5": round(float(cum_a5), 2), "hXg5": round(float(cum_h5), 2),
+        "dtwHome": round(h_dtw, 1), "dtwAway": round(100.0 - h_dtw, 1),
+        "dtwHome5": round(h_dtw5, 1), "dtwAway5": round(100.0 - h_dtw5, 1),
+        "box": box, "goalies": goalies_out,
+        "topUnits": extract_top_5v5_units(st_game, roster),
+        "top3": all_impact[:3], "star1": all_impact[0] if all_impact else None,
+        "awayRoster": away_roster, "homeRoster": home_roster,
+        "flow": flow, "shots": shot_pts,
+    }
+
 
     # Game Score complet pour 100% des joueurs habillés (séparés par équipe)
     all_impact, goalies_out = [], {"away": [], "home": []}
