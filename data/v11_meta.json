@@ -1,0 +1,75 @@
+{
+  "version": "V11.1-BAYESIAN-5YR",
+  "season": "20262027",
+  "rolling_window": [
+    2026,
+    2025,
+    2024,
+    2023,
+    2022
+  ],
+  "updated_utc": "2026-12-10T08:41:56Z",
+  "players_count": 897,
+  "teams_count": 32,
+  "simulations": 10000,
+  "remaining_games": 846,
+  "top3_cup": [
+    {
+      "t": "CAR",
+      "cupPct": 34.9,
+      "projPts": 125.5
+    },
+    {
+      "t": "COL",
+      "cupPct": 13.4,
+      "projPts": 114.7
+    },
+    {
+      "t": "NJD",
+      "cupPct": 12.8,
+      "projPts": 117.6
+    }
+  ],
+  "top5_war": [
+    {
+      "n": "Connor McDavid",
+      "t": "EDM",
+      "age": 29,
+      "war": 2.48,
+      "ovr": 99.0,
+      "ci": 2.6
+    },
+    {
+      "n": "Leon Draisaitl",
+      "t": "EDM",
+      "age": 31,
+      "war": 1.9,
+      "ovr": 99.0,
+      "ci": 2.6
+    },
+    {
+      "n": "Evan Bouchard",
+      "t": "EDM",
+      "age": 27,
+      "war": 1.64,
+      "ovr": 99.0,
+      "ci": 2.6
+    },
+    {
+      "n": "Matthew Tkachuk",
+      "t": "FLA",
+      "age": 28,
+      "war": 1.43,
+      "ovr": 99.0,
+      "ci": 2.8
+    },
+    {
+      "n": "Nico Hischier",
+      "t": "NJD",
+      "age": 27,
+      "war": 1.37,
+      "ovr": 98.0,
+      "ci": 2.6
+    }
+  ]
+}
