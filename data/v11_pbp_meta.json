@@ -1,0 +1,119 @@
+{
+  "version": "V11.3-PBP-RAPM-SPATIAL",
+  "season": "20262027",
+  "updated_utc": "2026-12-10T08:59:36Z",
+  "games_indexed": 498,
+  "xg_model": {
+    "shots": 41532,
+    "goals": 3138,
+    "brier": 0.06461,
+    "auc": 0.7538
+  },
+  "rapm_5v5": {
+    "stints": 76268,
+    "players": 804,
+    "alpha_xg": 30.0
+  },
+  "last_night_date": "2026-12-09",
+  "last_night_games": 3,
+  "top5_rapm_5v5": [
+    {
+      "id": 8480069,
+      "toi5": 313.1,
+      "xgf60": 0.137,
+      "xga60": 0.043,
+      "netXg60": 0.181,
+      "cf60": 1.66,
+      "ca60": 0.34,
+      "offPct": 99,
+      "defPct": 91,
+      "netPct": 99,
+      "n": "Cale Makar",
+      "t": "COL",
+      "pos": "D"
+    },
+    {
+      "id": 8480830,
+      "toi5": 228.1,
+      "xgf60": 0.143,
+      "xga60": 0.029,
+      "netXg60": 0.171,
+      "cf60": 1.63,
+      "ca60": 0.88,
+      "offPct": 99,
+      "defPct": 83,
+      "netPct": 99,
+      "n": "Andrei Svechnikov",
+      "t": "CAR",
+      "pos": "RW"
+    },
+    {
+      "id": 8477478,
+      "toi5": 253.6,
+      "xgf60": 0.108,
+      "xga60": 0.062,
+      "netXg60": 0.17,
+      "cf60": 1.52,
+      "ca60": 1.21,
+      "offPct": 98,
+      "defPct": 97,
+      "netPct": 99,
+      "n": "William Carrier",
+      "t": "CAR",
+      "pos": "LW"
+    },
+    {
+      "id": 8476906,
+      "toi5": 270.1,
+      "xgf60": 0.126,
+      "xga60": 0.043,
+      "netXg60": 0.169,
+      "cf60": 1.12,
+      "ca60": 1.22,
+      "offPct": 99,
+      "defPct": 91,
+      "netPct": 99,
+      "n": "Shayne Gostisbehere",
+      "t": "CAR",
+      "pos": "D"
+    },
+    {
+      "id": 8480817,
+      "toi5": 349.4,
+      "xgf60": 0.09,
+      "xga60": 0.067,
+      "netXg60": 0.158,
+      "cf60": 1.54,
+      "ca60": 1.08,
+      "offPct": 97,
+      "defPct": 97,
+      "netPct": 99,
+      "n": "K'Andre Miller",
+      "t": "CAR",
+      "pos": "D"
+    }
+  ],
+  "last_night_highlights": [
+    {
+      "match": "DET 1 @ NJD 7",
+      "xG": "1.72-2.24",
+      "dtwHome": 60.1,
+      "mvp": "Nico Hischier",
+      "mvpGs": 2.75
+    },
+    {
+      "match": "TOR 0 @ DAL 3",
+      "xG": "2.97-1.63",
+      "dtwHome": 25.8,
+      "mvp": "Jake Oettinger",
+      "mvpGs": 3.04
+    },
+    {
+      "match": "SJS 3 @ LAK 6",
+      "xG": "3.13-3.43",
+      "dtwHome": 55.0,
+      "mvp": "Alex Laferriere",
+      "mvpGs": 2.83
+    }
+  ]
+}
