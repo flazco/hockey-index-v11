@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HOCKEY INDEX V11.7 — BROADCAST ANALYTICS STUDIO (PRO)</title>
-  <link href="[https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700;800;900&display=swap](https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700;800;900&display=swap)" rel="stylesheet" />
-  <script src="[https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js](https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js)"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
       --chrome-bg: #070A10; --chrome-panel: #0D121C; --chrome-bd: #212B3D;
@@ -310,7 +310,7 @@
   </div>
 
   <script>
-    const LIVE_RAW_URL = "[https://raw.githubusercontent.com/flazco/hockey-index-v11/live-data/v11_live.json](https://raw.githubusercontent.com/flazco/hockey-index-v11/live-data/v11_live.json)";
+   const LIVE_RAW_URL = "https://raw.githubusercontent.com/flazco/hockey-index-v11/live-data/v11_live.json";
 
     const TEAMS = {
       ANA:{bg:"#EA580C",fg:"#FFFFFF",alt:"#0F172A"}, BOS:{bg:"#FFB81C",fg:"#0B0E14",alt:"#111827"},
@@ -1510,6 +1510,8 @@
         console.error("[COPY PNG ERROR]", e);
         setSt("Copy Error: " + (e && e.message ? e.message : "check console"));
       }
+    }
+
     function copyStory(idx) {
       const s = ((DB.storylines && DB.storylines.stories) || [])[idx];
       if (s) navigator.clipboard.writeText(s.xDraft).then(() => setSt(`Storyline #${idx+1} copied ✓`));
