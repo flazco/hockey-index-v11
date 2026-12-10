@@ -201,6 +201,13 @@
       WPG:{bg:"#041E42",fg:"#FFFFFF"}, WSH:{bg:"#C8102E",fg:"#FFFFFF"}
     };
 
+    const CHART_COL = {
+      TOR:"#2563EB", TBL:"#1D70F5", VAN:"#009B77", CBJ:"#3B82F6", WPG:"#38BDF8",
+      DAL:"#00B87A", MIN:"#1F9D68", STL:"#2B6CB0", NYR:"#2563EB", BUF:"#2563EB",
+      LAK:"#94A3B8", COL:"#A8385D", NYI:"#0077CC", BOS:"#FFB81C"
+    };
+    function chartCol(ab) { return CHART_COL[ab] || (TEAMS[ab] && TEAMS[ab].bg) || "#38BDF8"; }
+
     const DB = {};
     let TAB = "po";
     let FMT = "landscape";
@@ -317,7 +324,8 @@
           <tbody>
             ${rows.map((t, i) => {
               const poCol = t.poPct >= 75 ? "#00FF9D" : (t.poPct >= 40 ? "#38BDF8" : "#F87171");
-              return `<tr>
+              const cutStyle = (splitView && i === 7) ? 'style="border-bottom:2px dashed #00FF9D;"' : '';
+              return `<tr ${cutStyle}>
                 <td style="color:#64748B;">${startRk + i}</td>
                 <td>${tmBadge(t.t)} <span style="font-size:9px;color:#94A3B8;margin-left:3px;">${esc(t.div)}</span></td>
                 <td class="num" style="color:#CBD5E1;">${esc(t.rec)}</td>
@@ -411,9 +419,13 @@
       const fy = v => 148 - (v / maxXg) * 128;
       const polyH = flow.map(p => `${fx(p.m).toFixed(1)},${fy(p.h).toFixed(1)}`).join(" ");
       const polyA = flow.map(p => `${fx(p.m).toFixed(1)},${fy(p.a).toFixed(1)}`).join(" ");
-      const goalDots = flow.filter(p => p.g === 1).map(p =>
-        `<circle cx="${fx(p.m).toFixed(1)}" cy="${fy(Math.max(p.h,p.a)).toFixed(1)}" r="3.2" fill="#F5D061" stroke="#06090E" stroke-width="1"/>`
-      ).join("");
+      const goalDots = flow.map((p, idx) => {
+        if (p.g !== 1) return "";
+        const prev = flow[idx - 1] || { h: 0, a: 0 };
+        const isHomeGoal = (p.h - prev.h) >= (p.a - prev.a);
+        const yVal = isHomeGoal ? p.h : p.a;
+        return `<circle cx="${fx(p.m).toFixed(1)}" cy="${fy(yVal).toFixed(1)}" r="3.8" fill="#F5D061" stroke="#06090E" stroke-width="1.4"/>`;
+      }).join("");
 
       const flowSvg = `<svg viewBox="0 0 600 168" style="width:100%;height:auto;background:#080C12;border-radius:8px;border:1px solid #1E2738;">
         <line x1="36" y1="148" x2="584" y2="148" stroke="#263248" stroke-width="1"/>
@@ -463,13 +475,24 @@
       const topImp = (g.topImpact || []).slice(0, 16);
       const maxAbsGs = Math.max(2.5, ...topImp.map(p => Math.abs(p.gs)));
       const gsRows = topImp.map(p => {
-        const wPct = Math.min(70, (Math.abs(p.gs) / maxAbsGs) * 70);
-        const isPos = p.gs >= 0;
-        const left = isPos ? 26 : Math.max(0, 26 - wPct);
-        const col = p.pos === "G" ? "#F5D061" : (isPos ? "#00FF9D" : "#F87171");
+        const zero = 14;
+        const scale = 80 / maxAbsGs;
+        let bars = "";
+        if (p.pos === "G") {
+          const w = Math.min(82, Math.abs(p.gs) * scale);
+          const l = p.gs >= 0 ? zero : Math.max(0, zero - w);
+          bars = `<div class="gs-bar" style="left:${l}\%;width:${w}%;background:#F5D061;"></div>`;
+        } else {
+          const wOff = Math.max(0, p.gsOff * scale);
+          const wDef = Math.abs(p.gsDef) * scale;
+          if (wOff > 0) bars += `<div class="gs-bar" style="left:${zero}\%;width:${Math.min(84, wOff)}%;background:#00FF9D;"></div>`;
+          if (p.gsDef > 0) bars += `<div class="gs-bar" style="left:${Math.min(96, zero + wOff)}\%;width:${Math.min(84 - wOff, wDef)}%;background:#38BDF8;"></div>`;
+          else if (p.gsDef < 0) bars += `<div class="gs-bar" style="left:${Math.max(0, zero - wDef)}\%;width:${Math.min(zero, wDef)}%;background:#F87171;"></div>`;
+        }
+        const col = p.pos === "G" ? "#F5D061" : (p.gs >= 0 ? "#00FF9D" : "#F87171");
         return `<div class="gs-row">
-          <div><div class="gs-nm">${tmBadge(p.t)} ${esc(p.n)}</div><div class="gs-ln">${esc(p.line)}</div></div>
-          <div class="gs-axis"><div class="gs-zero"></div><div class="gs-bar" style="left:${left}%;width:${wPct}%;background:${col};"></div></div>
+          <div><div class="gs-nm">${tmBadge(p.t)}${esc(p.n)}</div><div class="gs-ln">${esc(p.line)}</div></div>
+          <div class="gs-axis"><div class="gs-zero" style="left:${zero}\%;"></div>${bars}</div>
           <div style="text-align:right;font-size:10.5px;font-weight:900;color:${col};">${p.gs >= 0 ? "+" : ""}${p.gs.toFixed(2)}</div>
         </div>`;
       }).join("");
@@ -495,7 +518,7 @@
                 <div class="panel"><div class="ph"><span class="ph-l"><i class="dot"></i>SHOT MAP (GOLD = GOALS · SIZE = xG)</span><span>ALL SITUATIONS</span></div>${rinkSvg}</div>
                 <div class="panel"><div class="ph"><span class="ph-l"><i class="dot"></i>CUMULATIVE xG GAME FLOW</span><span>MINUTE 0 → FINAL</span></div>${flowSvg}</div>
               </div>
-              <div class="panel"><div class="ph"><span class="ph-l"><i class="dot"></i>GAME SCORE IMPACT LEADERBOARD</span><span>TOP 16 PLAYERS</span></div>${gsRows}</div>
+              <div class="panel"><div class="ph"><span class="ph-l"><i class="dot"></i>GAME SCORE IMPACT LEADERBOARD</span><span>MINT = OFF · BLUE/RED = DEF · GOLD = G</span></div>${gsRows}</div>
             </div>
           </div>`
         + footerHtml(`Post-Game Impact Factory · ${g.away} @ ${g.home}`);
