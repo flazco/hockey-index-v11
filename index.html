@@ -1354,22 +1354,119 @@
     }
 
     /* ================= EXPORTS PNG 2560x1920, CAROUSEL 3-PNG & POST X ================= */
-    function captureStage() {
-      hideShotTip();
-      return (document.fonts ? document.fonts.ready : Promise.resolve()).then(() =>
-        html2canvas(document.getElementById("stage"), { scale: 2, width: 1280, height: 960, backgroundColor: "#0B0F17", useCORS: true })
-      );
+    const LOGO_PNG_CACHE = {};
+
+    async function svgLogoToPngDataUrl(src, size = 128) {
+      if (LOGO_PNG_CACHE[src]) return LOGO_PNG_CACHE[src];
+      try {
+        const resp = await fetch(src, { cache: "force-cache" });
+        if (!resp.ok) return null;
+        let svgText = await resp.text();
+        if (!svgText.toLowerCase().includes("<svg")) return null;
+        svgText = svgText.replace(/<svg([^>]*)>/i, (_, attrs) => {
+          const clean = attrs.replace(/\s+(width|height)=["'][^"']*["']/gi, "");
+          return `<svg${clean} width="${size}" height="${size}">`;
+        });
+        const blob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const dataUrl = await new Promise((resolve) => {
+          const im = new Image();
+          im.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = size;
+            c.height = size;
+            c.getContext("2d").drawImage(im, 0, 0, size, size);
+            URL.revokeObjectURL(url);
+            resolve(c.toDataURL("image/png"));
+          };
+          im.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(null);
+          };
+          im.src = url;
+        });
+        if (dataUrl) LOGO_PNG_CACHE[src] = dataUrl;
+        return dataUrl;
+      } catch (e) {
+        return null;
+      }
     }
-    function exportPng(customName) {
+
+    async function prepareStageImagesForExport(stageEl) {
+      const imgs = Array.from(stageEl.querySelectorAll("img"));
+      await Promise.all(imgs.map(async (img) => {
+        const src = img.getAttribute("src") || "";
+        if (!src || src.startsWith("data:")) return;
+        if (src.toLowerCase().includes(".svg")) {
+          const pngUrl = await svgLogoToPngDataUrl(src, 128);
+          if (pngUrl) {
+            img.src = pngUrl;
+            img.style.display = "block";
+            if (img.nextElementSibling && img.nextElementSibling.classList.contains("tm-badge")) {
+              img.nextElementSibling.style.display = "none";
+            }
+            if (img.decode) await img.decode().catch(() => {});
+          }
+        }
+      }));
+    }
+
+    async function captureStage() {
+      hideShotTip();
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const stageEl = document.getElementById("stage");
+      const wrapEl = document.getElementById("stage-wrap");
+      const prevScrollLeft = wrapEl ? wrapEl.scrollLeft : 0;
+      if (wrapEl) wrapEl.scrollLeft = 0;
+
+      await prepareStageImagesForExport(stageEl);
+
+      try {
+        return await html2canvas(stageEl, {
+          scale: 2,
+          width: 1280,
+          height: 960,
+          windowWidth: Math.max(document.documentElement.scrollWidth, 1440),
+          windowHeight: Math.max(document.documentElement.scrollHeight, 1200),
+          backgroundColor: "#0B0F17",
+          useCORS: true,
+          allowTaint: false,
+          logging: false,
+          onclone: (clonedDoc) => {
+            const cStage = clonedDoc.getElementById("stage");
+            if (!cStage) return;
+            cStage.style.boxShadow = "none";
+            cStage.querySelectorAll("img").forEach((im) => {
+              const hidden = im.style.display === "none";
+              const broken = !im.complete || im.naturalWidth === 0;
+              if (hidden || broken) {
+                const sib = im.nextElementSibling;
+                if (sib && sib.classList.contains("tm-badge")) sib.style.display = "inline-block";
+                im.remove();
+              }
+            });
+          }
+        });
+      } finally {
+        if (wrapEl) wrapEl.scrollLeft = prevScrollLeft;
+      }
+    }
+
+    async function exportPng(customName) {
       setSt("Rendering 2560×1920 PNG HD...");
-      return captureStage().then(cv => {
+      try {
+        const cv = await captureStage();
         const a = document.createElement("a");
         a.download = customName || `HockeyIndex_V11_${TAB}${TAB==="pg"?"_"+PG_SUB:""}_4x3.png`;
         a.href = cv.toDataURL("image/png");
         a.click();
         setSt("PNG HD (2560×1920) downloaded ✓");
-      });
+      } catch (e) {
+        console.error("[PNG EXPORT ERROR]", e);
+        setSt("PNG Error: " + (e && e.message ? e.message : "check console"));
+      }
     }
+
     async function exportCarousel3() {
       if (!PG_CURRENT_CARD) return;
       const g = PG_CURRENT_CARD;
@@ -1379,25 +1476,40 @@
         ["away", `HockeyIndex_${g.away}_at_${g.home}_2_${g.away}_Roster.png`],
         ["home", `HockeyIndex_${g.away}_at_${g.home}_3_${g.home}_Roster.png`]
       ];
-      for (let i = 0; i < seq.length; i++) {
-        PG_SUB = seq[i][0];
+      try {
+        for (let i = 0; i < seq.length; i++) {
+          PG_SUB = seq[i][0];
+          render();
+          setSt(`Rendering Carousel ${i+1}/3 (${seq[i][0]})...`);
+          await new Promise(r => setTimeout(r, 180));
+          await exportPng(seq[i][1]);
+          await new Promise(r => setTimeout(r, 250));
+        }
+        setSt("3-Image X Carousel downloaded ✓");
+      } finally {
+        PG_SUB = origSub;
+        renderControls();
         render();
-        setSt(`Rendering Carousel ${i+1}/3 (${seq[i][0]})...`);
-        await new Promise(r => setTimeout(r, 150));
-        await exportPng(seq[i][1]);
-        await new Promise(r => setTimeout(r, 250));
       }
-      PG_SUB = origSub;
-      renderControls();
-      render();
-      setSt("3-Image X Carousel downloaded ✓");
     }
-    function copyPng() {
+
+    async function copyPng() {
       setSt("Copying 2560×1920 PNG...");
-      captureStage().then(cv => cv.toBlob(blob => {
-        if (!blob || !navigator.clipboard || !window.ClipboardItem) { setSt("Use PNG HD button."); return; }
-        navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(() => setSt("PNG copied — Ctrl+V on X ✓"));
-      }));
+      try {
+        const cv = await captureStage();
+        cv.toBlob((blob) => {
+          if (!blob || !navigator.clipboard || !window.ClipboardItem) {
+            setSt("Clipboard blocked — use PNG HD button.");
+            return;
+          }
+          navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
+            .then(() => setSt("PNG copied — Ctrl+V on X ✓"))
+            .catch(() => setSt("Clipboard denied — use PNG HD button."));
+        }, "image/png");
+      } catch (e) {
+        console.error("[COPY PNG ERROR]", e);
+        setSt("Copy Error: " + (e && e.message ? e.message : "check console"));
+      }
     }
     function copyStory(idx) {
       const s = ((DB.storylines && DB.storylines.stories) || [])[idx];
