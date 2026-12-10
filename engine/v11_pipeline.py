@@ -674,6 +674,7 @@ def run_monte_carlo_season(players_all):
             "gp": gp, "pts": int(s.get("points", 0) or 0), "rw": int(s.get("regulationWins", 0) or 0),
             "w": int(s.get("wins", 0) or 0), "l": int(s.get("losses", 0) or 0), "otl": int(s.get("otLosses", 0) or 0),
             "gd": gf - ga, "war": round(tm_war.get(ab, 0.0), 1), "xgfPct": round(tm_xgp.get(ab, 50.0), 1),
+            "l10": f"{int(s.get('l10Wins', 0) or 0)}-{int(s.get('l10Losses', 0) or 0)}-{int(s.get('l10OtLosses', 0) or 0)}",
         })
 
     n_teams = len(teams)
@@ -688,40 +689,10 @@ def run_monte_carlo_season(players_all):
         + 0.18 * zscore_soft(np.array([x["gd"] / max(1, x["gp"]) for x in teams], dtype=float))
     )
 
-    rem_games_by_id, team_dates = {}, {t["t"]: set() for t in teams}
-    for t in teams:
-        ab = t["t"]
-        sched = fetch_json(f"https://api-web.nhle.com/v1/club-schedule-season/{ab}/{SEASON_ID}")
-        if not sched or "games" not in sched:
-            continue
-        for g in sched["games"]:
-            if g.get("gameType") != 2:
-                continue
-            gdate = str(g.get("gameDate") or "")
-            if gdate:
-                team_dates[ab].add(gdate)
-            if g.get("gameState") not in ("FUT", "PRE"):
-                continue
-            gid = g.get("id")
-            h_ab, a_ab = (g.get("homeTeam") or {}).get("abbrev", ""), (g.get("awayTeam") or {}).get("abbrev", "")
-            if gid and h_ab in idx_map and a_ab in idx_map:
-                rem_games_by_id[gid] = (idx_map[h_ab], idx_map[a_ab], gdate, h_ab, a_ab)
-
-    def is_b2b(ab, gdate):
-        try:
-            d_prev = datetime.strptime(gdate, "%Y-%m-%d").toordinal() - 1
-            return 1.0 if datetime.fromordinal(d_prev).strftime("%Y-%m-%d") in team_dates[ab] else 0.0
-        except Exception:
-            return 0.0
-
-    today_et = (_NOW_UTC - timedelta(hours=5)).strftime("%Y-%m-%d")
-    future_dates = sorted({v[2] for v in rem_games_by_id.values() if v[2] >= today_et})
-    slate_date = future_dates[0] if future_dates else today_et
-
     rem_games, opp_strength_sum, opp_games_cnt = [], np.zeros(n_teams), np.zeros(n_teams)
-    for gid, (hi, ai, gdate, hab, aab) in rem_games_by_id.items():
+    for gid, (hi, ai, gdate, hab, aab, start_utc) in rem_games_by_id.items():
         hb, ab2 = is_b2b(hab, gdate), is_b2b(aab, gdate)
-        rem_games.append((gid, hi, ai, hb, ab2, gdate, hab, aab))
+        rem_games.append((gid, hi, ai, hb, ab2, gdate, hab, aab, start_utc))
         opp_strength_sum[hi] += strength[ai]; opp_games_cnt[hi] += 1
         opp_strength_sum[ai] += strength[hi]; opp_games_cnt[ai] += 1
 
@@ -731,7 +702,7 @@ def run_monte_carlo_season(players_all):
     rw_mat = np.tile(np.array([x["rw"] for x in teams], dtype=np.float32), (N_SIMS, 1))
     slate_outcomes = []
 
-    for gid, hi, ai, hb, ab2, gdate, hab, aab in rem_games:
+    for gid, hi, ai, hb, ab2, gdate, hab, aab, start_utc in rem_games:
         p_home = 1.0 / (1.0 + np.exp(-(0.18 + 0.25 * (sim_strength[:, hi] - sim_strength[:, ai]) - 0.12 * hb + 0.12 * ab2)))
         p_ot = 0.23 - 0.04 * np.abs(p_home - 0.5)
         h_win = rng.random(N_SIMS) < p_home
@@ -742,8 +713,12 @@ def run_monte_carlo_season(players_all):
         rw_mat[:, ai] += ((~h_win) & (~is_ot)).astype(np.float32)
         if gdate == slate_date:
             slate_outcomes.append({
-                "gid": gid, "date": gdate, "hi": hi, "ai": ai, "h": hab, "a": aab,
-                "hB2b": bool(hb), "aB2b": bool(ab2), "pHome": round(float(np.mean(p_home) * 100.0), 1), "hWinVec": h_win,
+                "gid": gid, "date": gdate, "startUTC": start_utc,
+                "hi": hi, "ai": ai, "h": hab, "a": aab,
+                "hB2b": bool(hb), "aB2b": bool(ab2),
+                "pHome": round(float(np.mean(p_home) * 100.0), 1),
+                "otPct": round(float(np.mean(p_ot) * 100.0), 1),
+                "hWinVec": h_win,
             })
 
     tb_mat = pts_mat + rw_mat * 0.01 + rng.uniform(0.0, 0.001, (N_SIMS, n_teams))
@@ -787,12 +762,43 @@ def run_monte_carlo_season(players_all):
     leverage_games = []
     for g in slate_outcomes:
         hw, hi, ai = g["hWinVec"], g["hi"], g["ai"]
-        h_swing = (np.mean(made_po[hw, hi]) - np.mean(made_po[~hw, hi])) * 100.0 if (hw.any() and (~hw).any()) else 0.0
-        a_swing = (np.mean(made_po[~hw, ai]) - np.mean(made_po[hw, ai])) * 100.0 if (hw.any() and (~hw).any()) else 0.0
+        h_po_now = float(np.mean(made_po[:, hi]) * 100.0)
+        a_po_now = float(np.mean(made_po[:, ai]) * 100.0)
+        h_po_w = float(np.mean(made_po[hw, hi]) * 100.0) if hw.any() else h_po_now
+        h_po_l = float(np.mean(made_po[~hw, hi]) * 100.0) if (~hw).any() else h_po_now
+        a_po_w = float(np.mean(made_po[~hw, ai]) * 100.0) if (~hw).any() else a_po_now
+        a_po_l = float(np.mean(made_po[hw, ai]) * 100.0) if hw.any() else a_po_now
+        h_swing = h_po_w - h_po_l
+        a_swing = a_po_w - a_po_l
+
+        h_cup_now = float(np.mean(won_cup[:, hi]) * 100.0)
+        a_cup_now = float(np.mean(won_cup[:, ai]) * 100.0)
+        a_t, h_t = teams[ai], teams[hi]
+        a_win_p = round(100.0 - g["pHome"], 1)
+        h_win_p = g["pHome"]
+
+        tag = ""
+        if a_t["div"] == h_t["div"] and (15.0 <= a_po_now <= 85.0) and (15.0 <= h_po_now <= 85.0):
+            tag = "4-PT GAME"
+        elif a_cup_now >= 5.0 and h_cup_now >= 5.0:
+            tag = "CUP PREVIEW"
+        elif (a_win_p < 47.5 and a_t["xgfPct"] >= h_t["xgfPct"] + 2.0) or (h_win_p < 47.5 and h_t["xgfPct"] >= a_t["xgfPct"] + 2.0):
+            tag = "UPSET WATCH"
+        elif a_po_now <= 20.0 and h_po_now <= 20.0:
+            tag = "LOTTERY BOWL"
+        elif abs(h_win_p - a_win_p) >= 22.0:
+            tag = "MISMATCH"
+
         leverage_games.append({
-            "gid": g["gid"], "date": g["date"], "away": g["a"], "home": g["h"],
-            "aWinPct": round(100.0 - g["pHome"], 1), "hWinPct": g["pHome"],
+            "gid": g["gid"], "date": g["date"], "startUTC": g["startUTC"],
+            "away": g["a"], "home": g["h"], "otPct": g["otPct"], "tag": tag,
+            "aWinPct": a_win_p, "hWinPct": h_win_p,
             "aB2b": g["aB2b"], "hB2b": g["hB2b"],
+            "aRec": f"{a_t['w']}-{a_t['l']}-{a_t['otl']}", "hRec": f"{h_t['w']}-{h_t['l']}-{h_t['otl']}",
+            "aL10": a_t.get("l10", ""), "hL10": h_t.get("l10", ""),
+            "aXgf": a_t["xgfPct"], "hXgf": h_t["xgfPct"],
+            "aPoNow": round(a_po_now, 1), "aPoWin": round(a_po_w, 1), "aPoLoss": round(a_po_l, 1),
+            "hPoNow": round(h_po_now, 1), "hPoWin": round(h_po_w, 1), "hPoLoss": round(h_po_l, 1),
             "aPoSwing": round(float(a_swing), 1), "hPoSwing": round(float(h_swing), 1),
             "totalLeverage": round(float(abs(a_swing) + abs(h_swing)), 1),
         })
