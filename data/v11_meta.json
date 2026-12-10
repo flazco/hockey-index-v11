@@ -8,7 +8,7 @@
     2023,
     2022
   ],
-  "updated_utc": "2026-12-10T11:14:19Z",
+  "updated_utc": "2026-12-10T14:45:35Z",
   "players_count": 897,
   "teams_count": 32,
   "simulations": 10000,
@@ -35,13 +35,13 @@
     },
     {
       "t": "COL",
-      "cupPct": 12.2,
+      "cupPct": 12.1,
       "projPts": 110.2
     },
     {
       "t": "NJD",
-      "cupPct": 10.4,
-      "projPts": 113.1
+      "cupPct": 10.3,
+      "projPts": 113.0
     }
   ],
   "top5_war": [
@@ -61,7 +61,7 @@
       "t": "EDM",
       "pos": "C",
       "age": 31,
-      "war": 4.16,
+      "war": 4.15,
       "mv": 11.9,
       "ovr": 99,
       "ci": 2.2,

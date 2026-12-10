@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-10T11:14:19Z",
+  "updated_utc": "2026-12-10T14:45:35Z",
   "slate_date": "2026-12-10",
   "games": [
     {
@@ -20,13 +20,13 @@
       "date": "2026-12-10",
       "away": "ANA",
       "home": "MTL",
-      "aWinPct": 41.5,
-      "hWinPct": 58.5,
+      "aWinPct": 41.6,
+      "hWinPct": 58.4,
       "aB2b": false,
       "hB2b": false,
       "aPoSwing": 8.5,
       "hPoSwing": 10.5,
-      "totalLeverage": 19.0
+      "totalLeverage": 19.1
     },
     {
       "gid": 2026020509,
@@ -37,9 +37,9 @@
       "hWinPct": 44.7,
       "aB2b": false,
       "hB2b": false,
-      "aPoSwing": 8.7,
-      "hPoSwing": 7.6,
-      "totalLeverage": 16.4
+      "aPoSwing": 8.8,
+      "hPoSwing": 7.9,
+      "totalLeverage": 16.7
     },
     {
       "gid": 2026020502,
@@ -50,22 +50,9 @@
       "hWinPct": 58.7,
       "aB2b": false,
       "hB2b": false,
-      "aPoSwing": 8.5,
+      "aPoSwing": 8.6,
       "hPoSwing": 3.8,
-      "totalLeverage": 12.3
-    },
-    {
-      "gid": 2026020508,
-      "date": "2026-12-10",
-      "away": "NSH",
-      "home": "VAN",
-      "aWinPct": 52.7,
-      "hWinPct": 47.3,
-      "aB2b": false,
-      "hB2b": false,
-      "aPoSwing": 10.9,
-      "hPoSwing": 0.0,
-      "totalLeverage": 10.9
+      "totalLeverage": 12.4
     },
     {
       "gid": 2026020504,
@@ -76,8 +63,21 @@
       "hWinPct": 57.6,
       "aB2b": false,
       "hB2b": false,
-      "aPoSwing": 2.5,
+      "aPoSwing": 2.6,
       "hPoSwing": 8.3,
+      "totalLeverage": 10.9
+    },
+    {
+      "gid": 2026020508,
+      "date": "2026-12-10",
+      "away": "NSH",
+      "home": "VAN",
+      "aWinPct": 52.7,
+      "hWinPct": 47.3,
+      "aB2b": false,
+      "hB2b": false,
+      "aPoSwing": 10.8,
+      "hPoSwing": 0.0,
       "totalLeverage": 10.8
     },
     {
@@ -90,7 +90,7 @@
       "aB2b": false,
       "hB2b": false,
       "aPoSwing": 3.5,
-      "hPoSwing": 6.8,
+      "hPoSwing": 6.9,
       "totalLeverage": 10.4
     },
     {
@@ -102,7 +102,7 @@
       "hWinPct": 51.4,
       "aB2b": false,
       "hB2b": false,
-      "aPoSwing": 0.2,
+      "aPoSwing": 0.3,
       "hPoSwing": 9.0,
       "totalLeverage": 9.3
     },
@@ -115,9 +115,9 @@
       "hWinPct": 59.7,
       "aB2b": false,
       "hB2b": false,
-      "aPoSwing": 0.5,
+      "aPoSwing": 0.6,
       "hPoSwing": 7.3,
-      "totalLeverage": 7.8
+      "totalLeverage": 7.9
     },
     {
       "gid": 2026020505,
