@@ -83,37 +83,36 @@ def fetch_json(url: str):
         print(f"[WARN] JSON fetch failed ({url}): {e}")
     return None
 
-
 def sync_team_logos(stand_json: dict):
-    """Télécharge les 32 logos SVG officiels NHL en local pour un export PNG 100 % sans CORS."""
+    """Télécharge les 32 logos SVG officiels NHL (light + dark) en local pour un export PNG sans CORS."""
     os.makedirs(LOGOS_DIR, exist_ok=True)
     downloaded = 0
     for s in stand_json.get("standings", []) or []:
         ab = (s.get("teamAbbrev") or {}).get("default", "").upper().strip()
         if not ab:
             continue
-        dest = os.path.join(LOGOS_DIR, f"{ab}.svg")
-        if os.path.exists(dest) and os.path.getsize(dest) > 200:
-            continue
-        urls = [
-            s.get("teamLogo"),
-            f"https://assets.nhle.com/logos/nhl/svg/{ab}_light.svg",
+        variants = [
+            (f"{ab}.svg", [s.get("teamLogo"), f"https://assets.nhle.com/logos/nhl/svg/{ab}_light.svg"]),
+            (f"{ab}_dark.svg", [f"https://assets.nhle.com/logos/nhl/svg/{ab}_dark.svg", s.get("teamLogo")]),
         ]
-        for u in urls:
-            if not u:
+        for fname, urls in variants:
+            dest = os.path.join(LOGOS_DIR, fname)
+            if os.path.exists(dest) and os.path.getsize(dest) > 200:
                 continue
-            try:
-                r = SESSION.get(u, timeout=15)
-                if r.status_code == 200 and "<svg" in r.text[:400].lower():
-                    with open(dest, "w", encoding="utf-8") as f:
-                        f.write(r.text)
-                    downloaded += 1
-                    break
-            except Exception:
-                continue
+            for u in urls:
+                if not u:
+                    continue
+                try:
+                    r = SESSION.get(u, timeout=15)
+                    if r.status_code == 200 and "<svg" in r.text[:400].lower():
+                        with open(dest, "w", encoding="utf-8") as f:
+                            f.write(r.text)
+                        downloaded += 1
+                        break
+                except Exception:
+                    continue
     if downloaded:
-        print(f"[LOGOS] Downloaded {downloaded} official NHL SVG logos into {LOGOS_DIR}/")
-
+        print(f"[LOGOS] Downloaded {downloaded} official NHL SVG logos (light/dark) into {LOGOS_DIR}/")
 
 def update_mc_timeline(out_teams: list):
     """Archive une photo quotidienne des projections Playoffs & Coupe dans data/history/mc_timeline.json."""
