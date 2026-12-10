@@ -21,11 +21,10 @@ import pandas as pd
 import requests
 from scipy import sparse
 from scipy.ndimage import gaussian_filter
-from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import brier_score_loss, roc_auc_score
 from sklearn.model_selection import KFold, cross_val_predict
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.linear_model import Ridge
 
 _NOW_UTC = datetime.now(timezone.utc)
 SEASON_YEAR = _NOW_UTC.year if _NOW_UTC.month >= 9 else (_NOW_UTC.year - 1)
@@ -442,28 +441,31 @@ def build_xg_features(df: pd.DataFrame) -> pd.DataFrame:
         X[f"st_{st}"] = (stype_s == st).astype(float)
     return X
 
-
 def train_and_score_xg(df_shots: pd.DataFrame):
     X = build_xg_features(df_shots)
     y = pd.to_numeric(df_shots["is_goal"], errors="coerce").fillna(0).astype(int).values
 
-    pipe = make_pipeline(
-        StandardScaler(),
-        LogisticRegression(C=0.45, max_iter=500, solver="lbfgs"),
+    model = HistGradientBoostingClassifier(
+        max_iter=240,
+        max_depth=5,
+        learning_rate=0.045,
+        min_samples_leaf=45,
+        l2_regularization=2.5,
+        random_state=42,
     )
 
-    # Validation croisée 5-fold honnête (out-of-sample)
     cv = KFold(n_splits=5, shuffle=True, random_state=42)
-    oof_probs = cross_val_predict(pipe, X, y, cv=cv, method="predict_proba")[:, 1]
+    oof_probs = cross_val_predict(model, X, y, cv=cv, method="predict_proba")[:, 1]
     brier = round(float(brier_score_loss(y, oof_probs)), 5)
     auc = round(float(roc_auc_score(y, oof_probs)), 4)
 
-    pipe.fit(X, y)
+    model.fit(X, y)
     df_shots = df_shots.copy()
-    df_shots["xg"] = np.clip(pipe.predict_proba(X)[:, 1], 0.002, 0.96).round(4)
+    df_shots["xg"] = np.clip(model.predict_proba(X)[:, 1], 0.002, 0.96).round(4)
 
-    print(f"[xG] Model calibrated on {len(df_shots):,} shots ({int(y.sum())} goals) | OOF Brier={brier} | OOF AUC={auc}")
-    return df_shots, pipe, {"shots": int(len(df_shots)), "goals": int(y.sum()), "brier": brier, "auc": auc}
+    print(f"[xG-HGB] Calibrated on {len(df_shots):,} shots ({int(y.sum())} goals) | OOF Brier={brier} | OOF AUC={auc}")
+    return df_shots, model, {"model": "HistGradientBoosting", "shots": int(len(df_shots)), "goals": int(y.sum()), "brier": brier, "auc": auc}
+
 
 
 # ============================================================================
@@ -528,10 +530,20 @@ def compute_true_rapm(df_shots: pd.DataFrame, df_stints: pd.DataFrame):
         for idx_r in range(n_st):
             toi_sec[int(vals[idx_r])] += dt_vals[idx_r]
 
-    # Construction de la matrice creuse (2 lignes par stint : Home Off vs Away Def, puis Away Off vs Home Def)
-    # Colonnes : [0..n_p-1 = Off], [n_p..2*n_p-1 = Def], [2*n_p = HomeOff], [2*n_p+1..+4 = Score(-2,-1,+1,+2)], [2*n_p+5,+6 = OZ/DZ]
+    # Mapper chaque gid -> (home_tm, away_tm) depuis df_shots (aucun re-téléchargement nécessaire)
+    gid_teams = {}
+    h_sh = df_shots[df_shots["is_home"] == 1].drop_duplicates("gid")
+    for _, r in h_sh.iterrows():
+        gid_teams[int(r["gid"])] = (str(r["tm"]), str(r["opp"]))
+    all_tms = sorted({t for pair in gid_teams.values() for t in pair if t})
+    tm_to_col = {tm: i for i, tm in enumerate(all_tms)}
+    n_tm = len(all_tms)
+
+    # Colonnes : [0..n_p-1 = Off], [n_p..2*n_p-1 = Def], [2*n_p..+2*n_tm-1 = Team Off/Def System], [ctx = 7]
     n_ctx = 7
-    n_cols = 2 * n_p + n_ctx
+    base_tm = 2 * n_p
+    base_ctx = 2 * n_p + 2 * n_tm
+    n_cols = base_ctx + n_ctx
     n_rows = 2 * n_st
 
     rows_idx, cols_idx, vals_arr = [], [], []
@@ -541,12 +553,11 @@ def compute_true_rapm(df_shots: pd.DataFrame, df_stints: pd.DataFrame):
 
     h_mat = st[h_cols].values
     a_mat = st[a_cols].values
+    gid_vals = st["gid"].values
     sdiff_vals = st["sdiff"].values
     zs_vals = st["zs"].values
     h_cf_vals = st["h_cf"].values
     a_cf_vals = st["a_cf"].values
-
-    base_ctx = 2 * n_p
     score_col_map = {-2: 1, -1: 2, 1: 3, 2: 4}
 
     for i in range(n_st):
@@ -561,12 +572,20 @@ def compute_true_rapm(df_shots: pd.DataFrame, df_stints: pd.DataFrame):
         y_cf[r_h] = h_cf_vals[i] / wt_hr
         y_cf[r_a] = a_cf_vals[i] / wt_hr
 
-        # Ligne Home Off vs Away Def
+        htm, atm = gid_teams.get(int(gid_vals[i]), ("", ""))
+        ht_c = tm_to_col.get(htm, -1)
+        at_c = tm_to_col.get(atm, -1)
+
+        # Home Off vs Away Def
         for p in h_mat[i]:
             rows_idx.append(r_h); cols_idx.append(pid_to_col[int(p)]); vals_arr.append(1.0)
         for p in a_mat[i]:
             rows_idx.append(r_h); cols_idx.append(n_p + pid_to_col[int(p)]); vals_arr.append(1.0)
-        rows_idx.append(r_h); cols_idx.append(base_ctx); vals_arr.append(1.0)  # Home Ice
+        if ht_c >= 0:
+            rows_idx.append(r_h); cols_idx.append(base_tm + ht_c); vals_arr.append(1.6)
+        if at_c >= 0:
+            rows_idx.append(r_h); cols_idx.append(base_tm + n_tm + at_c); vals_arr.append(1.6)
+        rows_idx.append(r_h); cols_idx.append(base_ctx); vals_arr.append(1.0)
         sc_h = int(sdiff_vals[i])
         if sc_h in score_col_map:
             rows_idx.append(r_h); cols_idx.append(base_ctx + score_col_map[sc_h]); vals_arr.append(1.0)
@@ -575,11 +594,15 @@ def compute_true_rapm(df_shots: pd.DataFrame, df_stints: pd.DataFrame):
         elif zs_vals[i] == -1:
             rows_idx.append(r_h); cols_idx.append(base_ctx + 6); vals_arr.append(1.0)
 
-        # Ligne Away Off vs Home Def
+        # Away Off vs Home Def
         for p in a_mat[i]:
             rows_idx.append(r_a); cols_idx.append(pid_to_col[int(p)]); vals_arr.append(1.0)
         for p in h_mat[i]:
             rows_idx.append(r_a); cols_idx.append(n_p + pid_to_col[int(p)]); vals_arr.append(1.0)
+        if at_c >= 0:
+            rows_idx.append(r_a); cols_idx.append(base_tm + at_c); vals_arr.append(1.6)
+        if ht_c >= 0:
+            rows_idx.append(r_a); cols_idx.append(base_tm + n_tm + ht_c); vals_arr.append(1.6)
         sc_a = -sc_h
         if sc_a in score_col_map:
             rows_idx.append(r_a); cols_idx.append(base_ctx + score_col_map[sc_a]); vals_arr.append(1.0)
@@ -590,25 +613,23 @@ def compute_true_rapm(df_shots: pd.DataFrame, df_stints: pd.DataFrame):
 
     X_sp = sparse.csr_matrix((vals_arr, (rows_idx, cols_idx)), shape=(n_rows, n_cols))
 
-    # Validation croisée 3-fold rapide pour choisir l'alpha Ridge optimal (en heures de jeu)
-    best_alpha, best_loss = 65.0, float("inf")
+    best_alpha, best_loss = 18.0, float("inf")
     kf = KFold(n_splits=3, shuffle=True, random_state=42)
-    for alpha in (30.0, 55.0, 90.0, 140.0):
+    for alpha in (8.0, 15.0, 28.0, 50.0):
         fold_losses = []
         for tr, va in kf.split(X_sp):
-            m = Ridge(alpha=alpha, solver="lsqr", fit_intercept=True, max_iter=300)
+            m = Ridge(alpha=alpha, solver="lsqr", fit_intercept=True, max_iter=350)
             m.fit(X_sp[tr], y_xg[tr], sample_weight=weights[tr])
             pred = m.predict(X_sp[va])
-            mse = float(np.average((y_xg[va] - pred) ** 2, weights=weights[va]))
-            fold_losses.append(mse)
+            fold_losses.append(float(np.average((y_xg[va] - pred) ** 2, weights=weights[va])))
         avg_loss = float(np.mean(fold_losses))
         if avg_loss < best_loss:
             best_loss = avg_loss
             best_alpha = alpha
 
-    m_xg = Ridge(alpha=best_alpha, solver="lsqr", fit_intercept=True, max_iter=400)
+    m_xg = Ridge(alpha=best_alpha, solver="lsqr", fit_intercept=True, max_iter=450)
     m_xg.fit(X_sp, y_xg, sample_weight=weights)
-    m_cf = Ridge(alpha=best_alpha * 1.25, solver="lsqr", fit_intercept=True, max_iter=400)
+    m_cf = Ridge(alpha=best_alpha * 1.25, solver="lsqr", fit_intercept=True, max_iter=450)
     m_cf.fit(X_sp, y_cf, sample_weight=weights)
 
     off_xg = m_xg.coef_[:n_p]
