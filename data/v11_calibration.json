@@ -1,0 +1,89 @@
+{
+  "season": "20262027",
+  "graded_games": 0,
+  "correct": 0,
+  "accuracy_pct": null,
+  "brier_score": null,
+  "log_loss": null,
+  "pending": {
+    "2026020507": {
+      "date": "2026-12-10",
+      "away": "STL",
+      "home": "UTA",
+      "pHome": 57.8,
+      "logged_utc": "2026-12-10T09:13:52Z"
+    },
+    "2026020500": {
+      "date": "2026-12-10",
+      "away": "ANA",
+      "home": "MTL",
+      "pHome": 58.5,
+      "logged_utc": "2026-12-10T09:13:52Z"
+    },
+    "2026020509": {
+      "date": "2026-12-10",
+      "away": "WSH",
+      "home": "SEA",
+      "pHome": 44.7,
+      "logged_utc": "2026-12-10T09:13:52Z"
+    },
+    "2026020502": {
+      "date": "2026-12-10",
+      "away": "BOS",
+      "home": "TBL",
+      "pHome": 58.7,
+      "logged_utc": "2026-12-10T09:13:52Z"
+    },
+    "2026020508": {
+      "date": "2026-12-10",
+      "away": "NSH",
+      "home": "VAN",
+      "pHome": 47.3,
+      "logged_utc": "2026-12-10T09:13:52Z"
+    },
+    "2026020504": {
+      "date": "2026-12-10",
+      "away": "CGY",
+      "home": "NYI",
+      "pHome": 57.6,
+      "logged_utc": "2026-12-10T09:13:52Z"
+    },
+    "2026020503": {
+      "date": "2026-12-10",
+      "away": "PIT",
+      "home": "FLA",
+      "pHome": 58.0,
+      "logged_utc": "2026-12-10T09:13:52Z"
+    },
+    "2026020499": {
+      "date": "2026-12-10",
+      "away": "EDM",
+      "home": "BUF",
+      "pHome": 51.4,
+      "logged_utc": "2026-12-10T09:13:52Z"
+    },
+    "2026020506": {
+      "date": "2026-12-10",
+      "away": "CHI",
+      "home": "WPG",
+      "pHome": 59.7,
+      "logged_utc": "2026-12-10T09:13:52Z"
+    },
+    "2026020505": {
+      "date": "2026-12-10",
+      "away": "MIN",
+      "home": "CBJ",
+      "pHome": 46.3,
+      "logged_utc": "2026-12-10T09:13:52Z"
+    },
+    "2026020501": {
+      "date": "2026-12-10",
+      "away": "VGK",
+      "home": "OTT",
+      "pHome": 53.9,
+      "logged_utc": "2026-12-10T09:13:52Z"
+    }
+  },
+  "history": [],
+  "updated_utc": "2026-12-10T09:13:52Z"
+}

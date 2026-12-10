@@ -1,5 +1,5 @@
 {
-  "version": "V11.2-BAYESIAN-5YR-CAL",
+  "version": "V11.4-BAYESIAN-RAPM-EDGE",
   "season": "20262027",
   "rolling_window": [
     2026,
@@ -8,7 +8,7 @@
     2023,
     2022
   ],
-  "updated_utc": "2026-12-10T09:00:10Z",
+  "updated_utc": "2026-12-10T09:13:46Z",
   "players_count": 897,
   "teams_count": 32,
   "simulations": 10000,
@@ -50,50 +50,64 @@
       "t": "EDM",
       "pos": "C",
       "age": 29,
-      "war": 5.69,
-      "mv": 11.7,
+      "war": 5.01,
+      "mv": 10.4,
       "ovr": 99,
-      "ci": 2.2
+      "ci": 2.2,
+      "rapmNet": 0.102
     },
     {
       "n": "Leon Draisaitl",
       "t": "EDM",
       "pos": "C",
       "age": 31,
-      "war": 4.55,
-      "mv": 9.5,
+      "war": 4.16,
+      "mv": 8.8,
       "ovr": 99,
-      "ci": 2.2
-    },
-    {
-      "n": "Evan Bouchard",
-      "t": "EDM",
-      "pos": "D",
-      "age": 27,
-      "war": 3.93,
-      "mv": 8.4,
-      "ovr": 99,
-      "ci": 2.1
-    },
-    {
-      "n": "Brandon Hagel",
-      "t": "TBL",
-      "pos": "LW",
-      "age": 28,
-      "war": 3.86,
-      "mv": 8.2,
-      "ovr": 99,
-      "ci": 2.2
+      "ci": 2.2,
+      "rapmNet": 0.107
     },
     {
       "n": "Cale Makar",
       "t": "COL",
       "pos": "D",
       "age": 28,
-      "war": 3.78,
-      "mv": 8.1,
+      "war": 4.01,
+      "mv": 8.5,
       "ovr": 99,
-      "ci": 2.2
+      "ci": 2.2,
+      "rapmNet": 0.279
+    },
+    {
+      "n": "Quinn Hughes",
+      "t": "MIN",
+      "pos": "D",
+      "age": 27,
+      "war": 3.42,
+      "mv": 7.4,
+      "ovr": 99,
+      "ci": 2.2,
+      "rapmNet": 0.186
+    },
+    {
+      "n": "Brandon Hagel",
+      "t": "TBL",
+      "pos": "LW",
+      "age": 28,
+      "war": 3.38,
+      "mv": 7.3,
+      "ovr": 99,
+      "ci": 2.2,
+      "rapmNet": 0.124
     }
-  ]
+  ],
+  "edge_teams": 32,
+  "edge_skaters": 120,
+  "storylines_count": 6,
+  "calibration": {
+    "graded": 0,
+    "pending": 11,
+    "brier": null,
+    "accuracy_pct": null
+  }
 }
