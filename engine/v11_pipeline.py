@@ -689,6 +689,39 @@ def run_monte_carlo_season(players_all):
         + 0.18 * zscore_soft(np.array([x["gd"] / max(1, x["gp"]) for x in teams], dtype=float))
     )
 
+    rem_games_by_id, team_dates = {}, {t["t"]: set() for t in teams}
+    for t in teams:
+        ab = t["t"]
+        sched = fetch_json(f"https://api-web.nhle.com/v1/club-schedule-season/{ab}/{SEASON_ID}")
+        if not sched or "games" not in sched:
+            continue
+        for g in sched["games"]:
+            if g.get("gameType") != 2:
+                continue
+            gdate = str(g.get("gameDate") or "")
+            if gdate:
+                team_dates[ab].add(gdate)
+            if g.get("gameState") not in ("FUT", "PRE"):
+                continue
+            gid = g.get("id")
+            h_ab = (g.get("homeTeam") or {}).get("abbrev", "")
+            a_ab = (g.get("awayTeam") or {}).get("abbrev", "")
+            if gid and h_ab in idx_map and a_ab in idx_map:
+                rem_games_by_id[gid] = (
+                    idx_map[h_ab], idx_map[a_ab], gdate, h_ab, a_ab, str(g.get("startTimeUTC") or "")
+                )
+
+    def is_b2b(ab, gdate):
+        try:
+            d_prev = datetime.strptime(gdate, "%Y-%m-%d").toordinal() - 1
+            return 1.0 if datetime.fromordinal(d_prev).strftime("%Y-%m-%d") in team_dates[ab] else 0.0
+        except Exception:
+            return 0.0
+
+    today_et = (_NOW_UTC - timedelta(hours=5)).strftime("%Y-%m-%d")
+    future_dates = sorted({v[2] for v in rem_games_by_id.values() if v[2] >= today_et})
+    slate_date = future_dates[0] if future_dates else today_et
+
     rem_games, opp_strength_sum, opp_games_cnt = [], np.zeros(n_teams), np.zeros(n_teams)
     for gid, (hi, ai, gdate, hab, aab, start_utc) in rem_games_by_id.items():
         hb, ab2 = is_b2b(hab, gdate), is_b2b(aab, gdate)
@@ -819,6 +852,7 @@ def run_monte_carlo_season(players_all):
         out_teams.append({
             "t": t["t"], "name": t["name"], "conf": t["conf"], "div": t["div"],
             "gp": t["gp"], "pts": t["pts"], "rec": f"{t['w']}-{t['l']}-{t['otl']}",
+            "l10": t.get("l10", ""),
             "war": t["war"], "xgfPct": t["xgfPct"], "strength": round(float(strength[i]), 2),
             "projPts": round(float(np.mean(pts_mat[:, i])), 1),
             "ptsP10": int(np.percentile(pts_mat[:, i], 10)), "ptsP90": int(np.percentile(pts_mat[:, i], 90)),
