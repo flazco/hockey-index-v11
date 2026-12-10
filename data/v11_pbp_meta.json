@@ -1,8 +1,9 @@
 {
-  "version": "V11.3-PBP-RAPM-SPATIAL",
+  "version": "V11.5-FULL-ARCHIVE-ONICE",
   "season": "20262027",
-  "updated_utc": "2026-12-10T09:37:31Z",
+  "updated_utc": "2026-12-10T10:15:02Z",
   "games_indexed": 498,
+  "postgame_archive_count": 498,
   "xg_model": {
     "model": "HistGradientBoosting",
     "shots": 41532,
@@ -92,29 +93,6 @@
       "n": "Aaron Ekblad",
       "t": "FLA",
       "pos": "D"
-    }
-  ],
-  "last_night_highlights": [
-    {
-      "match": "DET 1 @ NJD 7",
-      "xG": "1.75-2.25",
-      "dtwHome": 60.0,
-      "mvp": "Nico Hischier",
-      "mvpGs": 2.71
-    },
-    {
-      "match": "TOR 0 @ DAL 3",
-      "xG": "2.76-1.66",
-      "dtwHome": 29.5,
-      "mvp": "Jake Oettinger",
-      "mvpGs": 2.93
-    },
-    {
-      "match": "SJS 3 @ LAK 6",
-      "xG": "2.88-3.25",
-      "dtwHome": 56.5,
-      "mvp": "Alex Laferriere",
-      "mvpGs": 2.81
     }
   ]
 }
