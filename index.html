@@ -109,7 +109,6 @@
     }
     .hdr-left { position: relative; z-index: 2; min-width: 0; flex: 1; display: flex; align-items: center; gap: 14px; }
     .hdr-logos { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    /* Unboxed faded halo logo (no white square chip) */
     .hdr-logo-free {
       width: 54px; height: 54px; border-radius: 50%;
       background: radial-gradient(circle, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.08) 48%, rgba(255,255,255,0) 74%);
@@ -188,13 +187,21 @@
     .bar-tr { width: 100%; height: 7px; background: #E5E7EB; border-radius: 99px; overflow: hidden; }
     .bar-fl { height: 100%; border-radius: 99px; }
 
-    /* COMPACT META RIBBON & DYNAMIC TEAM-COLORED SLATE TILES */
+    /* COMPACT META RIBBON & FULL-BLEED SLATE TILES */
     .meta-ribbon {
       display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-shrink: 0;
       background: var(--white); border: 1px solid var(--bd); border-radius: 8px; padding: 8px 16px;
       font-size: 10px; font-weight: 800; color: var(--steel);
     }
     .meta-ribbon b { color: var(--ink); font-weight: 900; }
+    .prob-split {
+      position: relative; display: flex; height: 12px; border-radius: 99px; overflow: hidden;
+      background: #E5E7EB; box-shadow: inset 0 1px 2px rgba(0,0,0,0.12);
+    }
+    .prob-mid {
+      position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.92);
+      transform: translateX(-1px);
+    }
     .lev-card {
       position: relative; overflow: hidden;
       background: #161A22; border: 1px solid rgba(17,19,23,0.18); border-radius: 10px;
@@ -251,7 +258,6 @@
       font-weight: 900; color: #FFFFFF; letter-spacing: 0.4px; white-space: nowrap;
       border: 1px solid rgba(255,255,255,0.28);
     }
-    /* Duel face-à-face autour de la ligne de partage (zéro collision avec les logos extérieurs) */
     .lev-hero {
       flex: 1; display: flex; align-items: center; min-height: 0; padding: 2px 0 6px;
     }
@@ -477,7 +483,6 @@
       blueViolet: "#3949AB", violet: "#6A1B9A", redViolet: "#AD1457"
     };
 
-    /* 32 NHL FRANCHISES : bg (chart/brand), fg, alt, hdr (rich team primary), hdr2 (secondary tint), acc (stripe/accent) */
     const TEAMS = {
       ANA:{bg:"#D84315",fg:"#FFFFFF",alt:"#1F2937",hdr:"#8A2B0E",hdr2:"#1B1E24",acc:"#F59E0B"},
       BOS:{bg:"#D98A00",fg:"#111317",alt:"#1F2937",hdr:"#14161A",hdr2:"#3A2C0A",acc:"#FFB81C"},
@@ -513,6 +518,41 @@
       WSH:{bg:"#C8102E",fg:"#FFFFFF",alt:"#1565C0",hdr:"#0B1F42",hdr2:"#66101E",acc:"#DC2626"}
     };
 
+    const SLATE_TILES = {
+      ANA:{bg:"#C84B11",txt:"#FFFFFF",fam:"orange",alt:"#1B1F27",altTxt:"#F97316"},
+      BOS:{bg:"#16181E",txt:"#FFB81C",fam:"black", alt:"#B87D00",altTxt:"#FFFFFF"},
+      BUF:{bg:"#002C7A",txt:"#FFFFFF",fam:"navy",  alt:"#C48A00",altTxt:"#FFFFFF"},
+      CAR:{bg:"#A81220",txt:"#FFFFFF",fam:"red",   alt:"#1B1F27",altTxt:"#FFFFFF"},
+      CBJ:{bg:"#0A2D5C",txt:"#FFFFFF",fam:"navy",  alt:"#A81220",altTxt:"#FFFFFF"},
+      CGY:{bg:"#B81228",txt:"#FFFFFF",fam:"red",   alt:"#C48A00",altTxt:"#FFFFFF"},
+      CHI:{bg:"#B31226",txt:"#FFFFFF",fam:"red",   alt:"#181B22",altTxt:"#FFFFFF"},
+      COL:{bg:"#682038",txt:"#FFFFFF",fam:"burg",  alt:"#1D63A8",altTxt:"#FFFFFF"},
+      DAL:{bg:"#006342",txt:"#FFFFFF",fam:"green", alt:"#181B22",altTxt:"#FFFFFF"},
+      DET:{bg:"#B51224",txt:"#FFFFFF",fam:"red",   alt:"#242A34",altTxt:"#FFFFFF"},
+      EDM:{bg:"#C84B11",txt:"#FFFFFF",fam:"orange",alt:"#0A295C",altTxt:"#FFFFFF"},
+      FLA:{bg:"#AC142A",txt:"#FFFFFF",fam:"red",   alt:"#0B274D",altTxt:"#F5B700"},
+      LAK:{bg:"#232832",txt:"#FFFFFF",fam:"black", alt:"#5B2D8A",altTxt:"#FFFFFF"},
+      MIN:{bg:"#154D38",txt:"#FFFFFF",fam:"green", alt:"#A81220",altTxt:"#FFFFFF"},
+      MTL:{bg:"#9E1B2B",txt:"#FFFFFF",fam:"red",   alt:"#0D3A7A",altTxt:"#FFFFFF"},
+      NJD:{bg:"#B31224",txt:"#FFFFFF",fam:"red",   alt:"#181B22",altTxt:"#FFFFFF"},
+      NSH:{bg:"#C48A00",txt:"#FFFFFF",fam:"gold",  alt:"#0B244F",altTxt:"#FFB81C"},
+      NYI:{bg:"#004D94",txt:"#FFFFFF",fam:"royal", alt:"#C84B11",altTxt:"#FFFFFF"},
+      NYR:{bg:"#003896",txt:"#FFFFFF",fam:"royal", alt:"#B31224",altTxt:"#FFFFFF"},
+      OTT:{bg:"#AD1226",txt:"#FFFFFF",fam:"red",   alt:"#181B22",altTxt:"#E5B84B"},
+      PHI:{bg:"#CF4A0C",txt:"#FFFFFF",fam:"orange",alt:"#181B22",altTxt:"#FFFFFF"},
+      PIT:{bg:"#16181E",txt:"#FCB514",fam:"black", alt:"#B87D00",altTxt:"#FFFFFF"},
+      SEA:{bg:"#0B6E68",txt:"#FFFFFF",fam:"teal",  alt:"#0D2A42",altTxt:"#7DD3DC"},
+      SJS:{bg:"#00676E",txt:"#FFFFFF",fam:"teal",  alt:"#C84B11",altTxt:"#FFFFFF"},
+      STL:{bg:"#003882",txt:"#FFFFFF",fam:"royal", alt:"#C48A00",altTxt:"#FFFFFF"},
+      TBL:{bg:"#00307A",txt:"#FFFFFF",fam:"navy",  alt:"#1D63A8",altTxt:"#FFFFFF"},
+      TOR:{bg:"#002C6D",txt:"#FFFFFF",fam:"navy",  alt:"#1B5AA6",altTxt:"#FFFFFF"},
+      UTA:{bg:"#18222F",txt:"#7CC4FA",fam:"black", alt:"#1E6EB0",altTxt:"#FFFFFF"},
+      VAN:{bg:"#002664",txt:"#FFFFFF",fam:"navy",  alt:"#006642",altTxt:"#FFFFFF"},
+      VGK:{bg:"#2E3440",txt:"#E5C158",fam:"black", alt:"#8C6D2E",altTxt:"#FFFFFF"},
+      WPG:{bg:"#07244E",txt:"#FFFFFF",fam:"navy",  alt:"#2465A8",altTxt:"#FFFFFF"},
+      WSH:{bg:"#A81226",txt:"#FFFFFF",fam:"red",   alt:"#0A295C",altTxt:"#FFFFFF"}
+    };
+
     function hexToRgb(h) {
       const m = String(h || "#1565C0").replace("#", "");
       return [parseInt(m.slice(0,2),16)||0, parseInt(m.slice(2,4),16)||0, parseInt(m.slice(4,6),16)||0];
@@ -540,6 +580,15 @@
         ac = colDist(alt, hc) >= 95 ? alt : (colDist("#1F2937", hc) >= 95 ? "#1F2937" : W.blue);
       }
       return { ac, hc };
+    }
+    function resolveTileTheme(awayAb, homeAb) {
+      const h = SLATE_TILES[homeAb] || { bg: "#1565C0", txt: "#FFFFFF", fam: "royal" };
+      const a = SLATE_TILES[awayAb] || { bg: "#C62828", txt: "#FFFFFF", fam: "red", alt: "#1F2937", altTxt: "#FFFFFF" };
+      const sameBlue = (a.fam === "navy" || a.fam === "royal") && (h.fam === "navy" || h.fam === "royal");
+      if (a.fam === h.fam || sameBlue) {
+        return { bgA: a.alt, txtA: a.altTxt || "#FFFFFF", bgH: h.bg, txtH: h.txt };
+      }
+      return { bgA: a.bg, txtA: a.txt, bgH: h.bg, txtH: h.txt };
     }
 
     function resolveCardTheme(theme) {
@@ -586,9 +635,9 @@
     const PG_DATE_CACHE = {};
     let TAB = "po";
     let PO_FILTER = "ALL";
-    let LEV_SORT = "leverage"; // leverage | time | closest
-    let LEV_TZ = "ET";         // ET | CET
-    let LEV_ODDS = "pct";      // pct | us | dec
+    let LEV_SORT = "leverage";
+    let LEV_TZ = "ET";
+    let LEV_ODDS = "pct";
     let PG_MODE = "date";
     let PG_SUB = "overview";
     let PG_SIT = "all";
@@ -629,7 +678,6 @@
       return `background:${W.red};color:#FFFFFF;`;
     }
 
-    // Nouveau logo Hockey-Index_LogoWB.png depuis assets/ (avec secours automatique SVG monochrome)
     function hiLogo(sz = 24) {
       const fallbackSvg = `<svg class="hi-svg-fb" viewBox="0 0 200 200" width="${sz}" height="${sz}" style="display:none;flex-shrink:0;">
         <circle cx="100" cy="100" r="98" fill="#111317"/>
@@ -1123,7 +1171,7 @@
         + footerHtml("Playoff & Stanley Cup Monte Carlo Engine", theme);
     }
 
-    /* ================= 2. TONIGHT'S SLATE (PROBABILITY-SHIFTED TEAM COLOR TILES) ================= */
+    /* ================= 2. TONIGHT'S SLATE (FULL-BLEED TILES + DARK LOGOS) ================= */
     function formatGameTime(utcStr, tzMode) {
       if (!utcStr) return "";
       try {
@@ -1193,51 +1241,6 @@
       navigator.clipboard.writeText(`${t1}\n\n${t2}\n\n${t3}`).then(() => setSt("3-Tweet Slate Thread copied ✓"));
     }
 
-    const SLATE_TILES = {
-      ANA:{bg:"#C84B11",txt:"#FFFFFF",fam:"orange",alt:"#1B1F27",altTxt:"#F97316"},
-      BOS:{bg:"#16181E",txt:"#FFB81C",fam:"black", alt:"#B87D00",altTxt:"#FFFFFF"},
-      BUF:{bg:"#002C7A",txt:"#FFFFFF",fam:"navy",  alt:"#C48A00",altTxt:"#FFFFFF"},
-      CAR:{bg:"#A81220",txt:"#FFFFFF",fam:"red",   alt:"#1B1F27",altTxt:"#FFFFFF"},
-      CBJ:{bg:"#0A2D5C",txt:"#FFFFFF",fam:"navy",  alt:"#A81220",altTxt:"#FFFFFF"},
-      CGY:{bg:"#B81228",txt:"#FFFFFF",fam:"red",   alt:"#C48A00",altTxt:"#FFFFFF"},
-      CHI:{bg:"#B31226",txt:"#FFFFFF",fam:"red",   alt:"#181B22",altTxt:"#FFFFFF"},
-      COL:{bg:"#682038",txt:"#FFFFFF",fam:"burg",  alt:"#1D63A8",altTxt:"#FFFFFF"},
-      DAL:{bg:"#006342",txt:"#FFFFFF",fam:"green", alt:"#181B22",altTxt:"#FFFFFF"},
-      DET:{bg:"#B51224",txt:"#FFFFFF",fam:"red",   alt:"#242A34",altTxt:"#FFFFFF"},
-      EDM:{bg:"#C84B11",txt:"#FFFFFF",fam:"orange",alt:"#0A295C",altTxt:"#FFFFFF"},
-      FLA:{bg:"#AC142A",txt:"#FFFFFF",fam:"red",   alt:"#0B274D",altTxt:"#F5B700"},
-      LAK:{bg:"#232832",txt:"#FFFFFF",fam:"black", alt:"#5B2D8A",altTxt:"#FFFFFF"},
-      MIN:{bg:"#154D38",txt:"#FFFFFF",fam:"green", alt:"#A81220",altTxt:"#FFFFFF"},
-      MTL:{bg:"#9E1B2B",txt:"#FFFFFF",fam:"red",   alt:"#0D3A7A",altTxt:"#FFFFFF"},
-      NJD:{bg:"#B31224",txt:"#FFFFFF",fam:"red",   alt:"#181B22",altTxt:"#FFFFFF"},
-      NSH:{bg:"#C48A00",txt:"#FFFFFF",fam:"gold",  alt:"#0B244F",altTxt:"#FFB81C"},
-      NYI:{bg:"#004D94",txt:"#FFFFFF",fam:"royal", alt:"#C84B11",altTxt:"#FFFFFF"},
-      NYR:{bg:"#003896",txt:"#FFFFFF",fam:"royal", alt:"#B31224",altTxt:"#FFFFFF"},
-      OTT:{bg:"#AD1226",txt:"#FFFFFF",fam:"red",   alt:"#181B22",altTxt:"#E5B84B"},
-      PHI:{bg:"#CF4A0C",txt:"#FFFFFF",fam:"orange",alt:"#181B22",altTxt:"#FFFFFF"},
-      PIT:{bg:"#16181E",txt:"#FCB514",fam:"black", alt:"#B87D00",altTxt:"#FFFFFF"},
-      SEA:{bg:"#0B6E68",txt:"#FFFFFF",fam:"teal",  alt:"#0D2A42",altTxt:"#7DD3DC"},
-      SJS:{bg:"#00676E",txt:"#FFFFFF",fam:"teal",  alt:"#C84B11",altTxt:"#FFFFFF"},
-      STL:{bg:"#003882",txt:"#FFFFFF",fam:"royal", alt:"#C48A00",altTxt:"#FFFFFF"},
-      TBL:{bg:"#00307A",txt:"#FFFFFF",fam:"navy",  alt:"#1D63A8",altTxt:"#FFFFFF"},
-      TOR:{bg:"#002C6D",txt:"#FFFFFF",fam:"navy",  alt:"#1B5AA6",altTxt:"#FFFFFF"},
-      UTA:{bg:"#18222F",txt:"#7CC4FA",fam:"black", alt:"#1E6EB0",altTxt:"#FFFFFF"},
-      VAN:{bg:"#002664",txt:"#FFFFFF",fam:"navy",  alt:"#006642",altTxt:"#FFFFFF"},
-      VGK:{bg:"#2E3440",txt:"#E5C158",fam:"black", alt:"#8C6D2E",altTxt:"#FFFFFF"},
-      WPG:{bg:"#07244E",txt:"#FFFFFF",fam:"navy",  alt:"#2465A8",altTxt:"#FFFFFF"},
-      WSH:{bg:"#A81226",txt:"#FFFFFF",fam:"red",   alt:"#0A295C",altTxt:"#FFFFFF"}
-    };
-
-    function resolveTileTheme(awayAb, homeAb) {
-      const h = SLATE_TILES[homeAb] || { bg: "#1565C0", txt: "#FFFFFF", fam: "royal" };
-      const a = SLATE_TILES[awayAb] || { bg: "#C62828", txt: "#FFFFFF", fam: "red", alt: "#1F2937", altTxt: "#FFFFFF" };
-      const sameBlue = (a.fam === "navy" || a.fam === "royal") && (h.fam === "navy" || h.fam === "royal");
-      if (a.fam === h.fam || sameBlue) {
-        return { bgA: a.alt, txtA: a.altTxt || "#FFFFFF", bgH: h.bg, txtH: h.txt };
-      }
-      return { bgA: a.bg, txtA: a.txt, bgH: h.bg, txtH: h.txt };
-    }
-
     function renderLeverage() {
       const lev = DB.leverage || {};
       const cal = DB.calibration || {};
@@ -1295,13 +1298,13 @@
         const hScen = smartScenario(g.home, g.hPoNow, g.hPoWin, g.hPoSwing);
 
         const wmSz = isCompact ? 88 : 126;
-        const wmOpA = aFav ? 0.80 : 0.62;
-        const wmOpH = !aFav ? 0.80 : 0.62;
+        const wmOpA = aFav ? 0.84 : 0.66;
+        const wmOpH = !aFav ? 0.84 : 0.66;
 
         return `<div class="lev-card ${isMarquee ? "top" : ""} ${isCompact ? "compact" : ""}">
           <div class="lev-bg-a" style="width:${sp.toFixed(1)}%;background:${bgA};">
             <div class="lev-wm-glow away"></div>
-           <img class="lev-wm away" src="assets/logos/${esc(g.away)}_dark.svg" width="${wmSz}" height="${wmSz}" style="opacity:${wmOpA};" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(g.away)}.svg';}else{this.remove();}"/>
+            <img class="lev-wm away" src="assets/logos/${esc(g.away)}_dark.svg" width="${wmSz}" height="${wmSz}" style="opacity:${wmOpA};" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(g.away)}.svg';}else{this.remove();}"/>
           </div>
           <div class="lev-bg-h" style="left:${sp.toFixed(1)}%;width:${(100 - sp).toFixed(1)}%;background:${bgH};">
             <div class="lev-wm-glow home"></div>
@@ -1373,15 +1376,6 @@
             <div class="lev-sum-row"><span style="color:#9CA3AF;">Tightest Coin-Flip</span>${sumVal("#FFFFFF", coinFlip ? `${miniLogo(coinFlip.away)}<span>${coinFlip.away} @</span>${miniLogo(coinFlip.home)}<span>${coinFlip.home} (${coinFlip.aWinPct.toFixed(0)}/${coinFlip.hWinPct.toFixed(0)})</span>` : "—")}</div>
             <div class="lev-sum-row"><span style="color:#9CA3AF;">Heaviest Favorite</span>${sumVal("#86EFAC", favAb ? `${miniLogo(favAb)}<span>${favAb} (${favPct}%)</span>` : "—")}</div>
             <div class="lev-sum-row"><span style="color:#9CA3AF;">Flags Tonight</span><b style="color:#93C5FD;white-space:nowrap;">${esc(flagsTxt)}</b></div>
-          </div>
-          <div style="font-size:8.2px;color:#9CA3AF;font-weight:700;">Model Ledger: <b style="color:#FFFFFF;">${esc(accTxt)}</b> · 10,000 Monte Carlo sims</div>
-        </div>`;
-          </div>
-          <div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Top Leverage</span><b style="color:#F5D061;">${topLev ? `${miniLogo(topLev.away)}${topLev.away} @ ${miniLogo(topLev.home)}${topLev.home} (${topLev.totalLeverage.toFixed(1)}%)` : "—"}</b></div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Tightest Coin-Flip</span><b style="color:#FFFFFF;">${coinFlip ? `${miniLogo(coinFlip.away)}${coinFlip.away} @ ${miniLogo(coinFlip.home)}${coinFlip.home} (${coinFlip.aWinPct.toFixed(0)}/${coinFlip.hWinPct.toFixed(0)})` : "—"}</b></div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Heaviest Favorite</span><b style="color:#86EFAC;">${favAb ? `${miniLogo(favAb)}${favAb} (${favPct}%)` : "—"}</b></div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Flags Tonight</span><b style="color:#93C5FD;">${esc(flagsTxt)}</b></div>
           </div>
           <div style="font-size:8.2px;color:#9CA3AF;font-weight:700;">Model Ledger: <b style="color:#FFFFFF;">${esc(accTxt)}</b> · 10,000 Monte Carlo sims</div>
         </div>`;
@@ -1703,7 +1697,6 @@
           }
         }
 
-        // Tableau par période avec calcul de secours automatique depuis g.shots si pG/pSog/pHd absents
         const bx = g.box || { away: {}, home: {} };
         const sumArr = a => (a || []).reduce((s, v) => s + Number(v || 0), 0);
         let aPG = bx.away.pG, hPG = bx.home.pG, aPSog = bx.away.pSog, hPSog = bx.home.pSog, aPHd = bx.away.pHd, hPHd = bx.home.pHd;
@@ -1881,7 +1874,7 @@
         + footerHtml(`Full Rosters Split Impact · ${g.away} @ ${g.home} (${g.date})`, theme);
     }
 
-    /* ================= 4. SPATIAL HEATMAPS 32T & NHL EDGE (RICH TEAM INTEGRATION) ================= */
+    /* ================= 4. SPATIAL HEATMAPS 32T & NHL EDGE ================= */
     function heatColorLight(val, isDef) {
       const intensity = Math.min(1, Math.abs(val) / 48);
       if (Math.abs(val) < 4) return "rgba(255,255,255,0)";
@@ -2030,7 +2023,7 @@
         + footerHtml("5-Yr Bayesian WAR + 5v5 RAPM Leaderboard", theme);
     }
 
-    /* ================= 6. MORNING X BRIEFING (PROMINENT LOGOS + WATERMARK) ================= */
+    /* ================= 6. MORNING X BRIEFING ================= */
     function storyCatColor(cat) {
       const c = String(cat || "").toUpperCase();
       if (c.includes("THEFT") || c.includes("UPSET")) return W.redViolet;
@@ -2084,13 +2077,12 @@
         + footerHtml("32-Team League Storyline Detector", theme);
     }
 
-    /* ================= EPURATED HEADER & FOOTER (UNBOXED + WATERMARK LOGOS) ================= */
+    /* ================= EPURATED HEADER & FOOTER ================= */
     function headerHtml(title, sub, kpiVal, kpiLbl, logoTeams = [], theme = { mode: "league" }, isLive = false) {
       const sm = title.length > 44 ? " sm" : "";
       const validLogos = (logoTeams || []).filter(Boolean);
       const th = resolveCardTheme(theme);
 
-      // Grands logos fondus dans le fond de l'en-tête (sans aucune puce/carré)
       let wmHtml = "";
       if (th.mode === "team" && th.team) {
         wmHtml = `<img class="hdr-wm" src="assets/logos/${esc(th.team)}_dark.svg" width="160" height="160" style="right:155px;opacity:0.13;" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(th.team)}.svg';}else{this.remove();}"/>`;
@@ -2141,7 +2133,7 @@
       else if (TAB === "brief") st.innerHTML = renderBriefing();
     }
 
-    /* ================= EXPORTS PNG 2560x1920 (SVG LOGOS + LOCAL PNG + CORS-SAFE MUGS) ================= */
+    /* ================= EXPORTS PNG 2560x1920 ================= */
     const IMG_PNG_CACHE = {};
 
     async function svgLogoToPngDataUrl(src, size = 160) {
