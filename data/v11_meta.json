@@ -1,5 +1,5 @@
 {
-  "version": "V11.1-BAYESIAN-5YR",
+  "version": "V11.2-BAYESIAN-5YR-CAL",
   "season": "20262027",
   "rolling_window": [
     2026,
@@ -8,68 +8,92 @@
     2023,
     2022
   ],
-  "updated_utc": "2026-12-10T08:41:56Z",
+  "updated_utc": "2026-12-10T08:47:16Z",
   "players_count": 897,
   "teams_count": 32,
   "simulations": 10000,
   "remaining_games": 846,
+  "slate_date": "2026-12-10",
+  "top_leverage_game": {
+    "gid": 2026020507,
+    "date": "2026-12-10",
+    "away": "STL",
+    "home": "UTA",
+    "aWinPct": 42.2,
+    "hWinPct": 57.8,
+    "aB2b": false,
+    "hB2b": false,
+    "aPoSwing": 10.3,
+    "hPoSwing": 10.3,
+    "totalLeverage": 20.5
+  },
   "top3_cup": [
     {
       "t": "CAR",
-      "cupPct": 34.9,
-      "projPts": 125.5
+      "cupPct": 14.0,
+      "projPts": 117.2
     },
     {
       "t": "COL",
-      "cupPct": 13.4,
-      "projPts": 114.7
+      "cupPct": 12.2,
+      "projPts": 110.2
     },
     {
       "t": "NJD",
-      "cupPct": 12.8,
-      "projPts": 117.6
+      "cupPct": 10.4,
+      "projPts": 113.1
     }
   ],
   "top5_war": [
     {
       "n": "Connor McDavid",
       "t": "EDM",
+      "pos": "C",
       "age": 29,
-      "war": 2.48,
-      "ovr": 99.0,
-      "ci": 2.6
+      "war": 5.69,
+      "mv": 11.7,
+      "ovr": 99,
+      "ci": 2.2
     },
     {
       "n": "Leon Draisaitl",
       "t": "EDM",
+      "pos": "C",
       "age": 31,
-      "war": 1.9,
-      "ovr": 99.0,
-      "ci": 2.6
+      "war": 4.55,
+      "mv": 9.5,
+      "ovr": 99,
+      "ci": 2.2
     },
     {
       "n": "Evan Bouchard",
       "t": "EDM",
+      "pos": "D",
       "age": 27,
-      "war": 1.64,
-      "ovr": 99.0,
-      "ci": 2.6
+      "war": 3.93,
+      "mv": 8.4,
+      "ovr": 99,
+      "ci": 2.1
     },
     {
-      "n": "Matthew Tkachuk",
-      "t": "FLA",
+      "n": "Brandon Hagel",
+      "t": "TBL",
+      "pos": "LW",
       "age": 28,
-      "war": 1.43,
-      "ovr": 99.0,
-      "ci": 2.8
+      "war": 3.86,
+      "mv": 8.2,
+      "ovr": 99,
+      "ci": 2.2
     },
     {
-      "n": "Nico Hischier",
-      "t": "NJD",
-      "age": 27,
-      "war": 1.37,
-      "ovr": 98.0,
-      "ci": 2.6
+      "n": "Cale Makar",
+      "t": "COL",
+      "pos": "D",
+      "age": 28,
+      "war": 3.78,
+      "mv": 8.1,
+      "ovr": 99,
+      "ci": 2.2
     }
   ]
 }
