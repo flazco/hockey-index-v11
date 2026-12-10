@@ -204,77 +204,90 @@
     .lev-card.top { border: 2px solid var(--c-yellow-orange); box-shadow: 0 3px 12px rgba(217,138,0,0.28); }
     .lev-bg-a, .lev-bg-h { position: absolute; top: 0; bottom: 0; z-index: 0; overflow: hidden; }
     .lev-bg-a { left: 0; }
+    .lev-wm-glow {
+      position: absolute; top: calc(50% - 76px); width: 152px; height: 152px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.12) 45%, rgba(255,255,255,0) 72%);
+      pointer-events: none;
+    }
+    .lev-wm-glow.away { left: -34px; }
+    .lev-wm-glow.home { right: -34px; }
     .lev-wm {
-      position: absolute; top: calc(50% - 62px);
+      position: absolute; top: calc(50% - 63px);
       pointer-events: none; object-fit: contain; display: block;
     }
-    .lev-wm.away { left: -20px; }
-    .lev-wm.home { right: -20px; }
+    .lev-wm.away { left: -24px; }
+    .lev-wm.home { right: -24px; }
     .lev-vignette {
       position: absolute; inset: 0; z-index: 1; pointer-events: none;
-      background: linear-gradient(180deg, rgba(11,14,20,0.06) 0%, rgba(11,14,20,0.28) 100%);
+      background: linear-gradient(180deg, rgba(11,14,20,0.06) 0%, rgba(11,14,20,0.22) 100%);
     }
     .lev-mid50 {
       position: absolute; top: 0; bottom: 0; left: 50%; width: 0; z-index: 1;
-      border-left: 1.5px dashed rgba(255,255,255,0.32); pointer-events: none;
+      border-left: 1.5px dashed rgba(255,255,255,0.36); pointer-events: none;
     }
     .lev-split-line {
-      position: absolute; top: 0; bottom: 0; width: 2px; z-index: 1;
-      background: rgba(255,255,255,0.82); transform: translateX(-1px); pointer-events: none;
+      position: absolute; top: 0; bottom: 0; width: 2px; z-index: 2;
+      background: rgba(255,255,255,0.88); transform: translateX(-1px); pointer-events: none;
     }
     .lev-inner {
-      position: relative; z-index: 2; flex: 1;
+      position: relative; z-index: 3; flex: 1;
       display: flex; flex-direction: column; justify-content: space-between;
     }
     .lev-head {
-      padding: 10px 13px 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      padding: 9px 12px 2px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
     }
     .lev-time-pill {
-      font-size: 8.2px; font-weight: 900; color: #FFFFFF; letter-spacing: 0.3px;
-      background: rgba(11,14,20,0.52); border: 1px solid rgba(255,255,255,0.24);
+      font-size: 8px; font-weight: 900; color: #FFFFFF; letter-spacing: 0.3px;
+      background: rgba(11,14,20,0.58); border: 1px solid rgba(255,255,255,0.24);
       padding: 2px 7px; border-radius: 5px; white-space: nowrap;
     }
     .lev-swing {
-      font-size: 8.8px; font-weight: 900; color: #FDE68A; white-space: nowrap;
-      background: rgba(11,14,20,0.58); border: 1px solid rgba(253,230,138,0.40);
+      font-size: 8.6px; font-weight: 900; color: #FDE68A; white-space: nowrap;
+      background: rgba(11,14,20,0.62); border: 1px solid rgba(253,230,138,0.42);
       padding: 2px 7px; border-radius: 5px; letter-spacing: 0.3px;
     }
     .lev-tag {
-      display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 7.6px;
+      display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 7.5px;
       font-weight: 900; color: #FFFFFF; letter-spacing: 0.4px; white-space: nowrap;
-      border: 1px solid rgba(255,255,255,0.25);
+      border: 1px solid rgba(255,255,255,0.28);
     }
+    /* Duel face-à-face autour de la ligne de partage (zéro collision avec les logos extérieurs) */
     .lev-hero {
-      padding: 4px 16px 10px; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px;
+      flex: 1; display: flex; align-items: center; min-height: 0; padding: 2px 0 6px;
     }
-    .lev-side { display: flex; flex-direction: column; min-width: 0; }
-    .lev-side.right { text-align: right; align-items: flex-end; }
+    .lev-side {
+      display: flex; flex-direction: column; justify-content: center; min-width: 0;
+    }
+    .lev-side.away { align-items: flex-end; text-align: right; padding-right: 12px; padding-left: 8px; }
+    .lev-side.home { align-items: flex-start; text-align: left; padding-left: 12px; padding-right: 8px; }
     .lev-tm-code {
-      font-size: 13.5px; font-weight: 900; letter-spacing: 0.5px;
-      color: rgba(255,255,255,0.92); line-height: 1.05;
-      text-shadow: 0 2px 5px rgba(0,0,0,0.62);
+      font-size: 13px; font-weight: 900; letter-spacing: 0.6px;
+      color: rgba(255,255,255,0.94); line-height: 1.05;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.68);
     }
     .lev-pct {
-      font-size: 22.5px; font-weight: 900; color: #FFFFFF; line-height: 1.05; margin-top: 2px;
-      text-shadow: 0 2px 7px rgba(0,0,0,0.68);
+      font-size: 22px; font-weight: 900; color: #FFFFFF; line-height: 1.05; margin-top: 2px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.72);
     }
-    .lev-pct.underdog { opacity: 0.88; font-size: 19.5px; }
+    .lev-pct.underdog { opacity: 0.88; font-size: 19px; }
     .lev-foot {
-      background: rgba(11,14,20,0.52); border-top: 1px solid rgba(255,255,255,0.14);
-      padding: 6px 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      font-size: 8.3px; font-weight: 700; color: rgba(243,244,246,0.92);
+      background: rgba(11,14,20,0.58); border-top: 1px solid rgba(255,255,255,0.14);
+      padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 8.2px; font-weight: 700; color: rgba(243,244,246,0.92);
     }
     .lev-foot-col { display: flex; flex-direction: column; gap: 1.5px; min-width: 0; }
     .lev-foot-col.right { text-align: right; align-items: flex-end; }
-    .lev-foot-scen { font-size: 8.2px; font-weight: 800; color: #D1D5DB; }
-    .lev-card.compact .lev-head { padding: 6px 9px 2px; }
-    .lev-card.compact .lev-hero { padding: 2px 10px 6px; }
+    .lev-foot-scen { font-size: 8.1px; font-weight: 800; color: #D1D5DB; }
+    .lev-card.compact .lev-head { padding: 6px 8px 2px; }
     .lev-card.compact .lev-wm { top: calc(50% - 44px); }
-    .lev-card.compact .lev-wm.away { left: -14px; }
-    .lev-card.compact .lev-wm.home { right: -14px; }
-    .lev-card.compact .lev-tm-code { font-size: 11px; }
-    .lev-card.compact .lev-pct { font-size: 16.5px; }
-    .lev-card.compact .lev-foot { padding: 4px 9px; font-size: 7.6px; }
+    .lev-card.compact .lev-wm.away { left: -16px; }
+    .lev-card.compact .lev-wm.home { right: -16px; }
+    .lev-card.compact .lev-wm-glow { top: calc(50% - 54px); width: 108px; height: 108px; }
+    .lev-card.compact .lev-side.away { padding-right: 8px; }
+    .lev-card.compact .lev-side.home { padding-left: 8px; }
+    .lev-card.compact .lev-tm-code { font-size: 10.8px; }
+    .lev-card.compact .lev-pct { font-size: 16px; }
+    .lev-card.compact .lev-foot { padding: 4px 8px; font-size: 7.5px; }
     .lev-summary {
       background: linear-gradient(145deg, #141820 0%, #1F2632 100%);
       color: #F3F4F6; border: 1px solid #2D3440; border-radius: 10px;
@@ -1180,6 +1193,51 @@
       navigator.clipboard.writeText(`${t1}\n\n${t2}\n\n${t3}`).then(() => setSt("3-Tweet Slate Thread copied ✓"));
     }
 
+    const SLATE_TILES = {
+      ANA:{bg:"#C84B11",txt:"#FFFFFF",fam:"orange",alt:"#1B1F27",altTxt:"#F97316"},
+      BOS:{bg:"#16181E",txt:"#FFB81C",fam:"black", alt:"#B87D00",altTxt:"#FFFFFF"},
+      BUF:{bg:"#002C7A",txt:"#FFFFFF",fam:"navy",  alt:"#C48A00",altTxt:"#FFFFFF"},
+      CAR:{bg:"#A81220",txt:"#FFFFFF",fam:"red",   alt:"#1B1F27",altTxt:"#FFFFFF"},
+      CBJ:{bg:"#0A2D5C",txt:"#FFFFFF",fam:"navy",  alt:"#A81220",altTxt:"#FFFFFF"},
+      CGY:{bg:"#B81228",txt:"#FFFFFF",fam:"red",   alt:"#C48A00",altTxt:"#FFFFFF"},
+      CHI:{bg:"#B31226",txt:"#FFFFFF",fam:"red",   alt:"#181B22",altTxt:"#FFFFFF"},
+      COL:{bg:"#682038",txt:"#FFFFFF",fam:"burg",  alt:"#1D63A8",altTxt:"#FFFFFF"},
+      DAL:{bg:"#006342",txt:"#FFFFFF",fam:"green", alt:"#181B22",altTxt:"#FFFFFF"},
+      DET:{bg:"#B51224",txt:"#FFFFFF",fam:"red",   alt:"#242A34",altTxt:"#FFFFFF"},
+      EDM:{bg:"#C84B11",txt:"#FFFFFF",fam:"orange",alt:"#0A295C",altTxt:"#FFFFFF"},
+      FLA:{bg:"#AC142A",txt:"#FFFFFF",fam:"red",   alt:"#0B274D",altTxt:"#F5B700"},
+      LAK:{bg:"#232832",txt:"#FFFFFF",fam:"black", alt:"#5B2D8A",altTxt:"#FFFFFF"},
+      MIN:{bg:"#154D38",txt:"#FFFFFF",fam:"green", alt:"#A81220",altTxt:"#FFFFFF"},
+      MTL:{bg:"#9E1B2B",txt:"#FFFFFF",fam:"red",   alt:"#0D3A7A",altTxt:"#FFFFFF"},
+      NJD:{bg:"#B31224",txt:"#FFFFFF",fam:"red",   alt:"#181B22",altTxt:"#FFFFFF"},
+      NSH:{bg:"#C48A00",txt:"#FFFFFF",fam:"gold",  alt:"#0B244F",altTxt:"#FFB81C"},
+      NYI:{bg:"#004D94",txt:"#FFFFFF",fam:"royal", alt:"#C84B11",altTxt:"#FFFFFF"},
+      NYR:{bg:"#003896",txt:"#FFFFFF",fam:"royal", alt:"#B31224",altTxt:"#FFFFFF"},
+      OTT:{bg:"#AD1226",txt:"#FFFFFF",fam:"red",   alt:"#181B22",altTxt:"#E5B84B"},
+      PHI:{bg:"#CF4A0C",txt:"#FFFFFF",fam:"orange",alt:"#181B22",altTxt:"#FFFFFF"},
+      PIT:{bg:"#16181E",txt:"#FCB514",fam:"black", alt:"#B87D00",altTxt:"#FFFFFF"},
+      SEA:{bg:"#0B6E68",txt:"#FFFFFF",fam:"teal",  alt:"#0D2A42",altTxt:"#7DD3DC"},
+      SJS:{bg:"#00676E",txt:"#FFFFFF",fam:"teal",  alt:"#C84B11",altTxt:"#FFFFFF"},
+      STL:{bg:"#003882",txt:"#FFFFFF",fam:"royal", alt:"#C48A00",altTxt:"#FFFFFF"},
+      TBL:{bg:"#00307A",txt:"#FFFFFF",fam:"navy",  alt:"#1D63A8",altTxt:"#FFFFFF"},
+      TOR:{bg:"#002C6D",txt:"#FFFFFF",fam:"navy",  alt:"#1B5AA6",altTxt:"#FFFFFF"},
+      UTA:{bg:"#18222F",txt:"#7CC4FA",fam:"black", alt:"#1E6EB0",altTxt:"#FFFFFF"},
+      VAN:{bg:"#002664",txt:"#FFFFFF",fam:"navy",  alt:"#006642",altTxt:"#FFFFFF"},
+      VGK:{bg:"#2E3440",txt:"#E5C158",fam:"black", alt:"#8C6D2E",altTxt:"#FFFFFF"},
+      WPG:{bg:"#07244E",txt:"#FFFFFF",fam:"navy",  alt:"#2465A8",altTxt:"#FFFFFF"},
+      WSH:{bg:"#A81226",txt:"#FFFFFF",fam:"red",   alt:"#0A295C",altTxt:"#FFFFFF"}
+    };
+
+    function resolveTileTheme(awayAb, homeAb) {
+      const h = SLATE_TILES[homeAb] || { bg: "#1565C0", txt: "#FFFFFF", fam: "royal" };
+      const a = SLATE_TILES[awayAb] || { bg: "#C62828", txt: "#FFFFFF", fam: "red", alt: "#1F2937", altTxt: "#FFFFFF" };
+      const sameBlue = (a.fam === "navy" || a.fam === "royal") && (h.fam === "navy" || h.fam === "royal");
+      if (a.fam === h.fam || sameBlue) {
+        return { bgA: a.alt, txtA: a.altTxt || "#FFFFFF", bgH: h.bg, txtH: h.txt };
+      }
+      return { bgA: a.bg, txtA: a.txt, bgH: h.bg, txtH: h.txt };
+    }
+
     function renderLeverage() {
       const lev = DB.leverage || {};
       const cal = DB.calibration || {};
@@ -1224,14 +1282,10 @@
       };
 
       const cards = games.map((g) => {
-        const { ac, hc } = resolvePairColors(g.away, g.home);
+        const { bgA, txtA, bgH, txtH } = resolveTileTheme(g.away, g.home);
         const sp = Number(g.aWinPct || 50);
         const aFav = sp >= 50;
         const isMarquee = topLev && g.gid === topLev.gid;
-
-        // Teintes pleines calibrées pour un contraste optimal du texte blanc
-        const bgA = mixHex(ac, "#0F131A", 0.20);
-        const bgH = mixHex(hc, "#0F131A", 0.20);
 
         const timeTxt = formatGameTime(g.startUTC, LEV_TZ);
         const tagHtml = g.tag ? `<span class="lev-tag" style="background:${slateTagStyle(g.tag)};">${esc(g.tag)}</span>` : "";
@@ -1239,15 +1293,18 @@
         const hRec = [g.hRec, g.hXgf != null ? `${g.hXgf.toFixed(0)}% xG` : "", !isCompact && g.hL10 ? `L10 ${g.hL10}` : ""].filter(Boolean).join(" · ");
         const aScen = smartScenario(g.away, g.aPoNow, g.aPoWin, g.aPoSwing);
         const hScen = smartScenario(g.home, g.hPoNow, g.hPoWin, g.hPoSwing);
-        const wmSz = isCompact ? 86 : 122;
-        const wmOpA = aFav ? 0.34 : 0.24;
-        const wmOpH = !aFav ? 0.34 : 0.24;
+
+        const wmSz = isCompact ? 88 : 126;
+        const wmOpA = aFav ? 0.80 : 0.62;
+        const wmOpH = !aFav ? 0.80 : 0.62;
 
         return `<div class="lev-card ${isMarquee ? "top" : ""} ${isCompact ? "compact" : ""}">
           <div class="lev-bg-a" style="width:${sp.toFixed(1)}%;background:${bgA};">
+            <div class="lev-wm-glow away"></div>
             <img class="lev-wm away" src="assets/logos/${esc(g.away)}.svg" width="${wmSz}" height="${wmSz}" style="opacity:${wmOpA};" alt="" onerror="this.remove();"/>
           </div>
           <div class="lev-bg-h" style="left:${sp.toFixed(1)}%;width:${(100 - sp).toFixed(1)}%;background:${bgH};">
+            <div class="lev-wm-glow home"></div>
             <img class="lev-wm home" src="assets/logos/${esc(g.home)}.svg" width="${wmSz}" height="${wmSz}" style="opacity:${wmOpH};" alt="" onerror="this.remove();"/>
           </div>
           <div class="lev-vignette"></div>
@@ -1266,13 +1323,13 @@
               </div>
             </div>
             <div class="lev-hero">
-              <div class="lev-side">
-                <div class="lev-tm-code">${esc(g.away)}</div>
-                <div class="lev-pct ${aFav ? "" : "underdog"}">${formatOdd(g.aWinPct, LEV_ODDS)}</div>
+              <div class="lev-side away" style="width:${sp.toFixed(1)}%;">
+                <div class="lev-tm-code" style="color:${txtA};">${esc(g.away)}</div>
+                <div class="lev-pct ${aFav ? "" : "underdog"}" style="color:${txtA};">${formatOdd(g.aWinPct, LEV_ODDS)}</div>
               </div>
-              <div class="lev-side right">
-                <div class="lev-tm-code">${esc(g.home)}</div>
-                <div class="lev-pct ${!aFav ? "" : "underdog"}">${formatOdd(g.hWinPct, LEV_ODDS)}</div>
+              <div class="lev-side home" style="width:${(100 - sp).toFixed(1)}%;">
+                <div class="lev-tm-code" style="color:${txtH};">${esc(g.home)}</div>
+                <div class="lev-pct ${!aFav ? "" : "underdog"}" style="color:${txtH};">${formatOdd(g.hWinPct, LEV_ODDS)}</div>
               </div>
             </div>
             <div class="lev-foot">
@@ -1288,11 +1345,11 @@
           </div>
         </div>`;
       }).join("");
-        
 
       let summaryTile = "";
       if (n > 0 && n % cols !== 0) {
-        const favTm = bigFav ? (bigFav.hWinPct >= bigFav.aWinPct ? `${bigFav.home} (${bigFav.hWinPct.toFixed(1)}%)` : `${bigFav.away} (${bigFav.aWinPct.toFixed(1)}%)`) : "—";
+        const favAb = bigFav ? (bigFav.hWinPct >= bigFav.aWinPct ? bigFav.home : bigFav.away) : "";
+        const favPct = bigFav ? Math.max(bigFav.hWinPct, bigFav.aWinPct).toFixed(1) : "";
         const fourPtCnt = rawGames.filter(g => g.tag === "4-PT GAME").length;
         const cupCnt = rawGames.filter(g => g.tag === "CUP PREVIEW").length;
         const upsetCnt = rawGames.filter(g => g.tag === "UPSET WATCH").length;
@@ -1303,15 +1360,17 @@
           upsetCnt ? `${upsetCnt} Upset` : ""
         ].filter(Boolean).join(" · ");
 
+        const miniLogo = (ab) => `<img src="assets/logos/${esc(ab)}.svg" width="14" height="14" style="vertical-align:-2px;object-fit:contain;margin-right:3px;" alt="" onerror="this.remove();"/>`;
+
         summaryTile = `<div class="lev-summary">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:6px;">
             <span style="font-size:9px;font-weight:900;letter-spacing:0.6px;color:#FFFFFF;">SLATE SUMMARY &amp; WATCH</span>
             <span style="font-size:8.5px;font-weight:800;color:#9CA3AF;">${n} GAMES</span>
           </div>
           <div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Top Leverage</span><b style="color:#F5D061;">${topLev ? `${topLev.away} @ ${topLev.home} (${topLev.totalLeverage.toFixed(1)}%)` : "—"}</b></div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Tightest Coin-Flip</span><b style="color:#FFFFFF;">${coinFlip ? `${coinFlip.away} @ ${coinFlip.home} (${coinFlip.aWinPct.toFixed(0)}/${coinFlip.hWinPct.toFixed(0)})` : "—"}</b></div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Heaviest Favorite</span><b style="color:#86EFAC;">${esc(favTm)}</b></div>
+            <div class="lev-sum-row"><span style="color:#9CA3AF;">Top Leverage</span><b style="color:#F5D061;">${topLev ? `${miniLogo(topLev.away)}${topLev.away} @ ${miniLogo(topLev.home)}${topLev.home} (${topLev.totalLeverage.toFixed(1)}%)` : "—"}</b></div>
+            <div class="lev-sum-row"><span style="color:#9CA3AF;">Tightest Coin-Flip</span><b style="color:#FFFFFF;">${coinFlip ? `${miniLogo(coinFlip.away)}${coinFlip.away} @ ${miniLogo(coinFlip.home)}${coinFlip.home} (${coinFlip.aWinPct.toFixed(0)}/${coinFlip.hWinPct.toFixed(0)})` : "—"}</b></div>
+            <div class="lev-sum-row"><span style="color:#9CA3AF;">Heaviest Favorite</span><b style="color:#86EFAC;">${favAb ? `${miniLogo(favAb)}${favAb} (${favPct}%)` : "—"}</b></div>
             <div class="lev-sum-row"><span style="color:#9CA3AF;">Flags Tonight</span><b style="color:#93C5FD;">${esc(flagsTxt)}</b></div>
           </div>
           <div style="font-size:8.2px;color:#9CA3AF;font-weight:700;">Model Ledger: <b style="color:#FFFFFF;">${esc(accTxt)}</b> · 10,000 Monte Carlo sims</div>
