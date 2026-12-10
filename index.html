@@ -130,7 +130,7 @@
 
     .panel {
       background: var(--panel-bg); border: 1px solid var(--bd); border-radius: 10px;
-      padding: 12px 15px; display: flex; flex-direction: column; gap: 9px;
+      padding: 12px 15px; display: flex; flex-direction: column; gap: 8px;
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); min-height: 0;
     }
     .panel.fill { flex: 1; height: 100%; }
@@ -263,6 +263,23 @@
       border-radius: 7px; padding: 9px 11px; line-height: 1.45;
     }
 
+    /* LIVE MATCH FILM FEED */
+    .film-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 6px; padding: 4px 9px;
+      font-size: 8.6px; font-weight: 900; letter-spacing: 0.4px; color: #0F172A; flex-shrink: 0;
+    }
+    .film-list { display: flex; flex-direction: column; flex-shrink: 0; }
+    .film-ev {
+      display: flex; align-items: center; gap: 7px; padding: 3px 4px;
+      border-bottom: 1px solid #EDF2F7; font-size: 9.4px; font-weight: 700; color: #334155;
+    }
+    .film-ev:last-child { border-bottom: none; }
+    .film-tag {
+      padding: 1px 6px; border-radius: 4px; font-size: 7.8px; font-weight: 900;
+      color: #FFFFFF; min-width: 58px; text-align: center; flex-shrink: 0;
+    }
+
     /* FIXED DARK BROADCAST FOOTER (42px) */
     .foot {
       height: 42px; flex-shrink: 0; padding: 0 26px; background: var(--dark-foot); border-top: 2px solid #1E293B;
@@ -310,7 +327,7 @@
   </div>
 
   <script>
-   const LIVE_RAW_URL = "https://raw.githubusercontent.com/flazco/hockey-index-v11/live-data/v11_live.json";
+    const LIVE_RAW_URL = "https://raw.githubusercontent.com/flazco/hockey-index-v11/live-data/v11_live.json";
 
     const TEAMS = {
       ANA:{bg:"#EA580C",fg:"#FFFFFF",alt:"#0F172A"}, BOS:{bg:"#FFB81C",fg:"#0B0E14",alt:"#111827"},
@@ -376,7 +393,6 @@
     }
     function setSt(t) { document.getElementById("st").textContent = t; }
 
-    // Vrai logo NHL local hébergé dans assets/logos/{AB}.svg (zéro CORS) avec fallback automatique vers badge couleur
     function tmChip(ab, sz = 20, showCode = true) {
       const a = String(ab || "").toUpperCase();
       const c = TEAMS[a] || { bg: "#1E293B", fg: "#FFFFFF" };
@@ -475,12 +491,11 @@
       if (LIVE_TIMER) { clearInterval(LIVE_TIMER); LIVE_TIMER = null; }
       if (LIVE_AUTO) {
         refreshLiveNow(false);
-        LIVE_TIMER = setInterval(() => refreshLiveNow(true), 60000);
+        LIVE_TIMER = setInterval(() => refreshLiveNow(true), 30000);
       }
       renderControls();
     }
 
-    // Pont transparent Live -> Archive : inclut les matchs terminés du soir avant le cron 06h30
     function getPgIndexGames() {
       const base = (DB.pgIndex && Array.isArray(DB.pgIndex.games) && DB.pgIndex.games.length)
         ? DB.pgIndex.games.slice()
@@ -614,7 +629,6 @@
           return `<option value="${gm.gid}|${gm.date}" ${gm.gid===PG_GID?"selected":""}>${dTag}${esc(gm.away)} ${gm.aScore} @ ${esc(gm.home)} ${gm.hScore}${esc(extra)}</option>`;
         }).join("");
 
-        // Ligne 2 : Sélection du match uniquement (propre et aéré)
         box.innerHTML = `
           <select class="sel" onchange="PG_MODE=this.value;onPgFilterChange();">
             <option value="live" ${PG_MODE==="live"?"selected":""}>🔴 LIVE Tonight (${liveGames.length})</option>
@@ -626,7 +640,6 @@
           ${subCtrl}
           <select class="sel" style="min-width:260px;max-width:420px;" onchange="const p=this.value.split('|');loadPostgameCard(p[0],p[1]);">${gameOpts || "<option>No active games</option>"}</select>`;
 
-        // Ligne 3 dédiée : Sous-vues + Filtre + Contrôles Live + Export Carrousel
         const sortCtrl = (PG_SUB === "away" || PG_SUB === "home")
           ? `<select class="sel" onchange="PG_ROSTER_SORT=this.value;render();">
                <option value="gs" ${PG_ROSTER_SORT==="gs"?"selected":""}>Sort: Game Score</option>
@@ -649,7 +662,7 @@
             ${sortCtrl}
           </div>
           <div class="grp">
-            <button class="btn ${LIVE_AUTO?"live-on":""}" onclick="toggleLiveAuto()">${LIVE_AUTO ? "● Auto-Refresh 60s ON" : "Auto-Refresh 60s"}</button>
+            <button class="btn ${LIVE_AUTO?"live-on":""}" onclick="toggleLiveAuto()">${LIVE_AUTO ? "● Auto-Refresh 30s ON" : "Auto-Refresh 30s"}</button>
             <button class="btn" onclick="refreshLiveNow(false)">↻ Sync Live Branch</button>
             <button class="btn blue" onclick="exportCarousel3()">Export Carousel (3 PNG)</button>
           </div>`;
@@ -878,7 +891,7 @@
         const maxM = Math.max(60, ...flow.map(p => p.m));
         const maxXg = Math.max(2.2, hXg, aXg) * 1.15;
         const fx = m => 38 + (m / maxM) * 496;
-        const fy = v => 164 - (v / maxXg) * 142;
+        const fy = v => 136 - (v / maxXg) * 114;
         const hKey = (is5 && flow[0] && flow[0].h5 != null) ? "h5" : "h";
         const aKey = (is5 && flow[0] && flow[0].a5 != null) ? "a5" : "a";
 
@@ -891,34 +904,38 @@
           const isHG = (p.gh != null) ? (p.gh === 1) : ((p[hKey] - prev[hKey]) >= (p[aKey] - prev[aKey]));
           const yVal = isHG ? p[hKey] : p[aKey];
           const xPos = fx(p.m), yPos = fy(yVal);
-          const tag = (p.sit && p.sit !== "5v5" && p.sit !== "EV") ? `<text x="${xPos.toFixed(1)}" y="${(yPos - 7).toFixed(1)}" fill="#0F172A" font-size="7.2" font-weight="900" text-anchor="middle">${esc(p.sit)}</text>` : "";
-          return `<circle cx="${xPos.toFixed(1)}" cy="${yPos.toFixed(1)}" r="4.2" fill="#F59E0B" stroke="#0F172A" stroke-width="1.5"/>${tag}`;
+          const gFill = isHG ? "#F59E0B" : "#0EA5E9";
+          const gStroke = isHG ? "#0F172A" : "#082F49";
+          const tmCode = isHG ? g.home : g.away;
+          const tagTxt = [tmCode, (p.sit && p.sit !== "5v5" && p.sit !== "EV") ? p.sit : ""].filter(Boolean).join(" ");
+          const tag = `<text x="${xPos.toFixed(1)}" y="${(yPos - 7).toFixed(1)}" fill="${gStroke}" font-size="7.2" font-weight="900" text-anchor="middle">${esc(tagTxt)}</text>`;
+          return `<circle cx="${xPos.toFixed(1)}" cy="${yPos.toFixed(1)}" r="4.5" fill="${gFill}" stroke="${gStroke}" stroke-width="1.6"/>${tag}`;
         }).join("");
 
-        let yLblH = Math.max(20, Math.min(160, fy(hXg) + 3));
-        let yLblA = Math.max(20, Math.min(160, fy(aXg) + 3));
-        if (Math.abs(yLblH - yLblA) < 16) {
-          if (hXg >= aXg) { yLblH = Math.max(18, yLblH - 8); yLblA = Math.min(162, yLblA + 9); }
-          else { yLblA = Math.max(18, yLblA - 8); yLblH = Math.min(162, yLblH + 9); }
+        let yLblH = Math.max(18, Math.min(134, fy(hXg) + 3));
+        let yLblA = Math.max(18, Math.min(134, fy(aXg) + 3));
+        if (Math.abs(yLblH - yLblA) < 15) {
+          if (hXg >= aXg) { yLblH = Math.max(16, yLblH - 7); yLblA = Math.min(136, yLblA + 8); }
+          else { yLblA = Math.max(16, yLblA - 7); yLblH = Math.min(136, yLblH + 8); }
         }
 
         const pBox = g.box || { away: { pXg: [0,0,0] }, home: { pXg: [0,0,0] } };
         const pPills = [0, 1, 2].map(i =>
-          `<span style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:5px;padding:2px 8px;font-size:9px;font-weight:800;color:#334155;">P${i+1}: <b style="color:${ac};">${(pBox.away.pXg||[0,0,0])[i]}</b> – <b style="color:${hc};">${(pBox.home.pXg||[0,0,0])[i]}</b></span>`
+          `<span style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:5px;padding:2px 7px;font-size:8.6px;font-weight:800;color:#334155;">P${i+1}: <b style="color:${ac};">${(pBox.away.pXg||[0,0,0])[i]}</b> – <b style="color:${hc};">${(pBox.home.pXg||[0,0,0])[i]}</b></span>`
         ).join("");
 
-        const flowSvg = `<svg viewBox="0 0 620 186" style="width:100%;height:100%;background:#FFFFFF;border-radius:8px;border:1px solid #CBD5E1;display:block;">
+        const flowSvg = `<svg viewBox="0 0 620 156" style="width:100%;height:100%;background:#FFFFFF;border-radius:8px;border:1px solid #CBD5E1;display:block;">
           <line x1="38" y1="22" x2="534" y2="22" stroke="#F1F5F9" stroke-width="1"/>
-          <line x1="38" y1="93" x2="534" y2="93" stroke="#E2E8F0" stroke-dasharray="3 3"/>
-          <line x1="38" y1="164" x2="534" y2="164" stroke="#94A3B8" stroke-width="1.2"/>
-          <line x1="${fx(20)}" y1="16" x2="${fx(20)}" y2="164" stroke="#CBD5E1" stroke-dasharray="4 3"/>
-          <line x1="${fx(40)}" y1="16" x2="${fx(40)}" y2="164" stroke="#CBD5E1" stroke-dasharray="4 3"/>
-          <text x="${fx(10)}" y="179" fill="#64748B" font-size="9.5" text-anchor="middle" font-weight="800">P1</text>
-          <text x="${fx(30)}" y="179" fill="#64748B" font-size="9.5" text-anchor="middle" font-weight="800">P2</text>
-          <text x="${fx(50)}" y="179" fill="#64748B" font-size="9.5" text-anchor="middle" font-weight="800">P3</text>
-          <text x="30" y="25" fill="#64748B" font-size="8.8" text-anchor="end" font-weight="700">${maxXg.toFixed(1)}</text>
-          <text x="30" y="96" fill="#64748B" font-size="8.8" text-anchor="end" font-weight="700">${(maxXg/2).toFixed(1)}</text>
-          <text x="30" y="167" fill="#64748B" font-size="8.8" text-anchor="end" font-weight="700">0.0</text>
+          <line x1="38" y1="79" x2="534" y2="79" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+          <line x1="38" y1="136" x2="534" y2="136" stroke="#94A3B8" stroke-width="1.2"/>
+          <line x1="${fx(20)}" y1="16" x2="${fx(20)}" y2="136" stroke="#CBD5E1" stroke-dasharray="4 3"/>
+          <line x1="${fx(40)}" y1="16" x2="${fx(40)}" y2="136" stroke="#CBD5E1" stroke-dasharray="4 3"/>
+          <text x="${fx(10)}" y="150" fill="#64748B" font-size="9" text-anchor="middle" font-weight="800">P1</text>
+          <text x="${fx(30)}" y="150" fill="#64748B" font-size="9" text-anchor="middle" font-weight="800">P2</text>
+          <text x="${fx(50)}" y="150" fill="#64748B" font-size="9" text-anchor="middle" font-weight="800">P3</text>
+          <text x="30" y="25" fill="#64748B" font-size="8.5" text-anchor="end" font-weight="700">${maxXg.toFixed(1)}</text>
+          <text x="30" y="82" fill="#64748B" font-size="8.5" text-anchor="end" font-weight="700">${(maxXg/2).toFixed(1)}</text>
+          <text x="30" y="139" fill="#64748B" font-size="8.5" text-anchor="end" font-weight="700">0.0</text>
           <polyline fill="none" stroke="${ac}" stroke-width="2.9" points="${polyA}"/>
           <polyline fill="none" stroke="${hc}" stroke-width="2.9" points="${polyH}"/>
           ${goalDots}
@@ -932,16 +949,18 @@
           const col = s.h === 1 ? hc : ac;
           const tm = s.h === 1 ? g.home : g.away;
           const r = Math.max(3.0, Math.min(11, 2.4 + Math.sqrt(s.xg) * 10.8));
+          const gFill = s.h === 1 ? "#F59E0B" : "#0EA5E9";
+          const gStroke = s.h === 1 ? "#0F172A" : "#082F49";
           const attrs = `class="shot-dot" data-p="${esc(s.p)}" data-tm="${esc(tm)}" data-xg="${s.xg.toFixed(3)}" data-m="${s.m}" data-sit="${esc(s.sit||"")}" data-st="${esc(s.st||"")}" data-g="${s.g}" data-reb="${s.reb||0}" data-rush="${s.rush||0}" onmouseenter="showShotTip(event,this)" onmousemove="moveShotTip(event)" onmouseleave="hideShotTip()"`;
           return s.g === 1
-            ? `<circle ${attrs} cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${(r+1.6).toFixed(1)}" fill="#F59E0B" stroke="#0F172A" stroke-width="1.9"/>`
+            ? `<circle ${attrs} cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${(r+1.7).toFixed(1)}" fill="${gFill}" stroke="${gStroke}" stroke-width="2"/>`
             : `<circle ${attrs} cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="0.52" stroke="${col}" stroke-width="1.2"/>`;
         }).join("");
 
         const rinkSvg = `
-          <div style="display:flex;justify-content:space-between;font-size:9px;font-weight:900;padding:0 4px;flex-shrink:0;">
+          <div style="display:flex;justify-content:space-between;font-size:8.8px;font-weight:900;padding:0 4px;flex-shrink:0;">
             <span style="color:${ac};">● ${esc(g.away)} ATTACKING ←</span>
-            <span style="color:#64748B;">HOVER DOTS FOR xG · GOLD = GOAL</span>
+            <span style="color:#475569;"><b style="color:#0284C7;">● ${esc(g.away)} GOAL</b> · <b style="color:#D97706;">● ${esc(g.home)} GOAL</b> · SIZE = xG</span>
             <span style="color:${hc};">→ ${esc(g.home)} ATTACKING ●</span>
           </div>
           <svg viewBox="0 0 620 272" style="width:100%;height:100%;background:#F8FAFC;border-radius:8px;border:1px solid #CBD5E1;display:block;">
@@ -961,6 +980,23 @@
             <circle cx="${sx(69)}" cy="${sy(-22)}" r="24" fill="none" stroke="#DC2626" stroke-opacity="0.38" stroke-width="1.3"/>
             ${shotDots}
           </svg>`;
+
+        const keyEvents = (g.shots || [])
+          .filter(s => (!is5 || s.is5 === 1) && (s.g === 1 || s.xg >= 0.16))
+          .slice(-4)
+          .reverse();
+        const filmHtml = keyEvents.length ? keyEvents.map(ev => {
+          const evTm = ev.h === 1 ? g.home : g.away;
+          const evCol = ev.g === 1 ? (ev.h === 1 ? "#D97706" : "#0284C7") : "#475569";
+          const kind = ev.g === 1 ? `GOAL ${ev.sit && ev.sit !== "5v5" ? ev.sit : ""}` : "BIG CHANCE";
+          return `<div class="film-ev">
+            <span class="film-tag" style="background:${evCol};">${esc(kind.trim())}</span>
+            <span style="color:#64748B;min-width:34px;">${ev.m}'</span>
+            <b style="color:#0F172A;min-width:28px;">${esc(evTm)}</b>
+            <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ev.p || "Shot")}</span>
+            <b style="color:#047857;">${ev.xg.toFixed(2)} xG</b>
+          </div>`;
+        }).join("") : `<div class="film-ev" style="color:#64748B;">No high-danger events in selection.</div>`;
 
         const top3 = (g.top3 || (g.topImpact || []).slice(0, 3));
         const starsHtml = top3.map((p, idx) => `
@@ -1031,10 +1067,15 @@
               </div>
               <div class="grid-pg">
                 <div style="display:flex;flex-direction:column;gap:12px;min-height:0;">
-                  <div class="panel" style="flex:1.25;min-height:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>SHOT MAP (WHITE ICE)</span><span>${is5?"5v5 ONLY":"ALL SITUATIONS"}</span></div>${rinkSvg}</div>
-                  <div class="panel" style="flex:1;min-height:0;">
-                    <div class="ph"><span class="ph-l"><i class="dot"></i>CUMULATIVE xG GAME FLOW</span><span style="display:flex;gap:6px;">${pPills}</span></div>
+                  <div class="panel" style="flex:1.12;min-height:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>SHOT MAP (WHITE ICE)</span><span>${is5?"5v5 ONLY":"ALL SITUATIONS"}</span></div>${rinkSvg}</div>
+                  <div class="panel" style="flex:1.22;min-height:0;gap:6px;">
+                    <div class="ph"><span class="ph-l"><i class="dot"></i>GAME FLOW &amp; LIVE MATCH FILM</span><span style="display:flex;gap:5px;">${pPills}</span></div>
                     <div style="flex:1;min-height:0;">${flowSvg}</div>
+                    <div class="film-bar">
+                      <span>MATCH FILM (LAST KEY EVENTS)</span>
+                      <span style="color:${isLive || LIVE_AUTO ? "#047857" : "#64748B"};">${isLive ? "LIVE · AUTO-REFRESH 30s" : (LIVE_AUTO ? "AUTO-REFRESH 30s ON" : "ARCHIVE FEED")}</span>
+                    </div>
+                    <div class="film-list">${filmHtml}</div>
                   </div>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:12px;min-height:0;">
@@ -1047,7 +1088,7 @@
           + footerHtml(`Post-Game Match Overview · ${g.away} @ ${g.home} (${g.date})`);
       }
 
-      // --- SUB-VIEWS 2 & 3 : FULL TEAM GAME SCORE IMPACT (TOTAL TOI + 5v5 GF-GA) ---
+      // --- SUB-VIEWS 2 & 3 : FULL TEAM GAME SCORE IMPACT ---
       if (PG_SUB === "away" || PG_SUB === "home") {
         const isHome = (PG_SUB === "home");
         const tmAb = isHome ? g.home : g.away;
