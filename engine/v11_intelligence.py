@@ -217,7 +217,7 @@ def fuse_rapm_and_edge(players_doc, rapm_doc, skaters_edge):
 
                 total_war = new_evo + new_evd + float(w7.get("ppo", 0)) + float(w7.get("pkd", 0)) + float(w7.get("pen", 0)) + float(w7.get("fo", 0))
                 p["war"] = round(total_war, 2)
-                p["mv"] = round(max(0.85, 0.90 + max(0.0, total_war) * 1.90), 1)
+                p["mv"] = round(max(0.85, 0.90 + max(0.0, total_war) * 2.65), 1)
                 fused_cnt += 1
 
     # Recalculer les percentiles OVR par poste après fusion RAPM
