@@ -1510,7 +1510,6 @@
         console.error("[COPY PNG ERROR]", e);
         setSt("Copy Error: " + (e && e.message ? e.message : "check console"));
       }
-    }
     function copyStory(idx) {
       const s = ((DB.storylines && DB.storylines.stories) || [])[idx];
       if (s) navigator.clipboard.writeText(s.xDraft).then(() => setSt(`Storyline #${idx+1} copied ✓`));
