@@ -442,7 +442,7 @@ def build_players_v11(contracts_id, contracts_name):
 
         c_info = contracts_id.get(pid) or contracts_name.get(norm_name_key(row.get("name", ""))) or {}
         # Market Value réaliste : Replacement = $0.9M, +2 WAR = $4.6M, +5.5 WAR = $11.5M
-        mv = round(max(0.85, 0.90 + max(0.0, total_war) * 1.90), 1)
+        mv = round(max(0.85, 0.90 + max(0.0, total_war) * 2.65), 1)
 
         skater_rows.append({
             "id": pid,
@@ -544,7 +544,7 @@ def build_players_v11(contracts_id, contracts_name):
             ci_ovr = round(max(1.2, min(9.5, 1.2 + 7.2 / math.sqrt(max(1.0, gp_5y / 12.0)))), 1)
 
             c_info = contracts_id.get(pid) or contracts_name.get(norm_name_key(row.get("name", ""))) or {}
-            mv = round(max(0.85, 0.90 + max(0.0, g_war) * 1.75), 1)
+            mv = round(max(0.85, 0.90 + max(0.0, g_war) * 2.45), 1)
 
             goalie_rows.append({
                 "id": pid,
