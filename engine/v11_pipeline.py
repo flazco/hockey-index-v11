@@ -1,37 +1,34 @@
 """
-HOCKEY INDEX V11.1 — 5-YEAR ROLLING BAYESIAN CLOUD ENGINE (PYTHON)
-- Fenêtre glissante automatique 5 ans [Y, Y-1, Y-2, Y-3, Y-4] (auto-update chaque saison)
-- Archive compressée des saisons terminées dans data/history/*.csv.gz
-- Vrais âges & latéralité L/R via NHL Roster API (32 équipes)
-- Décroissance exponentielle spécifique par composante + Oubli adaptatif + Aging Shift
-- WAR/84 V11 additif en 7 composantes (EVO, EVD, PPO, PKD, PEN, FO, GSAx) + IC (±)
-- Simulateur Monte Carlo 10 000 saisons sur le vrai calendrier NHL restant
+HOCKEY INDEX V11.2 — CALIBRATED 5-YR BAYESIAN ENGINE + PLAYOFF LEVERAGE
+- Fenêtre glissante 5 ans [Y..Y-4] + Archives locales data/history/*.csv.gz
+- Vrai WAR/84 au-dessus du remplacement (Superstar ~+5.5/+6.5, Moyen ~+1.0, Repl = 0)
+- Ajustement d'environnement d'équipe (QoT halo) en attendant le RAPM PBP
+- Monte Carlo 10 000 saisons calibré (incertitude blessures/variance + pente playoffs réaliste)
+- Playoff Leverage Index automatique pour tous les matchs du jour (data/v11_leverage.json)
 """
 
 import io
 import json
 import math
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
 import pandas as pd
 import requests
 
-# Détection automatique de la saison NHL en cours (basculera seule en 2027-28 dès sept. 2027)
 _NOW_UTC = datetime.now(timezone.utc)
 SEASON_YEAR = _NOW_UTC.year if _NOW_UTC.month >= 9 else (_NOW_UTC.year - 1)
 SEASON_ID = f"{SEASON_YEAR}{SEASON_YEAR + 1}"
-ROLLING_YEARS = [SEASON_YEAR - lag for lag in range(5)]  # ex: [2026, 2025, 2024, 2023, 2022]
+ROLLING_YEARS = [SEASON_YEAR - lag for lag in range(5)]
 
 GAMES_IN_SEASON = 84 if SEASON_YEAR >= 2026 else 82
 N_SIMS = 10000
 HISTORY_DIR = os.path.join("data", "history")
 
-# Poids 5 ans spécifiques par vitesse de stabilisation (index 0 = saison en cours -> 4 = Y-4)
-W_PLAY = np.array([0.48, 0.25, 0.14, 0.08, 0.05], dtype=float)     # 5v5 EVO/EVD, PP, PK, FO
-W_FIN_PEN = np.array([0.38, 0.26, 0.17, 0.11, 0.08], dtype=float)  # Finition (G-ixG) & Pénalités
-W_GOALIE = np.array([0.34, 0.26, 0.18, 0.13, 0.09], dtype=float)   # Gardiens (GSAx / HD)
+W_PLAY = np.array([0.48, 0.25, 0.14, 0.08, 0.05], dtype=float)
+W_FIN_PEN = np.array([0.38, 0.26, 0.17, 0.11, 0.08], dtype=float)
+W_GOALIE = np.array([0.34, 0.26, 0.18, 0.13, 0.09], dtype=float)
 
 SKATER_KEEP_COLS = [
     "playerId", "name", "team", "position", "situation", "games_played", "icetime",
@@ -84,10 +81,6 @@ def fetch_json(url: str):
 
 
 def fetch_moneypuck_season(kind: str, yr: int) -> pd.DataFrame:
-    """
-    Charge une saison MoneyPuck ('skaters' ou 'goalies').
-    Les saisons terminées (yr < SEASON_YEAR) sont archivées 1 seule fois dans data/history/.
-    """
     os.makedirs(HISTORY_DIR, exist_ok=True)
     cache_path = os.path.join(HISTORY_DIR, f"{kind}_{yr}.csv.gz")
     keep_cols = SKATER_KEEP_COLS if kind == "skaters" else GOALIE_KEEP_COLS
@@ -98,7 +91,7 @@ def fetch_moneypuck_season(kind: str, yr: int) -> pd.DataFrame:
             if not df.empty:
                 return df
         except Exception as e:
-            print(f"[WARN] Corrupt local cache {cache_path}: {e}")
+            print(f"[WARN] Corrupt cache {cache_path}: {e}")
 
     url = f"https://moneypuck.com/moneypuck/playerData/seasonSummary/{yr}/regular/{kind}.csv"
     try:
@@ -109,7 +102,6 @@ def fetch_moneypuck_season(kind: str, yr: int) -> pd.DataFrame:
             df = df[cols].copy()
             if yr < SEASON_YEAR:
                 df.to_csv(cache_path, index=False, compression="gzip")
-                print(f"[ARCHIVE] Saved {cache_path} ({len(df)} rows)")
             return df
     except Exception as e:
         print(f"[WARN] CSV fetch failed ({url}): {e}")
@@ -126,15 +118,14 @@ def to_percentile(series: pd.Series, lo: float = 1.0, hi: float = 99.0) -> pd.Se
     if len(series) == 0:
         return series
     ranks = series.rank(pct=True, method="average")
-    return (lo + ranks * (hi - lo)).round(1)
+    return (lo + ranks * (hi - lo)).round(0)
 
 
 # ============================================================================
-# 1. BIO RÉELLE NHL (ÂGES + LATÉRALITÉ L/R) & CONTRATS CC0
+# 1. BIO RÉELLE NHL (ÂGES + L/R) & CONTRATS CC0
 # ============================================================================
 
 def load_nhl_roster_bios(team_codes):
-    """Charge les vraies dates de naissance et latéralités L/R des 32 équipes NHL."""
     bios = {}
     today = _NOW_UTC.date()
     for ab in sorted(set(team_codes)):
@@ -158,7 +149,6 @@ def load_nhl_roster_bios(team_codes):
                     "age": age,
                     "sh": str(pl.get("shootsCatches") or "").upper()[:1],
                 }
-    print(f"[INFO] NHL Roster bios loaded: {len(bios)} players")
     return bios
 
 
@@ -206,79 +196,50 @@ def load_contracts_map():
             by_id[int(pid)] = rec
         if nm:
             by_name[nm] = rec
-    print(f"[INFO] Contracts loaded: {len(by_id)} by ID, {len(by_name)} by name")
     return by_id, by_name
 
 
 # ============================================================================
-# 2. COURBES DE VIEILLISSEMENT & OUBLI ADAPTATIF (5 ANS GLISSANT)
+# 2. COURBES DE VIEILLISSEMENT & OUBLI ADAPTATIF
 # ============================================================================
 
 def aging_shift_war(age: int, pos_group: str) -> float:
-    """
-    Ajustement annuel du prior Bayésien (en WAR/84) entre la saison N-1 et la saison N.
-    Évite de pénaliser les jeunes en pleine ascension et anticipe l'érosion des vétérans.
-    """
     if pos_group == "G":
-        if age <= 24:
-            return 0.14
-        if age <= 28:
-            return 0.02
-        if age <= 31:
-            return -0.08
-        if age <= 34:
-            return -0.18
-        return -0.28
+        if age <= 24: return 0.22
+        if age <= 28: return 0.04
+        if age <= 31: return -0.10
+        if age <= 34: return -0.24
+        return -0.38
     if pos_group == "D":
-        if age <= 22:
-            return 0.24
-        if age <= 25:
-            return 0.10
-        if age <= 29:
-            return 0.00
-        if age <= 32:
-            return -0.12
-        return -0.26
-    # Attaquants (F)
-    if age <= 22:
-        return 0.28
-    if age <= 24:
-        return 0.12
-    if age <= 28:
-        return 0.00
-    if age <= 31:
-        return -0.14
-    if age <= 34:
-        return -0.28
-    return -0.40
+        if age <= 22: return 0.35
+        if age <= 25: return 0.14
+        if age <= 29: return 0.00
+        if age <= 32: return -0.16
+        return -0.35
+    if age <= 22: return 0.40
+    if age <= 24: return 0.16
+    if age <= 28: return 0.00
+    if age <= 31: return -0.18
+    if age <= 34: return -0.36
+    return -0.52
 
 
 def adaptive_age_weight_factor(age: int, lag: int) -> float:
-    """
-    Oubli adaptatif selon l'âge :
-    - Jeunes <= 23 ans : les saisons N-2..N-4 pèsent beaucoup moins (changement de palier rapide).
-    - Vétérans >= 32 ans : les vieilles saisons d'il y a 3-4 ans pèsent moins (déclin physique).
-    """
-    if lag == 0:
-        return 1.0
-    if age <= 22:
-        return [1.0, 0.60, 0.35, 0.18, 0.10][lag]
-    if age <= 24:
-        return [1.0, 0.80, 0.55, 0.35, 0.20][lag]
-    if age >= 32:
-        return [1.0, 0.85, 0.62, 0.42, 0.25][lag]
+    if lag == 0: return 1.0
+    if age <= 22: return [1.0, 0.60, 0.35, 0.18, 0.10][lag]
+    if age <= 24: return [1.0, 0.80, 0.55, 0.35, 0.20][lag]
+    if age >= 32: return [1.0, 0.85, 0.62, 0.42, 0.25][lag]
     return 1.0
 
 
 # ============================================================================
-# 3. MODÈLE BAYÉSIEN 5 ANS GLISSANT + WAR ADDITIF 7 COMPOSANTES
+# 3. MODÈLE BAYÉSIEN 5 ANS + VRAI WAR/84 (REMPLACEMENT + AJUSTEMENT QoT)
 # ============================================================================
 
 def build_players_v11(contracts_id, contracts_name):
     sk_frames, gk_frames = [], []
 
     for lag, yr in enumerate(ROLLING_YEARS):
-        print(f"[INFO] Loading MoneyPuck {yr} (lag={lag})...")
         df_sk = fetch_moneypuck_season("skaters", yr)
         if not df_sk.empty:
             df_sk["season_yr"] = yr
@@ -297,16 +258,12 @@ def build_players_v11(contracts_id, contracts_name):
     sk_all = pd.concat(sk_frames, ignore_index=True)
     gk_all = pd.concat(gk_frames, ignore_index=True) if gk_frames else pd.DataFrame()
 
-    # Joueurs actifs sur la saison en cours
     cur_sk = sk_all[(sk_all["season_yr"] == SEASON_YEAR) & (sk_all["situation"] == "all")].copy()
     cur_sk = cur_sk[safe_col(cur_sk, "games_played") >= 1]
     active_sk_ids = set(pd.to_numeric(cur_sk["playerId"], errors="coerce").dropna().astype(int))
 
-    # Charger les vraies bios (âge + L/R) pour les 32 équipes actives
     team_codes = [norm_team(t) for t in cur_sk["team"].dropna().unique()]
     bios = load_nhl_roster_bios(team_codes)
-
-    # Estimer l'âge par défaut si un joueur (ex: rappel AHL/blessé) n'est pas sur le roster actif du jour
     seasons_seen = sk_all.groupby("playerId")["season_yr"].nunique().to_dict()
 
     def get_age(pid: int) -> int:
@@ -316,9 +273,9 @@ def build_players_v11(contracts_id, contracts_name):
         n_s = int(seasons_seen.get(pid, 1))
         return 21 if n_s == 1 else (23 if n_s == 2 else 27)
 
-    # Pré-calculer les poids adaptatifs par ligne (spécifiques à chaque composante et âge)
     sk_active = sk_all[sk_all["playerId"].isin(active_sk_ids)].copy()
     sk_active["pid_int"] = pd.to_numeric(sk_active["playerId"], errors="coerce").fillna(0).astype(int)
+    sk_active["tm_norm"] = sk_active["team"].map(norm_team)
     sk_active["age_now"] = sk_active["pid_int"].map(get_age)
     sk_active["age_mult"] = [
         adaptive_age_weight_factor(int(a), int(l))
@@ -326,6 +283,15 @@ def build_players_v11(contracts_id, contracts_name):
     ]
     sk_active["w_play"] = sk_active["lag"].map(lambda l: W_PLAY[int(l)]) * sk_active["age_mult"]
     sk_active["w_fin"] = sk_active["lag"].map(lambda l: W_FIN_PEN[int(l)]) * sk_active["age_mult"]
+
+    # Environnement d'équipe 5v5 (pour neutraliser le halo QoT sur les coéquipiers d'élite)
+    s5_env = sk_active[sk_active["situation"] == "5on5"].copy()
+    s5_env["tm_ice"] = safe_col(s5_env, "icetime") * s5_env["w_play"]
+    s5_env["tm_xgf"] = safe_col(s5_env, "OnIce_F_xGoals") * s5_env["w_play"]
+    s5_env["tm_xga"] = safe_col(s5_env, "OnIce_A_xGoals") * s5_env["w_play"]
+    tm_grp = s5_env.groupby("tm_norm", as_index=True).agg({"tm_ice": "sum", "tm_xgf": "sum", "tm_xga": "sum"})
+    tm_xgf60_map = ((tm_grp["tm_xgf"] * 3600.0) / tm_grp["tm_ice"].clip(lower=1.0)).to_dict()
+    tm_xga60_map = ((tm_grp["tm_xga"] * 3600.0) / tm_grp["tm_ice"].clip(lower=1.0)).to_dict()
 
     def agg_situation(sit: str):
         sub = sk_active[sk_active["situation"] == sit].copy()
@@ -340,9 +306,9 @@ def build_players_v11(contracts_id, contracts_name):
         sub["wp_off_xga"] = safe_col(sub, "OffIce_A_xGoals") * wp
         sub["wp_a1"] = safe_col(sub, "I_F_primaryAssists") * wp
         sub["wp_g"] = safe_col(sub, "I_F_goals") * wp
+        sub["wp_ixg"] = safe_col(sub, "I_F_xGoals") * wp
         sub["wp_fow"] = safe_col(sub, "faceoffsWon") * wp
         sub["wp_fol"] = safe_col(sub, "faceoffsLost") * wp
-        # Composantes à mémoire moyenne (5 ans) : Finition & Pénalités
         sub["wf_ice"] = safe_col(sub, "icetime") * wf
         sub["wf_ixg"] = safe_col(sub, "I_F_xGoals") * wf
         sub["wf_g"] = safe_col(sub, "I_F_goals") * wf
@@ -354,7 +320,7 @@ def build_players_v11(contracts_id, contracts_name):
             "wp_ice": "sum", "wp_gp": "sum",
             "wp_xgf": "sum", "wp_xga": "sum",
             "wp_off_xgf": "sum", "wp_off_xga": "sum",
-            "wp_a1": "sum", "wp_g": "sum",
+            "wp_a1": "sum", "wp_g": "sum", "wp_ixg": "sum",
             "wp_fow": "sum", "wp_fol": "sum",
             "wf_ice": "sum", "wf_ixg": "sum", "wf_g": "sum",
             "wf_pen_t": "sum", "wf_pen_d": "sum",
@@ -397,12 +363,20 @@ def build_players_v11(contracts_id, contracts_name):
         rpk = gpk.loc[pid] if pid in gpk.index else None
         rall = gall.loc[pid] if pid in gall.index else None
 
-        # 1. EVO (5v5 Création + Finition 5 ans)
+        # Ajustement d'environnement d'équipe (halo QoT) : neutralise le boost artificiel des coéquipiers
+        tm_off_halo = (tm_xgf60_map.get(tm, lg_5v5_xgf60) - lg_5v5_xgf60) * (0.42 if is_d else 0.30)
+        tm_def_halo = (lg_5v5_xga60 - tm_xga60_map.get(tm, lg_5v5_xga60)) * 0.32
+
+        # 1. EVO (Vrai WAR au-dessus du remplacement : Création + Individuel + Finition 5 ans)
         ice5 = float(r5["wp_ice"]) if r5 is not None else 0.0
         ice5_f = float(r5["wf_ice"]) if r5 is not None else 0.0
         xgf60 = rate60(float(r5["wp_xgf"]), ice5, 18000.0, lg_5v5_xgf60) if r5 is not None else lg_5v5_xgf60
+        adj_xgf_diff = (xgf60 - lg_5v5_xgf60) - tm_off_halo
+
+        ixg60 = rate60(float(r5["wp_ixg"]), ice5, 18000.0, 0.72 if not is_d else 0.25) if r5 is not None else (0.72 if not is_d else 0.25)
         fin_diff = ((float(r5["wf_g"]) - float(r5["wf_ixg"])) * 3600.0) / (ice5_f + 42000.0) if r5 is not None else 0.0
-        prim_60 = rate60(float(r5["wp_g"]) + float(r5["wp_a1"]), ice5, 22000.0, 1.05 if not is_d else 0.45) if r5 is not None else 0.7
+        prim_avg = 1.05 if not is_d else 0.42
+        prim_60 = rate60(float(r5["wp_g"]) + float(r5["wp_a1"]), ice5, 22000.0, prim_avg) if r5 is not None else prim_avg
 
         off_rel = 0.0
         if r5 is not None and (r5["wp_off_xgf"] + r5["wp_off_xga"]) > 0:
@@ -410,32 +384,43 @@ def build_players_v11(contracts_id, contracts_name):
             off_pct = float(r5["wp_off_xgf"]) / max(0.01, float(r5["wp_off_xgf"] + r5["wp_off_xga"]))
             off_rel = (on_pct - off_pct) * (ice5 / (ice5 + 24000.0))
 
-        proj_5v5_hrs = min(26.0, max(6.0, (ice_cur / max(1, gp_cur)) * 0.78 * GAMES_IN_SEASON / 3600.0))
-        evo_goals = ((xgf60 - lg_5v5_xgf60) * 0.42 + fin_diff * 0.72 + (prim_60 - (1.05 if not is_d else 0.45)) * 0.35 + off_rel * 2.2) * (proj_5v5_hrs / 3.0)
-        evo_war = evo_goals / GOALS_PER_WIN
+        proj_5v5_hrs = min(25.5, max(5.5, (ice_cur / max(1, gp_cur)) * 0.78 * GAMES_IN_SEASON / 3600.0))
+        rep_evo_rate = 0.16 if not is_d else 0.14
+        evo_rate = (
+            adj_xgf_diff * 0.20
+            + (ixg60 - (0.72 if not is_d else 0.25)) * 0.35
+            + fin_diff * 0.62
+            + (prim_60 - prim_avg) * 0.26
+            + off_rel * 1.90
+            + rep_evo_rate
+        )
+        evo_war = (evo_rate * proj_5v5_hrs) / GOALS_PER_WIN
 
-        # 2. EVD (5v5 Suppression)
+        # 2. EVD (Vrai WAR défensif 5v5)
         xga60 = rate60(float(r5["wp_xga"]), ice5, 20000.0, lg_5v5_xga60) if r5 is not None else lg_5v5_xga60
-        evd_goals = ((lg_5v5_xga60 - xga60) * 0.58 + off_rel * 1.4) * (proj_5v5_hrs / 3.0)
-        evd_war = evd_goals / GOALS_PER_WIN
+        adj_xga_diff = (lg_5v5_xga60 - xga60) - tm_def_halo
+        rep_evd_rate = 0.14 if not is_d else 0.16
+        evd_rate = adj_xga_diff * (0.34 if is_d else 0.26) + off_rel * 1.15 + rep_evd_rate
+        evd_war = (evd_rate * proj_5v5_hrs) / GOALS_PER_WIN
 
-        # 3. PPO (5v4)
+        # 3. PPO (Avantage numérique 5v4)
         ice_pp = float(rpp["wp_ice"]) if rpp is not None else 0.0
         pp_xgf60 = rate60(float(rpp["wp_xgf"]), ice_pp, 5400.0, lg_pp_xgf60) if rpp is not None else lg_pp_xgf60
+        pp_prim60 = rate60(float(rpp["wp_g"]) + float(rpp["wp_a1"]), ice_pp, 5400.0, 2.8) if rpp is not None else 2.8
         w_gp_all = max(1.0, float(rall["wp_gp"]) if rall is not None else 1.0)
         proj_pp_hrs = min(5.5, (ice_pp / w_gp_all) * GAMES_IN_SEASON / 3600.0)
-        ppo_war = ((pp_xgf60 - lg_pp_xgf60) * 0.45 * proj_pp_hrs) / GOALS_PER_WIN
+        ppo_war = (((pp_xgf60 - lg_pp_xgf60) * 0.28 + (pp_prim60 - 2.8) * 0.22 + 0.18) * proj_pp_hrs) / GOALS_PER_WIN
 
-        # 4. PKD (4v5)
+        # 4. PKD (Désavantage numérique 4v5)
         ice_pk = float(rpk["wp_ice"]) if rpk is not None else 0.0
         pk_xga60 = rate60(float(rpk["wp_xga"]), ice_pk, 5400.0, lg_pk_xga60) if rpk is not None else lg_pk_xga60
         proj_pk_hrs = min(4.5, (ice_pk / w_gp_all) * GAMES_IN_SEASON / 3600.0)
-        pkd_war = ((lg_pk_xga60 - pk_xga60) * 0.45 * proj_pk_hrs) / GOALS_PER_WIN
+        pkd_war = (((lg_pk_xga60 - pk_xga60) * 0.34 + 0.12) * proj_pk_hrs) / GOALS_PER_WIN
 
         # 5. PEN (Discipline nette 5 ans)
         ice_all_f = float(rall["wf_ice"]) if rall is not None else 0.0
         net_pen60 = ((float(rall["wf_pen_d"]) - float(rall["wf_pen_t"])) * 3600.0) / (ice_all_f + 36000.0) if rall is not None else 0.0
-        pen_war = (net_pen60 * 0.16 * (proj_5v5_hrs + proj_pp_hrs + proj_pk_hrs)) / GOALS_PER_WIN
+        pen_war = (net_pen60 * 0.17 * (proj_5v5_hrs + proj_pp_hrs + proj_pk_hrs)) / GOALS_PER_WIN
 
         # 6. FO (Mises en jeu)
         fow = float(rall["wp_fow"]) if rall is not None else 0.0
@@ -445,19 +430,19 @@ def build_players_v11(contracts_id, contracts_name):
         if fo_tot >= 40:
             fo_pct_shrunk = (fow + 150.0) / (fo_tot + 300.0)
             proj_fo = (fo_tot / w_gp_all) * GAMES_IN_SEASON
-            fo_war = ((fo_pct_shrunk - 0.50) * proj_fo * 0.014) / GOALS_PER_WIN
+            fo_war = ((fo_pct_shrunk - 0.50) * proj_fo * 0.015) / GOALS_PER_WIN
 
-        # Aging Shift Bayésien (ajustement léger du prior selon la courbe d'âge)
         age_adj = aging_shift_war(age, "D" if is_d else "F") * (1.0 - min(0.75, gp_cur / GAMES_IN_SEASON))
         evo_war += age_adj * 0.65
         evd_war += age_adj * 0.35
 
         total_war = evo_war + evd_war + ppo_war + pkd_war + pen_war + fo_war
         gp_5y = float(rall["tot_gp_5y"]) if rall is not None else float(gp_cur)
-        ci_ovr = round(max(1.0, min(9.5, 1.0 + 8.0 / math.sqrt(max(1.0, gp_5y / 14.0)))), 1)
+        ci_ovr = round(max(0.8, min(9.0, 0.8 + 6.8 / math.sqrt(max(1.0, gp_5y / 14.0)))), 1)
 
         c_info = contracts_id.get(pid) or contracts_name.get(norm_name_key(row.get("name", ""))) or {}
-        mv = round(max(0.8, 1.35 + total_war * 2.15), 1)
+        # Market Value réaliste : Replacement = $0.9M, +2 WAR = $4.6M, +5.5 WAR = $11.5M
+        mv = round(max(0.85, 0.90 + max(0.0, total_war) * 1.90), 1)
 
         skater_rows.append({
             "id": pid,
@@ -492,12 +477,15 @@ def build_players_v11(contracts_id, contracts_name):
         })
 
     df_out_sk = pd.DataFrame(skater_rows)
+    df_out_sk["ovr"] = 50
+    df_out_sk["off"] = 50
+    df_out_sk["def"] = 50
     for mask in [df_out_sk["pos"] != "D", df_out_sk["pos"] == "D"]:
-        df_out_sk.loc[mask, "ovr"] = to_percentile(df_out_sk.loc[mask, "war"]).round().astype(int)
-        df_out_sk.loc[mask, "off"] = to_percentile(df_out_sk.loc[mask, "raw_off"]).round().astype(int)
-        df_out_sk.loc[mask, "def"] = to_percentile(df_out_sk.loc[mask, "raw_def"]).round().astype(int)
+        df_out_sk.loc[mask, "ovr"] = to_percentile(df_out_sk.loc[mask, "war"]).astype(int)
+        df_out_sk.loc[mask, "off"] = to_percentile(df_out_sk.loc[mask, "raw_off"]).astype(int)
+        df_out_sk.loc[mask, "def"] = to_percentile(df_out_sk.loc[mask, "raw_def"]).astype(int)
 
-    # --- GARDIENS (Bayésien 5 ans mémoire longue : 34/26/18/13/9%) ---
+    # --- GARDIENS (Bayésien 5 ans + niveau de remplacement AHL = -0.0065 buts/tir) ---
     goalie_rows = []
     if not gk_all.empty:
         cur_gk = gk_all[(gk_all["season_yr"] == SEASON_YEAR) & (gk_all["situation"] == "all")].copy()
@@ -543,19 +531,20 @@ def build_players_v11(contracts_id, contracts_name):
             gp_5y = float(rg["tot_gp_5y"]) if rg is not None else float(gp_cur)
 
             gsax_raw = (float(rg["w_xg"]) - float(rg["w_ga"])) if rg is not None else 0.0
-            # Shrinkage Bayésien gardiens (prior fort = 1400 tirs pondérés sur 5 ans)
             gsax_per_shot = gsax_raw / (w_sog + 1400.0)
-            proj_shots = min(1850.0, max(750.0, (w_sog / max(1.0, w_gp)) * 52.0))
+            proj_shots = min(1750.0, max(700.0, (w_sog / max(1.0, w_gp)) * 50.0))
             gsax_84 = gsax_per_shot * proj_shots
+            # Remplacement gardien : un #1 moyen vaut ~+1.5 WAR au-dessus d'un rappel AHL
+            rep_goals = 0.0062 * proj_shots
             age_adj = aging_shift_war(age, "G") * (1.0 - min(0.70, gp_cur / 55.0))
-            g_war = (gsax_84 / GOALS_PER_WIN) + age_adj
+            g_war = ((gsax_84 + rep_goals) / GOALS_PER_WIN) + age_adj
 
             hd_diff = (float(rg["w_hd_xg"]) - float(rg["w_hd_ga"])) / (w_sog * 0.25 + 350.0) if rg is not None else 0.0
             sv_pct = 1.0 - (float(rg["w_ga"]) / max(1.0, w_sog)) if rg is not None else 0.900
-            ci_ovr = round(max(1.5, min(10.5, 1.5 + 8.5 / math.sqrt(max(1.0, gp_5y / 12.0)))), 1)
+            ci_ovr = round(max(1.2, min(9.5, 1.2 + 7.2 / math.sqrt(max(1.0, gp_5y / 12.0)))), 1)
 
             c_info = contracts_id.get(pid) or contracts_name.get(norm_name_key(row.get("name", ""))) or {}
-            mv = round(max(0.8, 1.5 + g_war * 1.95), 1)
+            mv = round(max(0.85, 0.90 + max(0.0, g_war) * 1.75), 1)
 
             goalie_rows.append({
                 "id": pid,
@@ -580,25 +569,29 @@ def build_players_v11(contracts_id, contracts_name):
 
     df_out_gk = pd.DataFrame(goalie_rows)
     if not df_out_gk.empty:
-        df_out_gk["ovr"] = to_percentile(df_out_gk["war"]).round().astype(int)
-        df_out_gk["off"] = to_percentile(df_out_gk["gsax84"]).round().astype(int)
-        df_out_gk["def"] = to_percentile(df_out_gk["raw_hd"]).round().astype(int)
+        df_out_gk["ovr"] = to_percentile(df_out_gk["war"]).astype(int)
+        df_out_gk["off"] = to_percentile(df_out_gk["gsax84"]).astype(int)
+        df_out_gk["def"] = to_percentile(df_out_gk["raw_hd"]).astype(int)
 
     sk_clean = df_out_sk.drop(columns=["raw_off", "raw_def"]).to_dict(orient="records")
     gk_clean = df_out_gk.drop(columns=["raw_hd"]).to_dict(orient="records") if not df_out_gk.empty else []
     players_all = sk_clean + gk_clean
+    for p in players_all:
+        p["ovr"] = int(p["ovr"])
+        p["off"] = int(p["off"])
+        p["def"] = int(p["def"])
     players_all.sort(key=lambda x: x["war"], reverse=True)
-    print(f"[INFO] V11.1 Bayesian 5-Yr Players computed: {len(sk_clean)} skaters + {len(gk_clean)} goalies")
     return players_all
 
 
 # ============================================================================
-# 4. SIMULATEUR MONTE CARLO 10 000 SAISONS (VRAI CALENDRIER RESTANT)
+# 4. MONTE CARLO 10 000 SAISONS CALIBRÉ + PLAYOFF LEVERAGE DU JOUR
 # ============================================================================
 
-def sim_best_of_7(t1_idx, t2_idx, strength, rng):
-    diff = strength[t1_idx] - strength[t2_idx]
-    p_game = 1.0 / (1.0 + np.exp(-(0.06 + 0.40 * diff)))
+def sim_best_of_7(t1_idx, t2_idx, sim_strength, row_idx, rng):
+    diff = sim_strength[row_idx, t1_idx] - sim_strength[row_idx, t2_idx]
+    # Pente playoffs réaliste NHL : +1 SD ≈ 56% par match -> ~64% sur une série 4 de 7
+    p_game = 1.0 / (1.0 + np.exp(-(0.05 + 0.24 * diff)))
     q = 1.0 - p_game
     p_series = (p_game ** 4) * (1.0 + 4.0 * q + 10.0 * (q ** 2) + 20.0 * (q ** 3))
     t1_wins = rng.random(len(t1_idx)) < p_series
@@ -606,7 +599,6 @@ def sim_best_of_7(t1_idx, t2_idx, strength, rng):
 
 
 def run_monte_carlo_season(players_all):
-    print("[INFO] Fetching live NHL standings & remaining schedule...")
     stand_json = fetch_json("https://api-web.nhle.com/v1/standings/now")
     if not stand_json or "standings" not in stand_json:
         raise RuntimeError("Impossible de lire api-web.nhle.com/v1/standings/now")
@@ -661,11 +653,13 @@ def run_monte_carlo_season(players_all):
     raw_xg = np.array([x["xgfPct"] for x in teams], dtype=float)
     raw_gd = np.array([x["gd"] / max(1, x["gp"]) for x in teams], dtype=float)
 
-    def zscore(a):
+    def zscore_soft(a):
         sd = np.std(a)
-        return (a - np.mean(a)) / sd if sd > 1e-6 else np.zeros_like(a)
+        z = (a - np.mean(a)) / sd if sd > 1e-6 else np.zeros_like(a)
+        # Plafond doux tanh : empêche une équipe chaude en décembre d'écraser les probabilités
+        return 2.4 * np.tanh(z / 2.4)
 
-    strength = 0.45 * zscore(raw_war) + 0.35 * zscore(raw_xg) + 0.20 * zscore(raw_gd)
+    strength = 0.50 * zscore_soft(raw_war) + 0.32 * zscore_soft(raw_xg) + 0.18 * zscore_soft(raw_gd)
 
     rem_games_by_id = {}
     team_dates = {t["t"]: set() for t in teams}
@@ -696,27 +690,35 @@ def run_monte_carlo_season(players_all):
         except Exception:
             return 0.0
 
+    # Identifier la date exacte de la prochaine soirée NHL (pour le Playoff Leverage Index)
+    today_et = (_NOW_UTC - timedelta(hours=5)).strftime("%Y-%m-%d")
+    future_dates = sorted({v[2] for v in rem_games_by_id.values() if v[2] >= today_et})
+    slate_date = future_dates[0] if future_dates else today_et
+
     rem_games = []
     opp_strength_sum = np.zeros(n_teams)
     opp_games_cnt = np.zeros(n_teams)
 
     for gid, (hi, ai, gdate, hab, aab) in rem_games_by_id.items():
-        rem_games.append((hi, ai, is_b2b(hab, gdate), is_b2b(aab, gdate)))
+        hb, ab2 = is_b2b(hab, gdate), is_b2b(aab, gdate)
+        rem_games.append((gid, hi, ai, hb, ab2, gdate, hab, aab))
         opp_strength_sum[hi] += strength[ai]
         opp_games_cnt[hi] += 1
         opp_strength_sum[ai] += strength[hi]
         opp_games_cnt[ai] += 1
 
-    print(f"[INFO] Simulating {N_SIMS:,} seasons across {len(rem_games)} remaining NHL games...")
     rng = np.random.default_rng(42)
+    # Incertitude de reste de saison par univers simulé (blessures, gardiens, deadline)
+    sim_strength = strength[None, :] + rng.normal(0.0, 0.30, (N_SIMS, n_teams))
 
     pts_mat = np.tile(np.array([x["pts"] for x in teams], dtype=np.float32), (N_SIMS, 1))
     rw_mat = np.tile(np.array([x["rw"] for x in teams], dtype=np.float32), (N_SIMS, 1))
+    slate_outcomes = []
 
-    for hi, ai, hb, ab2 in rem_games:
-        logit = 0.22 + 0.38 * (strength[hi] - strength[ai]) - 0.14 * hb + 0.14 * ab2
-        p_home = 1.0 / (1.0 + math.exp(-logit))
-        p_ot = 0.23 - 0.04 * abs(p_home - 0.5)
+    for gid, hi, ai, hb, ab2, gdate, hab, aab in rem_games:
+        logit = 0.18 + 0.25 * (sim_strength[:, hi] - sim_strength[:, ai]) - 0.12 * hb + 0.12 * ab2
+        p_home = 1.0 / (1.0 + np.exp(-logit))
+        p_ot = 0.23 - 0.04 * np.abs(p_home - 0.5)
 
         h_win = rng.random(N_SIMS) < p_home
         is_ot = rng.random(N_SIMS) < p_ot
@@ -725,6 +727,14 @@ def run_monte_carlo_season(players_all):
         pts_mat[:, ai] += np.where(~h_win, 2.0, np.where(is_ot, 1.0, 0.0))
         rw_mat[:, hi] += (h_win & (~is_ot)).astype(np.float32)
         rw_mat[:, ai] += ((~h_win) & (~is_ot)).astype(np.float32)
+
+        if gdate == slate_date:
+            slate_outcomes.append({
+                "gid": gid, "date": gdate, "hi": hi, "ai": ai, "h": hab, "a": aab,
+                "hB2b": bool(hb), "aB2b": bool(ab2),
+                "pHome": round(float(np.mean(p_home) * 100.0), 1),
+                "hWinVec": h_win,
+            })
 
     tb_mat = pts_mat + rw_mat * 0.01 + rng.uniform(0.0, 0.001, (N_SIMS, n_teams))
     made_po = np.zeros((N_SIMS, n_teams), dtype=bool)
@@ -758,26 +768,48 @@ def run_monte_carlo_season(players_all):
         opp_d1 = np.where(d1_better, wc2, wc1)
         opp_d2 = np.where(d1_better, wc1, wc2)
 
-        r1_a = sim_best_of_7(d1_1, opp_d1, strength, rng)
-        r1_b = sim_best_of_7(d1_2, d1_3, strength, rng)
-        r1_c = sim_best_of_7(d2_1, opp_d2, strength, rng)
-        r1_d = sim_best_of_7(d2_2, d2_3, strength, rng)
+        r1_a = sim_best_of_7(d1_1, opp_d1, sim_strength, row_idx, rng)
+        r1_b = sim_best_of_7(d1_2, d1_3, sim_strength, row_idx, rng)
+        r1_c = sim_best_of_7(d2_1, opp_d2, sim_strength, row_idx, rng)
+        r1_d = sim_best_of_7(d2_2, d2_3, sim_strength, row_idx, rng)
         for arr in (r1_a, r1_b, r1_c, r1_d):
             made_r2[row_idx, arr] = True
 
-        r2_1 = sim_best_of_7(r1_a, r1_b, strength, rng)
-        r2_2 = sim_best_of_7(r1_c, r1_d, strength, rng)
+        r2_1 = sim_best_of_7(r1_a, r1_b, sim_strength, row_idx, rng)
+        r2_2 = sim_best_of_7(r1_c, r1_d, sim_strength, row_idx, rng)
         made_cf[row_idx, r2_1] = True
         made_cf[row_idx, r2_2] = True
 
-        conf_champ = sim_best_of_7(r2_1, r2_2, strength, rng)
+        conf_champ = sim_best_of_7(r2_1, r2_2, sim_strength, row_idx, rng)
         made_scf[row_idx, conf_champ] = True
         return conf_champ
 
     east_champ = sim_conference("A", "M")
     west_champ = sim_conference("C", "P")
-    cup_winner = sim_best_of_7(east_champ, west_champ, strength, rng)
+    cup_winner = sim_best_of_7(east_champ, west_champ, sim_strength, row_idx, rng)
     won_cup[row_idx, cup_winner] = True
+
+    # Calcul exact du Playoff Leverage Index pour chaque match de la soirée
+    leverage_games = []
+    for g in slate_outcomes:
+        hw = g["hWinVec"]
+        hi, ai = g["hi"], g["ai"]
+        h_swing = (np.mean(made_po[hw, hi]) - np.mean(made_po[~hw, hi])) * 100.0 if (hw.any() and (~hw).any()) else 0.0
+        a_swing = (np.mean(made_po[~hw, ai]) - np.mean(made_po[hw, ai])) * 100.0 if (hw.any() and (~hw).any()) else 0.0
+        leverage_games.append({
+            "gid": g["gid"],
+            "date": g["date"],
+            "away": g["a"],
+            "home": g["h"],
+            "aWinPct": round(100.0 - g["pHome"], 1),
+            "hWinPct": g["pHome"],
+            "aB2b": g["aB2b"],
+            "hB2b": g["hB2b"],
+            "aPoSwing": round(float(a_swing), 1),
+            "hPoSwing": round(float(h_swing), 1),
+            "totalLeverage": round(float(abs(a_swing) + abs(h_swing)), 1),
+        })
+    leverage_games.sort(key=lambda x: -x["totalLeverage"])
 
     non_po_tb = np.where(made_po, 9999.0, tb_mat)
     draft_ord = np.argsort(non_po_tb, axis=1)[:, :16]
@@ -819,18 +851,18 @@ def run_monte_carlo_season(players_all):
         })
 
     out_teams.sort(key=lambda x: (-x["projPts"], -x["cupPct"]))
-    return out_teams, len(rem_games)
+    return out_teams, len(rem_games), slate_date, leverage_games
 
 
 def main():
     os.makedirs("data", exist_ok=True)
     contracts_id, contracts_name = load_contracts_map()
     players_all = build_players_v11(contracts_id, contracts_name)
-    teams_mc, rem_games_cnt = run_monte_carlo_season(players_all)
+    teams_mc, rem_games_cnt, slate_date, leverage_games = run_monte_carlo_season(players_all)
 
     now_utc = _NOW_UTC.strftime("%Y-%m-%dT%H:%M:%SZ")
     meta = {
-        "version": "V11.1-BAYESIAN-5YR",
+        "version": "V11.2-BAYESIAN-5YR-CAL",
         "season": SEASON_ID,
         "rolling_window": ROLLING_YEARS,
         "updated_utc": now_utc,
@@ -838,8 +870,10 @@ def main():
         "teams_count": len(teams_mc),
         "simulations": N_SIMS,
         "remaining_games": rem_games_cnt,
+        "slate_date": slate_date,
+        "top_leverage_game": leverage_games[0] if leverage_games else None,
         "top3_cup": [{"t": x["t"], "cupPct": x["cupPct"], "projPts": x["projPts"]} for x in sorted(teams_mc, key=lambda k: -k["cupPct"])[:3]],
-        "top5_war": [{"n": x["n"], "t": x["t"], "age": x["age"], "war": x["war"], "ovr": x["ovr"], "ci": x["ci"]} for x in players_all[:5]],
+        "top5_war": [{"n": x["n"], "t": x["t"], "pos": x["pos"], "age": x["age"], "war": x["war"], "mv": x["mv"], "ovr": x["ovr"], "ci": x["ci"]} for x in players_all[:5]],
     }
 
     with open("data/v11_meta.json", "w", encoding="utf-8") as f:
@@ -848,8 +882,10 @@ def main():
         json.dump({"updated_utc": now_utc, "window": ROLLING_YEARS, "players": players_all}, f, ensure_ascii=False, separators=(",", ":"))
     with open("data/v11_teams_mc.json", "w", encoding="utf-8") as f:
         json.dump({"updated_utc": now_utc, "sims": N_SIMS, "teams": teams_mc}, f, ensure_ascii=False, indent=2)
+    with open("data/v11_leverage.json", "w", encoding="utf-8") as f:
+        json.dump({"updated_utc": now_utc, "slate_date": slate_date, "games": leverage_games}, f, ensure_ascii=False, indent=2)
 
-    print(f"[DONE] V11.1 build complete! Window={ROLLING_YEARS} | Top Cup={meta['top3_cup']} | Top WAR={meta['top5_war'][:3]}")
+    print(f"[DONE] V11.2 complete! Top Cup={meta['top3_cup']} | Top WAR={meta['top5_war'][:3]}")
 
 
 if __name__ == "__main__":
