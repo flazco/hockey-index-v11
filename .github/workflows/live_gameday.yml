@@ -2,15 +2,15 @@ name: Hockey Index V11 Live Game-Night Engine
 
 on:
   schedule:
-    - cron: '*/10 0-6,17-23 * * *' # Toutes les 10 min pendant la fenêtre des matchs NHL (18h00 -> 07h50 CET)
-  workflow_dispatch:               # Bouton 1 clic pour forcer un rafraîchissement live
+    - cron: '*/10 0-6,17-23 * * *' # Toutes les 10 min pendant les matchs NHL (18h00 -> 07h50 CET)
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: hockey-index-v11-git
-  cancel-in-progress: false
+  group: hockey-index-v11-live
+  cancel-in-progress: true
 
 jobs:
   live-refresh:
@@ -28,16 +28,30 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run Live Game-Night Engine
-        run: python engine/v11_live_engine.py
-
-      - name: Commit & push live JSON if updated
+      - name: Run Live Game-Night Engine & push to live-data branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git config user.name "hockey-index-bot"
-          git config user.email "bot@hockey-index.local"
-          git add data/v11_live.json
-          if ! git diff --staged --quiet; then
+          mkdir -p data
+          git fetch origin live-data:refs/remotes/origin/live-data 2>/dev/null || true
+          git show origin/live-data:v11_live.json > data/v11_live.json 2>/dev/null || rm -f data/v11_live.json
+          BEFORE_HASH=$(sha256sum data/v11_live.json 2>/dev/null | awk '{print $1}' || echo "none")
+
+          python engine/v11_live_engine.py
+
+          AFTER_HASH=$(sha256sum data/v11_live.json 2>/dev/null | awk '{print $1}' || echo "none")
+          if [ "$AFTER_HASH" != "none" ] && [ "$AFTER_HASH" != "$BEFORE_HASH" ]; then
+            rm -rf /tmp/live-repo
+            mkdir -p /tmp/live-repo
+            cp data/v11_live.json /tmp/live-repo/v11_live.json
+            cd /tmp/live-repo
+            git init -b live-data
+            git config user.name "hockey-index-bot"
+            git config user.email "bot@hockey-index.local"
+            git add v11_live.json
             git commit -m "live(v11): game-night update"
-            git pull --rebase origin main
-            git push
+            git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            git push --force origin live-data
+          else
+            echo "[LIVE] No change in v11_live.json, skipping push."
           fi
