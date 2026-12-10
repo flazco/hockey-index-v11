@@ -1,7 +1,7 @@
 {
   "version": "V11.3-PBP-RAPM-SPATIAL",
   "season": "20262027",
-  "updated_utc": "2026-12-10T09:13:39Z",
+  "updated_utc": "2026-12-10T09:37:31Z",
   "games_indexed": 498,
   "xg_model": {
     "model": "HistGradientBoosting",
