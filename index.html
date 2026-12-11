@@ -493,28 +493,44 @@
     /* FULL ROSTER IMPACT ROWS */
     .roster-list { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
     .r-row {
-      display: grid; grid-template-columns: 215px 50px 56px 52px 74px 48px 1fr 54px;
-      align-items: center; gap: 7px; padding: 2px 6px; border-bottom: 1px solid #ECEEF2; font-size: 10.4px;
+      display: grid; grid-template-columns: 205px 50px 56px 52px 76px 46px 1fr 56px;
+      align-items: center; gap: 7px; padding: 2px 8px; border-bottom: 1px solid #ECEEF2; font-size: 10.4px;
+      border-radius: 4px;
     }
+    .r-row.no5 { grid-template-columns: 225px 56px 64px 60px 1fr 58px; }
+    .r-row:nth-child(even):not(.hdr-row):not(.gk-row) { background: #FAFAFB; }
+    .r-row.gk-row { background: linear-gradient(90deg, #FFFBEB 0%, #FFFFFF 70%); border-bottom: 1.5px solid #FDE68A; }
     .r-row.hdr-row {
-      background: var(--sub-bg); border-bottom: 1.5px solid #D1D5DB; font-size: 8.3px; font-weight: 900;
-      color: var(--mut); padding: 5px 6px; letter-spacing: 0.4px; flex-shrink: 0;
+      background: var(--sub-bg); border-bottom: 1.5px solid #D1D5DB; font-size: 8.2px; font-weight: 900;
+      color: var(--mut); padding: 5px 8px; letter-spacing: 0.45px; flex-shrink: 0; border-radius: 5px 5px 0 0;
     }
     .r-row:last-child { border-bottom: none; }
     .r-row.pos-sep { border-top: 1.5px dashed #9CA3AF; padding-top: 4px; }
+    .pos-tag.pos-d { background: #EFF6FF; color: var(--c-blue); }
+    .pos-tag.pos-g { background: #FEF3C7; color: #92400E; }
+    .gs-leg { display: inline-flex; align-items: center; gap: 9px; font-size: 8.2px; font-weight: 800; color: var(--steel); }
+    .gs-leg-i { display: inline-flex; align-items: center; gap: 4px; }
+    .gs-leg-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+    .gs-scale-hdr { position: relative; height: 14px; }
+    .gs-scale-lbl {
+      position: absolute; top: 1px; transform: translateX(-50%);
+      font-size: 7.8px; font-weight: 900; color: var(--mut);
+    }
+    .gs-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: #E5E7EB; }
     .split-row {
       display: grid; grid-template-columns: 158px 46px 40px 1fr 46px;
       align-items: center; gap: 6px; padding: 2px 3px; border-bottom: 1px solid #ECEEF2; font-size: 9.8px;
     }
     .split-row:last-child { border-bottom: none; }
-    .gs-axis { position: relative; height: 12px; background: #F3F4F6; border-radius: 4px; overflow: hidden; border: 1px solid #E5E7EB; }
-    .gs-zero { position: absolute; top: 0; bottom: 0; width: 1.5px; background: var(--steel); }
-    .gs-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; }
+    .gs-axis { position: relative; height: 14px; background: #F3F4F6; border-radius: 4px; overflow: hidden; border: 1px solid #E5E7EB; }
+    .gs-zero { position: absolute; top: 0; bottom: 0; width: 1.5px; background: #374151; z-index: 2; }
+    .gs-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; z-index: 1; }
 
     .unit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex-shrink: 0; }
     .unit-box {
-      background: var(--sub-bg); border: 1px solid var(--bd); border-radius: 8px; padding: 8px 13px;
+      background: var(--white); border: 1px solid var(--bd); border-radius: 8px; padding: 8px 14px;
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      box-shadow: 0 1px 2px rgba(17,19,23,0.04);
     }
 
     /* KPI BOXES & MORNING BRIEFING */
@@ -2330,7 +2346,7 @@
     }
 
     /* ================= 3. POST-GAME & LIVE MODULE (5 SUB-VIEWS) ================= */
-    function renderGsBarAxis(p, zero, posScale, negScale) {
+    function renderGsBarAxis(p, zero, posScale, negScale, ticksHtml = "") {
       let bars = "";
       if (p.pos === "G") {
         const w = p.gs >= 0 ? Math.min(96 - zero, p.gs * posScale) : Math.min(zero - 2, -p.gs * negScale);
@@ -2346,7 +2362,7 @@
         if (wOffNeg > 0) bars += `<div class="gs-bar" style="left:${zero - wOffNeg}%;width:${wOffNeg}%;background:${W.orange};"></div>`;
         if (wDefNeg > 0) bars += `<div class="gs-bar" style="left:${zero - wOffNeg - wDefNeg}%;width:${wDefNeg}%;background:${W.red};"></div>`;
       }
-      return `<div class="gs-axis"><div class="gs-zero" style="left:${zero}%;"></div>${bars}</div>`;
+      return `<div class="gs-axis">${ticksHtml}<div class="gs-zero" style="left:${zero}%;"></div>${bars}</div>`;
     }
 
     function renderPostgame() {
@@ -2711,40 +2727,80 @@
         if (PG_ROSTER_SORT === "pos") rosterList.sort((a, b) => (posRank(a.pos) - posRank(b.pos)) || (b.gs - a.gs));
         else rosterList.sort((a, b) => b.gs - a.gs);
 
+        const has5v5 = rosterList.some(p => p.pos !== "G" && Number(p.toi5 || 0) > 0);
         const maxPos = Math.max(2.2, ...rosterList.map(p => Math.max(p.gs, p.gsOff, 0)));
         const maxNeg = Math.max(0.8, ...rosterList.map(p => Math.max(-p.gs, -p.gsDef, 0)));
-        const zero = Math.round(Math.max(16, Math.min(36, (maxNeg / (maxPos + maxNeg)) * 90)));
+        const zero = Math.round(Math.max(16, Math.min(34, (maxNeg / (maxPos + maxNeg)) * 88)));
         const posScale = (95 - zero) / maxPos;
-        const negScale = (zero - 3) / maxNeg;
+        const negScale = (zero - 4) / maxNeg;
+
+        const tickVals = [-3, -2, -1, 0, 1, 2, 3, 4, 5].map(v => ({
+          v,
+          left: v >= 0 ? (zero + v * posScale) : (zero + v * negScale)
+        })).filter(t => t.left >= 4 && t.left <= 96);
+
+        const ticksHtml = tickVals.filter(t => t.v !== 0)
+          .map(t => `<div class="gs-tick" style="left:${t.left.toFixed(1)}%;"></div>`).join("");
+        const scaleHdrHtml = `<div class="gs-scale-hdr">${tickVals.map(t =>
+          `<span class="gs-scale-lbl" style="left:${t.left.toFixed(1)}%;${t.v===0?"color:#111317;":""}">${t.v>0?"+"+t.v:t.v}</span>`
+        ).join("")}</div>`;
 
         const rowsHtml = rosterList.slice(0, 21).map((p, idx) => {
           const prev = rosterList[idx - 1];
           const sepCls = (PG_ROSTER_SORT === "pos" && prev && posRank(prev.pos) !== posRank(p.pos)) ? " pos-sep" : "";
+          const gkCls = p.pos === "G" ? " gk-row" : "";
+          const posCls = p.pos === "G" ? " pos-g" : (p.pos === "D" ? " pos-d" : "");
           const col = p.pos === "G" ? W.yellowOrange : (p.gs >= 0 ? W.green : W.red);
-          const toiTxt = p.toiTot || (p.toi5 ? p.toi5.toFixed(1) + "m" : "—");
+          const toiTxt = p.toiTot || (p.toi5 ? p.toi5.toFixed(1) + "m" : (p.pos === "G" ? "—" : "·"));
           const stat3 = p.pos === "G" ? `${p.sv}/${p.sogA}` : `${p.g||0}-${p.a||0}—${p.pts||0}`;
           const stat4 = p.pos === "G" ? `${p.svPct ? p.svPct.toFixed(3) : "—"}` : `${(p.ixg||0).toFixed(2)}`;
           const stat5 = p.pos === "G" ? `GSAx ${p.gsax>=0?"+":""}${p.gsax}` : (p.toi5 > 0 ? `${p.oiXgf.toFixed(1)} / ${p.oiXga.toFixed(1)}` : "—");
           const stat6 = p.pos === "G" ? "—" : (p.oiGf != null ? `${p.oiGf}-${p.oiGa}` : "—");
           const gfCol = (p.oiGf || 0) > (p.oiGa || 0) ? W.green : ((p.oiGf || 0) < (p.oiGa || 0) ? W.red : "#6B7280");
-          return `<div class="r-row${sepCls}">
-            <div style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="pos-tag">${esc(p.pos)}</span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.n)}</b></div>
-            <div class="num" style="color:#4B5563;">${esc(toiTxt)}</div>
+          const gsBadge = p.pos === "G" && !has5v5 ? ` <span style="font-size:8.4px;color:${W.yellowOrange};font-weight:800;">(${p.gsax>=0?"+":""}${p.gsax} GSAx)</span>` : "";
+
+          return `<div class="r-row${has5v5?"":" no5"}${sepCls}${gkCls}">
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="pos-tag${posCls}">${esc(p.pos)}</span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.n)}${gsBadge}</b></div>
+            <div class="num" style="color:${toiTxt==="·"?"#D1D5DB":"#4B5563"};">${esc(toiTxt)}</div>
             <div class="num" style="color:#111317;">${stat3}</div>
             <div class="num" style="color:#374151;">${stat4}</div>
-            <div class="num" style="font-size:9.5px;color:#4B5563;">${stat5}</div>
-            <div class="num" style="font-size:9.5px;color:${gfCol};font-weight:800;">${stat6}</div>
-            ${renderGsBarAxis(p, zero, posScale, negScale)}
-            <div class="num" style="font-weight:900;color:${col};">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</div>
+            ${has5v5 ? `<div class="num" style="font-size:9.5px;color:#4B5563;">${stat5}</div><div class="num" style="font-size:9.5px;color:${gfCol};font-weight:800;">${stat6}</div>` : ""}
+            ${renderGsBarAxis(p, zero, posScale, negScale, ticksHtml)}
+            <div class="num" style="font-weight:900;color:${col};font-size:11px;">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</div>
           </div>`;
         }).join("");
 
+        const skaters = rosterList.filter(p => p.pos !== "G");
+        const topSk = skaters.slice().sort((a, b) => b.gs - a.gs)[0];
+        const sumOff = skaters.reduce((s, p) => s + Number(p.gsOff || 0), 0);
+        const sumDef = skaters.reduce((s, p) => s + Number(p.gsDef || 0), 0);
+        const sumTot = rosterList.reduce((s, p) => s + Number(p.gs || 0), 0);
+        const gkMain = rosterList.find(p => p.pos === "G");
+
         const units = (g.topUnits && g.topUnits[isHome ? "home" : "away"]) || {};
-        const unitBox = (title, u) => u ? `
+        const unitBox = (title, u, fallbackHtml) => u ? `
           <div class="unit-box" style="border-left:3.5px solid ${tmCol};">
             <div><div style="font-size:8px;font-weight:900;color:#6B7280;letter-spacing:0.5px;">${title}</div><div style="font-size:12px;font-weight:900;color:#111317;margin-top:2px;">${esc(u.names)}</div></div>
             <div style="text-align:right;font-size:10.5px;font-weight:900;"><span style="color:${W.green};">${u.xgf} xGF</span> / <span style="color:${W.red};">${u.xga} xGA</span><div style="font-size:8.5px;color:#6B7280;font-weight:700;">${u.toi} min 5v5</div></div>
-          </div>` : `<div class="unit-box"><span style="font-size:10px;color:#9CA3AF;">${title}: insufficient 5v5 TOI</span></div>`;
+          </div>` : fallbackHtml;
+
+        const fbLeft = `<div class="unit-box" style="border-left:3.5px solid ${tmCol};">
+          <div><div style="font-size:8px;font-weight:900;color:#6B7280;letter-spacing:0.5px;">TEAM IMPACT SUMMARY</div><div style="font-size:11.8px;font-weight:900;color:#111317;margin-top:2px;">Total Game Score: <span style="color:${sumTot>=0?W.green:W.red};">${sumTot>=0?"+":""}${sumTot.toFixed(1)}</span></div></div>
+          <div style="text-align:right;font-size:10.2px;font-weight:900;"><span style="color:${W.green};">Off ${sumOff>=0?"+":""}${sumOff.toFixed(1)}</span> · <span style="color:${W.blue};">Def ${sumDef>=0?"+":""}${sumDef.toFixed(1)}</span><div style="font-size:8.2px;color:#6B7280;font-weight:700;">${skaters.length} skaters + ${gkMain ? "1 goalie" : "0G"}</div></div>
+        </div>`;
+
+        const fbRight = `<div class="unit-box" style="border-left:3.5px solid ${W.yellowOrange};">
+          <div><div style="font-size:8px;font-weight:900;color:#6B7280;letter-spacing:0.5px;">TOP PERFORMERS (${tmAb})</div><div style="font-size:11.8px;font-weight:900;color:#111317;margin-top:2px;">${topSk ? `${esc(topSk.n)} (${topSk.gs>=0?"+":""}${topSk.gs.toFixed(2)})` : "—"}</div></div>
+          <div style="text-align:right;font-size:10.2px;font-weight:900;">${gkMain ? `<span style="color:${W.yellowOrange};">${esc(gkMain.n.split(" ").slice(-1)[0])} ${gkMain.gsax>=0?"+":""}${gkMain.gsax} GSAx</span><div style="font-size:8.2px;color:#6B7280;font-weight:700;">${gkMain.sv}/${gkMain.sogA} SV (${gkMain.svPct ? gkMain.svPct.toFixed(3) : "—"})</div>` : ""}</div>
+        </div>`;
+
+        const legHtml = `<span class="gs-leg">
+          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.green};"></i>Off +</span>
+          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.blue};"></i>Def +</span>
+          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.orange};"></i>Off −</span>
+          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.red};"></i>Def −</span>
+          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.yellowOrange};"></i>Goalie</span>
+        </span>`;
 
         const tmScore = isHome ? g.hScore : g.aScore, oppScore = isHome ? g.aScore : g.hScore;
         const tmXg = isHome ? g.hXg : g.aXg, tmDtw = isHome ? g.dtwHome : g.dtwAway;
@@ -2754,15 +2810,15 @@
           `${tmScore} — ${oppScore}`, `${tmAb} ${isHome ? "HOME" : "AWAY"} · ${g.status || "FINAL"}`, [tmAb], theme, isLive)
           + `<div class="body">
               <div class="panel fill" style="gap:4px;border-top:3px solid ${tmCol};">
-                <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>${tmAb} COMPLETE LINEUP IMPACT (${PG_ROSTER_SORT==="pos"?"BY POSITION F/D/G":"BY GAME SCORE"})</span><span>GREEN=OFF+ · BLUE=DEF+ · ORANGE/RED=NEG · GOLD=G</span></div>
-                <div class="r-row hdr-row">
-                  <div>PLAYER</div><div class="num">TOI</div><div class="num">G-A-P</div><div class="num">ixG/SV%</div><div class="num">5v5 xGF/A</div><div class="num">5v5 G</div><div>GAME SCORE BREAKDOWN</div><div class="num">TOTAL</div>
+                <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>${tmAb} COMPLETE LINEUP IMPACT (${PG_ROSTER_SORT==="pos"?"BY POSITION F/D/G":"BY GAME SCORE"})</span>${legHtml}</div>
+                <div class="r-row hdr-row${has5v5?"":" no5"}">
+                  <div>PLAYER</div><div class="num">TOI</div><div class="num">G-A-P</div><div class="num">ixG/SV%</div>${has5v5 ? '<div class="num">5v5 xGF/A</div><div class="num">5v5 G</div>' : ""}${scaleHdrHtml}<div class="num">TOTAL</div>
                 </div>
                 <div class="roster-list">${rowsHtml}</div>
               </div>
               <div class="unit-grid">
-                ${unitBox("TOP 5v5 FORWARD LINE", units.line)}
-                ${unitBox("TOP 5v5 DEFENSE PAIR", units.pair)}
+                ${unitBox("TOP 5v5 FORWARD LINE", units.line, fbLeft)}
+                ${unitBox("TOP 5v5 DEFENSE PAIR", units.pair, fbRight)}
               </div>
             </div>`
           + footerHtml(`${tmAb} Full Roster Game Score · ${g.away} @ ${g.home} (${g.date})`, theme);
