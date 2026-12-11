@@ -536,15 +536,16 @@
       position: absolute; top: 1px; transform: translateX(-50%);
       font-size: 7.8px; font-weight: 900; color: var(--mut);
     }
-    .gs-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: #E5E7EB; }
     .split-row {
       display: grid; grid-template-columns: 158px 46px 40px 1fr 46px;
       align-items: center; gap: 6px; padding: 2px 3px; border-bottom: 1px solid #ECEEF2; font-size: 9.8px;
     }
     .split-row:last-child { border-bottom: none; }
+    .gs-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(156,163,175,0.42); z-index: 1; }
     .gs-axis { position: relative; height: 14px; background: #F3F4F6; border-radius: 4px; overflow: hidden; border: 1px solid #E5E7EB; }
-    .gs-zero { position: absolute; top: 0; bottom: 0; width: 1.5px; background: #374151; z-index: 2; }
-    .gs-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; z-index: 1; }
+    .gs-neg-zone { position: absolute; left: 0; top: 0; bottom: 0; background: #FCEEEE; z-index: 0; }
+    .gs-zero { position: absolute; top: 0; bottom: 0; width: 1.5px; background: #1F2937; z-index: 3; }
+    .gs-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; z-index: 2; }
 
     .unit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex-shrink: 0; }
     .unit-box {
@@ -585,8 +586,8 @@
       border-left: 3px solid var(--noir); background: #F1F5F9; color: var(--ink);
     }
     .r-grp-hdr:first-child { margin-top: 0; }
-    .r-grp-hdr.grp-f { background: #F1F5F9; border-left-color: var(--c-green); }
-    .r-grp-hdr.grp-d { background: #EFF6FF; border-left-color: var(--c-blue); }
+    .r-grp-hdr.grp-f { background: #F1F5F9; border-left-color: var(--c-blue-green); }
+    .r-grp-hdr.grp-d { background: #EFF6FF; border-left-color: var(--c-blue-violet); }
     .r-grp-hdr.grp-g { background: #FFFBEB; border-left-color: var(--c-yellow-orange); }
     .r-grp-meta { font-size: 7.8px; font-weight: 800; color: var(--steel); letter-spacing: 0.25px; }
     .gk-tag {
@@ -871,14 +872,14 @@
         const { ac, hc } = resolvePairColors(t.away, t.home);
         const leftCol = hdrTone(ac);
         const rightCol = hdrTone(hc);
-        const midCol = mixHex(mixHex(leftCol, rightCol, 0.5), "#0D1016", 0.26);
-        const leftFoot = mixHex(leftCol, "#0D1016", 0.32);
-        const rightFoot = mixHex(rightCol, "#0D1016", 0.32);
+        const bridge = "#12161F";
+        const leftFoot = mixHex(leftCol, "#0D1016", 0.30);
+        const rightFoot = mixHex(rightCol, "#0D1016", 0.30);
         return {
           mode: "matchup", away: t.away, home: t.home,
-          hdrBg: `linear-gradient(90deg, ${leftCol} 0%, ${leftCol} 22%, ${midCol} 50%, ${rightCol} 78%, ${rightCol} 100%)`,
+          hdrBg: `linear-gradient(90deg, ${leftCol} 0%, ${leftCol} 22%, ${bridge} 38%, ${bridge} 62%, ${rightCol} 78%, ${rightCol} 100%)`,
           stripe: `linear-gradient(90deg, ${ac} 0%, ${ac} 49.6%, #FFFFFF 49.6%, #FFFFFF 50.4%, ${hc} 50.4%, ${hc} 100%)`,
-          footBg: `linear-gradient(90deg, ${leftFoot} 0%, ${midCol} 50%, ${rightFoot} 100%)`,
+          footBg: `linear-gradient(90deg, ${leftFoot} 0%, ${bridge} 38%, ${bridge} 62%, ${rightFoot} 100%)`,
           accent: "#111317",
           kpiColor: "#FFFFFF"
         };
@@ -2475,12 +2476,12 @@
         const wOffNeg = p.gsOff < 0 ? Math.min(zero - 2, -p.gsOff * negScale) : 0;
         const wDefPos = p.gsDef > 0 ? Math.min(96 - zero - wOffPos, p.gsDef * posScale) : 0;
         const wDefNeg = p.gsDef < 0 ? Math.min(zero - 2 - wOffNeg, -p.gsDef * negScale) : 0;
-        if (wOffPos > 0) bars += `<div class="gs-bar" style="left:${zero}%;width:${wOffPos}%;background:${W.green};"></div>`;
-        if (wDefPos > 0) bars += `<div class="gs-bar" style="left:${zero + wOffPos}%;width:${wDefPos}%;background:${W.blue};"></div>`;
-        if (wOffNeg > 0) bars += `<div class="gs-bar" style="left:${zero - wOffNeg}%;width:${wOffNeg}%;background:${W.orange};"></div>`;
-        if (wDefNeg > 0) bars += `<div class="gs-bar" style="left:${zero - wOffNeg - wDefNeg}%;width:${wDefNeg}%;background:${W.red};"></div>`;
+        if (wOffPos > 0) bars += `<div class="gs-bar" style="left:${zero}%;width:${wOffPos}%;background:${W.blueGreen};"></div>`;
+        if (wDefPos > 0) bars += `<div class="gs-bar" style="left:${zero + wOffPos}%;width:${wDefPos}%;background:${W.blueViolet};"></div>`;
+        if (wOffNeg > 0) bars += `<div class="gs-bar" style="left:${zero - wOffNeg}%;width:${wOffNeg}%;background:${W.blueGreen};"></div>`;
+        if (wDefNeg > 0) bars += `<div class="gs-bar" style="left:${zero - wOffNeg - wDefNeg}%;width:${wDefNeg}%;background:${W.blueViolet};"></div>`;
       }
-      return `<div class="gs-axis">${ticksHtml}<div class="gs-zero" style="left:${zero}%;"></div>${bars}</div>`;
+      return `<div class="gs-axis"><div class="gs-neg-zone" style="width:${zero}%;"></div>${ticksHtml}<div class="gs-zero" style="left:${zero}%;"></div>${bars}</div>`;
     }
 
     function fmtGameClock(m) {
@@ -3146,11 +3147,10 @@
         </div>`;
 
         const legHtml = `<span class="gs-leg">
-          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.green};"></i>Off +</span>
-          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.blue};"></i>Def +</span>
-          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.orange};"></i>Off −</span>
-          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.red};"></i>Def −</span>
+          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.blueGreen};"></i>Offense</span>
+          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.blueViolet};"></i>Defense</span>
           <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.yellowOrange};"></i>Goalie</span>
+          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:#FCEEEE;border:1px solid #FCA5A5;"></i>Negative Zone</span>
         </span>`;
 
         const tmScore = isHome ? g.hScore : g.aScore, oppScore = isHome ? g.aScore : g.hScore;
@@ -3233,12 +3233,11 @@
       };
 
       const splitLegHtml = `<span class="gs-leg">
-        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.green};"></i>Off +</span>
-        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.blue};"></i>Def +</span>
-        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.orange};"></i>Off −</span>
-        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.red};"></i>Def −</span>
-        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.yellowOrange};"></i>Goalie</span>
-      </span>`;
+          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.blueGreen};"></i>Offense</span>
+          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.blueViolet};"></i>Defense</span>
+          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.yellowOrange};"></i>Goalie</span>
+          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:#FCEEEE;border:1px solid #FCA5A5;"></i>Negative Zone</span>
+        </span>`;
 
       return headerHtml(`${g.away} @ ${g.home} · FULL ROSTERS GAME SCORE`,
         `Shared-axis On-Ice + Individual Game Score · ${g.away} ${g.aXg} xG vs ${g.home} ${g.hXg} xG`,
