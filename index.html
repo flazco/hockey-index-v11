@@ -810,6 +810,48 @@
       display: inline-block; padding: 1.5px 7px; border-radius: 4px;
       font-size: 8.2px; font-weight: 900; letter-spacing: 0.35px;
     }
+
+    /* 32-TEAM TACTICAL MATRIX (HTML + IMG OVERLAY FOR CRISP PNG EXPORT) */
+    .hm-mat-wrap { position: relative; flex: 1; min-height: 0; width: 100%; }
+    .hm-mat-plot {
+      position: absolute; left: 42px; right: 10px; top: 8px; bottom: 26px;
+      border: 1.3px solid #D1D5DB; border-radius: 7px; overflow: hidden; background: #FFFFFF;
+    }
+    .hm-mat-q { position: absolute; pointer-events: none; }
+    .hm-mat-qlbl {
+      position: absolute; font-size: 9.2px; font-weight: 900; letter-spacing: 0.45px;
+      pointer-events: none; z-index: 2;
+    }
+    .hm-mat-axis-x {
+      position: absolute; left: 42px; right: 10px; bottom: 4px; text-align: center;
+      font-size: 8.8px; font-weight: 900; color: #374151; letter-spacing: 0.45px;
+    }
+    .hm-mat-axis-y {
+      position: absolute; left: -175px; top: 50%; width: 380px; text-align: center;
+      transform: translateY(-50%) rotate(-90deg);
+      font-size: 8.8px; font-weight: 900; color: #374151; letter-spacing: 0.45px; pointer-events: none;
+    }
+    .hm-mat-node {
+      position: absolute; transform: translate(-50%, -50%); cursor: pointer; z-index: 5;
+      display: flex; flex-direction: column; align-items: center;
+      transition: transform 0.12s ease;
+    }
+    .hm-mat-node:hover { z-index: 30 !important; transform: translate(-50%, -50%) scale(1.16); }
+    .hm-mat-node.sel { z-index: 20; }
+    .hm-mat-dot {
+      width: 31px; height: 31px; border-radius: 50%;
+      background: rgba(255,255,255,0.92); border: 1px solid rgba(17,19,23,0.14);
+      box-shadow: 0 1px 4px rgba(17,19,23,0.14);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hm-mat-node.sel .hm-mat-dot {
+      width: 40px; height: 40px; background: #FFFFFF;
+      box-shadow: 0 3px 10px rgba(17,19,23,0.22);
+    }
+    .hm-mat-tag {
+      margin-top: 2px; padding: 1px 6px; border-radius: 4px;
+      font-size: 7.8px; font-weight: 900; color: #FFFFFF; letter-spacing: 0.35px; line-height: 1.25;
+    }
     
   </style>
 </head>
@@ -3779,6 +3821,7 @@
 
     function renderHeatmaps() {
       const hmMap = (DB.heatmaps && DB.heatmaps.teams) || {};
+      const edgeTeams = (DB.edge && DB.edge.teams) || {};
       const hmSub = window.HM_SUB || "team";
       const allTms = Object.keys(hmMap);
       const mcList = (DB.teamsMc && DB.teamsMc.teams) || [];
@@ -3790,6 +3833,27 @@
         const m100 = v % 100;
         if (m100 >= 11 && m100 <= 13) return `${v}th`;
         return `${v}${["th", "st", "nd", "rd"][v % 10] || "th"}`;
+      };
+
+      // Calcul des rangs (#1-#32) et percentiles NHL EDGE sur les 32 équipes si absents du JSON
+      const buildEdgeRanks = (field) => {
+        const rows = Object.entries(edgeTeams)
+          .map(([t, obj]) => ({ t, v: Number(obj && obj[field]) }))
+          .filter(r => Number.isFinite(r.v))
+          .sort((a, b) => b.v - a.v);
+        const n = rows.length;
+        const out = {};
+        rows.forEach((r, i) => {
+          const pct = n > 1 ? Math.round(((n - 1 - i) / (n - 1)) * 98 + 1) : 50;
+          out[r.t] = { rk: i + 1, pct };
+        });
+        return out;
+      };
+      const edgeRankMaps = {
+        maxMph: buildEdgeRanks("maxMph"),
+        bursts20: buildEdgeRanks("bursts20"),
+        shotMph: buildEdgeRanks("shotMph"),
+        ozPct: buildEdgeRanks("ozPct")
       };
 
       // Indice spatial pondéré (Low Slot 45% · High Slot 30% · Flanks 15% · Point 10%) + rangs 1–32
@@ -3826,56 +3890,62 @@
 
       const miniLogo = (ab) => `<img src="assets/logos/${esc(ab)}.svg" width="16" height="16" style="display:inline-block;object-fit:contain;flex-shrink:0;" alt="" onerror="this.remove();"/>`;
 
-      // --- SUB-VIEW 2 : 32-TEAM TACTICAL MATRIX (4 QUADRANTS) ---
+      // --- SUB-VIEW 2 : 32-TEAM TACTICAL MATRIX (HTML + IMG OVERLAY) ---
       if (hmSub === "matrix") {
         const theme = { mode: "league" };
         const topOff = spatialRows.slice().sort((a, b) => b.offIdx - a.offIdx)[0];
         const topDef = spatialRows.slice().sort((a, b) => b.defIdx - a.defIdx)[0];
         const topNet = spatialRows.slice().sort((a, b) => b.netIdx - a.netIdx)[0];
         const selRow = spatialRows.find(r => r.t === HM_TEAM) || topNet;
-
-        const maxX = Math.max(22, ...spatialRows.map(r => Math.abs(r.offIdx))) * 1.16;
-        const maxY = Math.max(22, ...spatialRows.map(r => Math.abs(r.defIdx))) * 1.16;
-        const px = (v) => 76 + ((v + maxX) / (2 * maxX)) * 1000;
-        const py = (v) => 506 - ((v + maxY) / (2 * maxY)) * 470;
-        const cx = px(0), cy = py(0);
-
-        // Dessiner la franchise active en dernier pour qu'elle reste au premier plan
-        const drawOrder = spatialRows.slice().sort((a, b) => (a.t === HM_TEAM ? 1 : (b.t === HM_TEAM ? -1 : 0)));
         const selCol = (TEAMS[HM_TEAM] && TEAMS[HM_TEAM].bg) || "#111317";
 
-        const dotsSvg = drawOrder.map(r => {
-          const x = px(r.offIdx), y = py(r.defIdx);
+        // Bornes adaptatives pour mieux répartir le nuage central tout en gardant CAR / VAN dans le cadre
+        const rawMinX = Math.min(-16, ...spatialRows.map(r => r.offIdx));
+        const rawMaxX = Math.max(16, ...spatialRows.map(r => r.offIdx));
+        const rawMinY = Math.min(-14, ...spatialRows.map(r => r.defIdx));
+        const rawMaxY = Math.max(14, ...spatialRows.map(r => r.defIdx));
+        const padX = (rawMaxX - rawMinX) * 0.11;
+        const padY = (rawMaxY - rawMinY) * 0.14;
+        const minX = rawMinX - padX, maxX = rawMaxX + padX;
+        const minY = rawMinY - padY, maxY = rawMaxY + padY;
+
+        const xPct = (v) => ((v - minX) / (maxX - minX)) * 100;
+        const yPct = (v) => ((maxY - v) / (maxY - minY)) * 100;
+        const zx = xPct(0), zy = yPct(0);
+
+        const drawOrder = spatialRows.slice().sort((a, b) => (a.t === HM_TEAM ? 1 : (b.t === HM_TEAM ? -1 : 0)));
+        const nodesHtml = drawOrder.map(r => {
           const isSel = r.t === HM_TEAM;
-          const sz = isSel ? 34 : 26;
-          const halo = isSel
-            ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="21" fill="#FFFFFF" stroke="${selCol}" stroke-width="2.6"/><rect x="${(x - 19).toFixed(1)}" y="${(y + 18).toFixed(1)}" width="38" height="13" rx="4" fill="${selCol}"/><text x="${x.toFixed(1)}" y="${(y + 27.5).toFixed(1)}" fill="#FFFFFF" font-size="8.2" font-weight="900" text-anchor="middle">${esc(r.t)}</text>`
-            : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" fill="rgba(255,255,255,0.82)" stroke="#E5E7EB" stroke-width="1"/>`;
-          return `<g style="cursor:pointer;" onclick="HM_TEAM='${esc(r.t)}';window.HM_SUB='team';renderControls();render();">
-            <title>${esc(r.mc.name)} · Off ${r.offIdx>=0?"+":""}${r.offIdx.toFixed(1)}% (#${offRk[r.t]}) · Def ${r.defIdx>=0?"+":""}${r.defIdx.toFixed(1)}% (#${defRk[r.t]})</title>
-            ${halo}
-            <image href="assets/logos/${esc(r.t)}.svg" x="${(x - sz/2).toFixed(1)}" y="${(y - sz/2).toFixed(1)}" width="${sz}" height="${sz}"/>
-          </g>`;
+          const imgSz = isSel ? 30 : 23;
+          const borderStyle = isSel ? `border:2.5px solid ${selCol};` : "";
+          const tip = `${r.mc.name} · Off ${r.offIdx>=0?"+":""}${r.offIdx.toFixed(1)}% (#${offRk[r.t]}) · Def ${r.defIdx>=0?"+":""}${r.defIdx.toFixed(1)}% (#${defRk[r.t]})`;
+          return `<div class="hm-mat-node${isSel ? " sel" : ""}" style="left:${xPct(r.offIdx).toFixed(2)}%;top:${yPct(r.defIdx).toFixed(2)}%;" title="${esc(tip)}" onclick="HM_TEAM='${esc(r.t)}';window.HM_SUB='team';renderControls();render();">
+            <div class="hm-mat-dot" style="${borderStyle}">
+              <img src="assets/logos/${esc(r.t)}.svg" width="${imgSz}" height="${imgSz}" style="display:block;object-fit:contain;" alt="${esc(r.t)}" onerror="this.remove();"/>
+            </div>
+            ${isSel ? `<span class="hm-mat-tag" style="background:${selCol};">${esc(r.t)}</span>` : ""}
+          </div>`;
         }).join("");
 
-        const svgMatrix = `<svg viewBox="0 0 1120 548" style="width:100%;height:100%;display:block;">
-          <rect x="76" y="36" width="${(cx-76).toFixed(1)}" height="${(cy-36).toFixed(1)}" fill="rgba(37,99,235,0.055)"/>
-          <rect x="${cx.toFixed(1)}" y="36" width="${(1076-cx).toFixed(1)}" height="${(cy-36).toFixed(1)}" fill="rgba(5,150,105,0.075)"/>
-          <rect x="76" y="${cy.toFixed(1)}" width="${(cx-76).toFixed(1)}" height="${(506-cy).toFixed(1)}" fill="rgba(220,38,38,0.055)"/>
-          <rect x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" width="${(1076-cx).toFixed(1)}" height="${(506-cy).toFixed(1)}" fill="rgba(217,119,6,0.055)"/>
-          <rect x="76" y="36" width="1000" height="470" fill="none" stroke="#D1D5DB" stroke-width="1.3" rx="6"/>
-          <line x1="${cx.toFixed(1)}" y1="36" x2="${cx.toFixed(1)}" y2="506" stroke="#64748B" stroke-width="1.4" stroke-dasharray="5 4"/>
-          <line x1="76" y1="${cy.toFixed(1)}" x2="1076" y2="${cy.toFixed(1)}" stroke="#64748B" stroke-width="1.4" stroke-dasharray="5 4"/>
-          <text x="92" y="56" fill="#1D4ED8" font-size="10.5" font-weight="900" letter-spacing="0.5">LOCKDOWN DEFENSE (LOW-EVENT)</text>
-          <text x="1060" y="56" fill="#047857" font-size="10.5" font-weight="900" letter-spacing="0.5" text-anchor="end">ELITE TWO-WAY DOMINANCE</text>
-          <text x="92" y="494" fill="#B91C1C" font-size="10.5" font-weight="900" letter-spacing="0.5">STRUGGLING / OUTCHANCED</text>
-          <text x="1060" y="494" fill="#B45309" font-size="10.5" font-weight="900" letter-spacing="0.5" text-anchor="end">RUN &amp; GUN (HIGH-EVENT)</text>
-          <text x="${cx.toFixed(1)}" y="534" fill="#374151" font-size="10" font-weight="900" text-anchor="middle" letter-spacing="0.4">5v5 OFFENSIVE SLOT &amp; ZONE THREAT VS NHL AVERAGE →</text>
-          <text x="26" y="${cy.toFixed(1)}" fill="#374151" font-size="10" font-weight="900" text-anchor="middle" letter-spacing="0.4" transform="rotate(-90 26 ${cy.toFixed(1)})">5v5 DEFENSIVE SUPPRESSION VS NHL AVERAGE →</text>
-          <text x="84" y="${(cy - 6).toFixed(1)}" fill="#64748B" font-size="8.5" font-weight="800">NHL AVG DEF</text>
-          <text x="${(cx + 6).toFixed(1)}" y="50" fill="#64748B" font-size="8.5" font-weight="800">NHL AVG OFF</text>
-          ${dotsSvg}
-        </svg>`;
+        const matrixHtml = `<div class="hm-mat-wrap">
+          <div class="hm-mat-plot">
+            <div class="hm-mat-q" style="left:0;top:0;width:${zx.toFixed(2)}%;height:${zy.toFixed(2)}%;background:rgba(37,99,235,0.055);"></div>
+            <div class="hm-mat-q" style="left:${zx.toFixed(2)}%;top:0;right:0;height:${zy.toFixed(2)}%;background:rgba(5,150,105,0.075);"></div>
+            <div class="hm-mat-q" style="left:0;top:${zy.toFixed(2)}%;width:${zx.toFixed(2)}%;bottom:0;background:rgba(220,38,38,0.055);"></div>
+            <div class="hm-mat-q" style="left:${zx.toFixed(2)}%;top:${zy.toFixed(2)}%;right:0;bottom:0;background:rgba(217,119,6,0.055);"></div>
+            <div class="hm-mat-q" style="left:${zx.toFixed(2)}%;top:0;bottom:0;border-left:1.5px dashed #64748B;"></div>
+            <div class="hm-mat-q" style="top:${zy.toFixed(2)}%;left:0;right:0;border-top:1.5px dashed #64748B;"></div>
+            <span class="hm-mat-qlbl" style="left:12px;top:9px;color:#1D4ED8;">LOCKDOWN DEFENSE (LOW-EVENT)</span>
+            <span class="hm-mat-qlbl" style="right:12px;top:9px;color:#047857;">ELITE TWO-WAY DOMINANCE</span>
+            <span class="hm-mat-qlbl" style="left:12px;bottom:9px;color:#B91C1C;">STRUGGLING / OUTCHANCED</span>
+            <span class="hm-mat-qlbl" style="right:12px;bottom:9px;color:#B45309;">RUN &amp; GUN (HIGH-EVENT)</span>
+            <span class="hm-mat-qlbl" style="left:8px;top:calc(${zy.toFixed(2)}% - 15px);font-size:7.6px;color:#64748B;">NHL AVG DEF</span>
+            <span class="hm-mat-qlbl" style="left:calc(${zx.toFixed(2)}% + 6px);top:9px;font-size:7.6px;color:#64748B;">NHL AVG OFF</span>
+            ${nodesHtml}
+          </div>
+          <div class="hm-mat-axis-x">5v5 OFFENSIVE SLOT &amp; ZONE THREAT VS NHL AVERAGE →</div>
+          <div class="hm-mat-axis-y">5v5 DEFENSIVE SUPPRESSION VS NHL AVERAGE →</div>
+        </div>`;
 
         const ribbon = `<div class="meta-ribbon">
           <div class="mr-cell">
@@ -3902,7 +3972,7 @@
           + `<div class="body">${ribbon}
               <div class="panel fill">
                 <div class="ph"><span class="ph-l"><i class="dot" style="background:#059669;"></i>5v5 OFFENSE VS DEFENSE QUADRANT MAP</span><span>LOW SLOT 45% · HIGH SLOT 30% · FLANKS 15% · POINT 10%</span></div>
-                <div style="flex:1;min-height:0;display:flex;align-items:center;">${svgMatrix}</div>
+                ${matrixHtml}
               </div>
             </div>`
           + footerHtml("", theme);
@@ -3910,7 +3980,7 @@
 
       // --- SUB-VIEW 1 : TEAM SPATIAL THREAT & NHL EDGE ---
       const hm = hmMap[HM_TEAM];
-      const ed = ((DB.edge && DB.edge.teams) || {})[HM_TEAM] || {};
+      const ed = edgeTeams[HM_TEAM] || {};
       const tm = mcByTm[HM_TEAM] || { name: HM_TEAM, rec: "—", xgfPct: 50, poPct: 0, cupPct: 0 };
       const theme = { mode: "team", team: HM_TEAM };
       const tmCol = (TEAMS[HM_TEAM] && TEAMS[HM_TEAM].bg) || "#111317";
@@ -3929,18 +3999,22 @@
       else if (dRk <= 12) { archLbl = "DEFENSIVE SUPPRESSION"; archPill = "blue"; }
       else if (oRk <= 12) { archLbl = "OFFENSIVE PRESSURE"; archPill = "green"; }
 
-      const edgeCard = (lbl, valTxt, pctRaw, accentCol) => {
-        const hasPct = pctRaw != null && Number.isFinite(Number(pctRaw));
-        const pct = hasPct ? Math.max(0, Math.min(100, Number(pctRaw))) : 0;
-        const pCol = pct >= 75 ? "#059669" : (pct >= 40 ? "#2563EB" : "#DC2626");
-        const pBg = pct >= 75 ? "#ECFDF5" : (pct >= 40 ? "#EFF6FF" : "#FEF2F2");
+      const edgeCard = (lbl, valTxt, pctRaw, fieldKey, accentCol) => {
+        const calc = edgeRankMaps[fieldKey] && edgeRankMaps[fieldKey][HM_TEAM];
+        const hasRawPct = pctRaw != null && Number.isFinite(Number(pctRaw));
+        const pct = hasRawPct ? Math.max(0, Math.min(100, Number(pctRaw))) : (calc ? calc.pct : null);
+        const rk = calc ? calc.rk : null;
+        const hasAny = pct != null;
+        const pCol = hasAny ? (pct >= 75 ? "#059669" : (pct >= 40 ? "#2563EB" : "#DC2626")) : "#64748B";
+        const pBg = hasAny ? (pct >= 75 ? "#ECFDF5" : (pct >= 40 ? "#EFF6FF" : "#FEF2F2")) : "#F1F5F9";
+        const pillTxt = rk != null ? `#${rk} NHL · ${ord(pct)}` : (hasAny ? `${ord(pct)} %ile` : "N/A");
         return `<div class="hm-edge-card" style="border-top:3px solid ${accentCol};">
           <div class="hm-edge-top">
             <span class="hm-edge-lbl">${lbl}</span>
-            ${hasPct ? `<span class="hm-pct-pill" style="background:${pBg};color:${pCol};">${ord(pct)} %ile</span>` : `<span class="hm-pct-pill" style="background:#F1F5F9;color:#64748B;">N/A</span>`}
+            <span class="hm-pct-pill" style="background:${pBg};color:${pCol};">${pillTxt}</span>
           </div>
           <div class="hm-edge-val">${esc(valTxt)}</div>
-          <div class="hm-pct-tr"><div class="hm-pct-mid"></div><div class="hm-pct-fl" style="width:${hasPct ? Math.max(4, pct) : 0}%;background:${pCol};"></div></div>
+          <div class="hm-pct-tr"><div class="hm-pct-mid"></div><div class="hm-pct-fl" style="width:${hasAny ? Math.max(4, pct) : 0}%;background:${pCol};"></div></div>
         </div>`;
       };
 
@@ -3986,10 +4060,10 @@
         `${Number(tm.xgfPct || 50).toFixed(1)}%`, `5v5 xGF% · ${tm.rec}`, [HM_TEAM], theme)
         + `<div class="body">
             <div class="hm-edge-grid">
-              ${edgeCard("MAX SKATING SPEED", ed.maxMph ? `${ed.maxMph} mph` : "—", ed.maxMphPct, tmCol)}
-              ${edgeCard("BURSTS >20 MPH", ed.bursts20 != null ? `${ed.bursts20}` : "—", ed.bursts20Pct, tmCol)}
-              ${edgeCard("TOP SHOT VELOCITY", ed.shotMph ? `${ed.shotMph} mph` : "—", ed.shotMphPct, tmAcc)}
-              ${edgeCard("OFFENSIVE ZONE TIME", ed.ozPct ? `${ed.ozPct}%` : "—", ed.ozPctRank, tmAcc)}
+              ${edgeCard("MAX SKATING SPEED", ed.maxMph ? `${ed.maxMph} mph` : "—", ed.maxMphPct, "maxMph", tmCol)}
+              ${edgeCard("BURSTS >20 MPH", ed.bursts20 != null ? `${ed.bursts20}` : "—", ed.bursts20Pct, "bursts20", tmCol)}
+              ${edgeCard("TOP SHOT VELOCITY", ed.shotMph ? `${ed.shotMph} mph` : "—", ed.shotMphPct, "shotMph", tmAcc)}
+              ${edgeCard("OFFENSIVE ZONE TIME", ed.ozPct ? `${ed.ozPct}%` : "—", ed.ozPctRank, "ozPct", tmAcc)}
             </div>
             ${identityRibbon}
             <div class="grid-2">
