@@ -769,6 +769,48 @@
       font-size: 9.8px; font-weight: 700; color: rgba(243,244,246,0.78);
     }
     .foot-l { display: flex; align-items: center; gap: 9px; color: #FFFFFF; }
+
+    /* SPATIAL HEATMAPS & NHL EDGE V2 */
+    .hm-edge-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; flex-shrink: 0; }
+    .hm-edge-card {
+      background: #FFFFFF; border: 1px solid #E2E5EC; border-radius: 8px;
+      padding: 8px 11px; display: flex; flex-direction: column; gap: 5px;
+      box-shadow: 0 1px 3px rgba(17,19,23,0.04);
+    }
+    .hm-edge-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+    .hm-edge-lbl { font-size: 7.8px; font-weight: 900; color: var(--mut); letter-spacing: 0.45px; }
+    .hm-edge-val { font-size: 16.5px; font-weight: 900; color: var(--ink); line-height: 1.05; }
+    .hm-pct-pill {
+      font-size: 8.2px; font-weight: 900; padding: 1.5px 6px; border-radius: 4px;
+      letter-spacing: 0.25px; flex-shrink: 0;
+    }
+    .hm-pct-tr { position: relative; height: 6px; background: #E5E7EB; border-radius: 99px; overflow: hidden; }
+    .hm-pct-mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1.2px; background: rgba(17,19,23,0.28); z-index: 2; }
+    .hm-pct-fl { height: 100%; border-radius: 99px; }
+
+    .hm-scale {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 7.8px; font-weight: 800; color: var(--mut); padding: 2px 0 3px; flex-shrink: 0;
+    }
+    .hm-scale-bar { width: 140px; height: 6px; border-radius: 99px; border: 1px solid rgba(17,19,23,0.12); }
+
+    .hm-z-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; flex-shrink: 0; }
+    .hm-z-card {
+      background: #F8FAFC; border: 1px solid #E5E7EB; border-radius: 7px;
+      padding: 6px 8px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .hm-z-top { display: flex; justify-content: space-between; align-items: center; }
+    .hm-z-lbl { font-size: 7.4px; font-weight: 900; color: var(--mut); letter-spacing: 0.4px; }
+    .hm-z-rk { font-size: 7.6px; font-weight: 900; padding: 0.5px 4px; border-radius: 3px; }
+    .hm-z-val { font-size: 14.5px; font-weight: 900; line-height: 1.1; }
+    .hm-z-tr { position: relative; height: 4px; background: #E5E7EB; border-radius: 99px; overflow: hidden; }
+    .hm-z-zero { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: #4B5563; z-index: 2; }
+    .hm-z-fl { position: absolute; top: 0; bottom: 0; border-radius: 99px; }
+    .hm-rk-pill {
+      display: inline-block; padding: 1.5px 7px; border-radius: 4px;
+      font-size: 8.2px; font-weight: 900; letter-spacing: 0.35px;
+    }
+    
   </style>
 </head>
 <body>
@@ -1426,8 +1468,22 @@
             <button class="btn blue" onclick="exportCarousel4()">Carousel (4 PNG)</button>
           </div>`;
       } else if (TAB === "hm") {
+        const hmSub = window.HM_SUB || "team";
         const tms = Object.keys((DB.heatmaps && DB.heatmaps.teams) || {}).sort();
-        box.innerHTML = `<span style="font-size:10px;color:#9CA3AF;font-weight:800;">Franchise:</span><select class="sel" onchange="HM_TEAM=this.value;render();">${tms.map(t => `<option value="${t}" ${t===HM_TEAM?"selected":""}>${t}</option>`).join("")}</select>`;
+        box.innerHTML = `<span style="font-size:10px;color:#9CA3AF;font-weight:800;">Franchise:</span>
+          <select class="sel" onchange="HM_TEAM=this.value;render();">${tms.map(t => `<option value="${t}" ${t===HM_TEAM?"selected":""}>${t}</option>`).join("")}</select>`;
+
+        row3.classList.add("show");
+        row3.innerHTML = `
+          <div class="grp">
+            <div class="subnav">
+              <button class="sub-btn ${hmSub==="team"?"act":""}" onclick="window.HM_SUB='team';renderControls();render();">1. Team Spatial &amp; EDGE (${esc(HM_TEAM)})</button>
+              <button class="sub-btn ${hmSub==="matrix"?"act":""}" onclick="window.HM_SUB='matrix';renderControls();render();">2. 32-Team Tactical Matrix</button>
+            </div>
+          </div>
+          <div class="grp">
+            <span style="font-size:9.5px;color:#9CA3AF;font-weight:700;">${hmSub==="matrix" ? "Click any NHL logo to open its Spatial & EDGE profile" : "Weighted 5v5 xG density vs NHL average · Official NHL EDGE"}</span>
+          </div>`;
       } else if (TAB === "war") {
         const tmOpts = `<option value="ALL" ${WAR_TEAM==="ALL"?"selected":""}>All 32 Teams (League Theme)</option>` + Object.keys(TEAMS).sort().map(t => `<option value="${t}" ${t===WAR_TEAM?"selected":""}>${t} (Team Colors)</option>`).join("");
         box.innerHTML = `
@@ -3722,46 +3778,242 @@
     }
 
     function renderHeatmaps() {
-      const hm = ((DB.heatmaps && DB.heatmaps.teams) || {})[HM_TEAM];
+      const hmMap = (DB.heatmaps && DB.heatmaps.teams) || {};
+      const hmSub = window.HM_SUB || "team";
+      const allTms = Object.keys(hmMap);
+      const mcList = (DB.teamsMc && DB.teamsMc.teams) || [];
+      const mcByTm = Object.fromEntries(mcList.map(x => [x.t, x]));
+
+      const ord = (n) => {
+        const v = Math.round(Number(n));
+        if (!Number.isFinite(v)) return "";
+        const m100 = v % 100;
+        if (m100 >= 11 && m100 <= 13) return `${v}th`;
+        return `${v}${["th", "st", "nd", "rd"][v % 10] || "th"}`;
+      };
+
+      // Indice spatial pondéré (Low Slot 45% · High Slot 30% · Flanks 15% · Point 10%) + rangs 1–32
+      const scoreZone = (z) => 0.45 * Number((z && z.lowSlot) || 0)
+        + 0.30 * Number((z && z.highSlot) || 0)
+        + 0.15 * Number((z && z.flanks) || 0)
+        + 0.10 * Number((z && z.point) || 0);
+
+      const spatialRows = allTms.map(t => {
+        const h = hmMap[t] || {};
+        const offIdx = scoreZone(h.offZones);
+        const defIdx = -scoreZone(h.defZones); // positif = meilleure suppression
+        return {
+          t, gp: h.gp || 0, offIdx, defIdx, netIdx: offIdx + defIdx,
+          oz: h.offZones || {}, dz: h.defZones || {},
+          mc: mcByTm[t] || { name: t, rec: "—", xgfPct: 50, poPct: 0, cupPct: 0 }
+        };
+      });
+
+      const makeRanks = (fn) => {
+        const sorted = spatialRows.slice().sort((a, b) => fn(b) - fn(a));
+        return Object.fromEntries(sorted.map((r, i) => [r.t, i + 1]));
+      };
+      const offRk = makeRanks(r => r.offIdx);
+      const defRk = makeRanks(r => r.defIdx);
+      const netRk = makeRanks(r => r.netIdx);
+      const zKeys = ["lowSlot", "highSlot", "flanks", "point"];
+      const offZoneRk = Object.fromEntries(zKeys.map(k => [k, makeRanks(r => Number(r.oz[k] || 0))]));
+      const defZoneRk = Object.fromEntries(zKeys.map(k => [k, makeRanks(r => -Number(r.dz[k] || 0))]));
+
+      const rkStyle = (rk) => rk <= 10
+        ? "background:#ECFDF5;color:#059669;border:1px solid #A7F3D0;"
+        : (rk >= 23 ? "background:#FEF2F2;color:#DC2626;border:1px solid #FECACA;" : "background:#F1F5F9;color:#475569;border:1px solid #E2E8F0;");
+
+      const miniLogo = (ab) => `<img src="assets/logos/${esc(ab)}.svg" width="16" height="16" style="display:inline-block;object-fit:contain;flex-shrink:0;" alt="" onerror="this.remove();"/>`;
+
+      // --- SUB-VIEW 2 : 32-TEAM TACTICAL MATRIX (4 QUADRANTS) ---
+      if (hmSub === "matrix") {
+        const theme = { mode: "league" };
+        const topOff = spatialRows.slice().sort((a, b) => b.offIdx - a.offIdx)[0];
+        const topDef = spatialRows.slice().sort((a, b) => b.defIdx - a.defIdx)[0];
+        const topNet = spatialRows.slice().sort((a, b) => b.netIdx - a.netIdx)[0];
+        const selRow = spatialRows.find(r => r.t === HM_TEAM) || topNet;
+
+        const maxX = Math.max(22, ...spatialRows.map(r => Math.abs(r.offIdx))) * 1.16;
+        const maxY = Math.max(22, ...spatialRows.map(r => Math.abs(r.defIdx))) * 1.16;
+        const px = (v) => 76 + ((v + maxX) / (2 * maxX)) * 1000;
+        const py = (v) => 506 - ((v + maxY) / (2 * maxY)) * 470;
+        const cx = px(0), cy = py(0);
+
+        // Dessiner la franchise active en dernier pour qu'elle reste au premier plan
+        const drawOrder = spatialRows.slice().sort((a, b) => (a.t === HM_TEAM ? 1 : (b.t === HM_TEAM ? -1 : 0)));
+        const selCol = (TEAMS[HM_TEAM] && TEAMS[HM_TEAM].bg) || "#111317";
+
+        const dotsSvg = drawOrder.map(r => {
+          const x = px(r.offIdx), y = py(r.defIdx);
+          const isSel = r.t === HM_TEAM;
+          const sz = isSel ? 34 : 26;
+          const halo = isSel
+            ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="21" fill="#FFFFFF" stroke="${selCol}" stroke-width="2.6"/><rect x="${(x - 19).toFixed(1)}" y="${(y + 18).toFixed(1)}" width="38" height="13" rx="4" fill="${selCol}"/><text x="${x.toFixed(1)}" y="${(y + 27.5).toFixed(1)}" fill="#FFFFFF" font-size="8.2" font-weight="900" text-anchor="middle">${esc(r.t)}</text>`
+            : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" fill="rgba(255,255,255,0.82)" stroke="#E5E7EB" stroke-width="1"/>`;
+          return `<g style="cursor:pointer;" onclick="HM_TEAM='${esc(r.t)}';window.HM_SUB='team';renderControls();render();">
+            <title>${esc(r.mc.name)} · Off ${r.offIdx>=0?"+":""}${r.offIdx.toFixed(1)}% (#${offRk[r.t]}) · Def ${r.defIdx>=0?"+":""}${r.defIdx.toFixed(1)}% (#${defRk[r.t]})</title>
+            ${halo}
+            <image href="assets/logos/${esc(r.t)}.svg" x="${(x - sz/2).toFixed(1)}" y="${(y - sz/2).toFixed(1)}" width="${sz}" height="${sz}"/>
+          </g>`;
+        }).join("");
+
+        const svgMatrix = `<svg viewBox="0 0 1120 548" style="width:100%;height:100%;display:block;">
+          <rect x="76" y="36" width="${(cx-76).toFixed(1)}" height="${(cy-36).toFixed(1)}" fill="rgba(37,99,235,0.055)"/>
+          <rect x="${cx.toFixed(1)}" y="36" width="${(1076-cx).toFixed(1)}" height="${(cy-36).toFixed(1)}" fill="rgba(5,150,105,0.075)"/>
+          <rect x="76" y="${cy.toFixed(1)}" width="${(cx-76).toFixed(1)}" height="${(506-cy).toFixed(1)}" fill="rgba(220,38,38,0.055)"/>
+          <rect x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" width="${(1076-cx).toFixed(1)}" height="${(506-cy).toFixed(1)}" fill="rgba(217,119,6,0.055)"/>
+          <rect x="76" y="36" width="1000" height="470" fill="none" stroke="#D1D5DB" stroke-width="1.3" rx="6"/>
+          <line x1="${cx.toFixed(1)}" y1="36" x2="${cx.toFixed(1)}" y2="506" stroke="#64748B" stroke-width="1.4" stroke-dasharray="5 4"/>
+          <line x1="76" y1="${cy.toFixed(1)}" x2="1076" y2="${cy.toFixed(1)}" stroke="#64748B" stroke-width="1.4" stroke-dasharray="5 4"/>
+          <text x="92" y="56" fill="#1D4ED8" font-size="10.5" font-weight="900" letter-spacing="0.5">LOCKDOWN DEFENSE (LOW-EVENT)</text>
+          <text x="1060" y="56" fill="#047857" font-size="10.5" font-weight="900" letter-spacing="0.5" text-anchor="end">ELITE TWO-WAY DOMINANCE</text>
+          <text x="92" y="494" fill="#B91C1C" font-size="10.5" font-weight="900" letter-spacing="0.5">STRUGGLING / OUTCHANCED</text>
+          <text x="1060" y="494" fill="#B45309" font-size="10.5" font-weight="900" letter-spacing="0.5" text-anchor="end">RUN &amp; GUN (HIGH-EVENT)</text>
+          <text x="${cx.toFixed(1)}" y="534" fill="#374151" font-size="10" font-weight="900" text-anchor="middle" letter-spacing="0.4">5v5 OFFENSIVE SLOT &amp; ZONE THREAT VS NHL AVERAGE →</text>
+          <text x="26" y="${cy.toFixed(1)}" fill="#374151" font-size="10" font-weight="900" text-anchor="middle" letter-spacing="0.4" transform="rotate(-90 26 ${cy.toFixed(1)})">5v5 DEFENSIVE SUPPRESSION VS NHL AVERAGE →</text>
+          <text x="84" y="${(cy - 6).toFixed(1)}" fill="#64748B" font-size="8.5" font-weight="800">NHL AVG DEF</text>
+          <text x="${(cx + 6).toFixed(1)}" y="50" fill="#64748B" font-size="8.5" font-weight="800">NHL AVG OFF</text>
+          ${dotsSvg}
+        </svg>`;
+
+        const ribbon = `<div class="meta-ribbon">
+          <div class="mr-cell">
+            <span class="mr-lbl">#1 5v5 OFFENSIVE THREAT</span>
+            <div class="mr-val">${topOff ? `${miniLogo(topOff.t)}<span>${esc(topOff.t)}</span><span class="mr-pill green">+${topOff.offIdx.toFixed(1)}%</span><span style="font-size:9px;color:#6B7280;font-weight:700;">Weighted Slot/Zone</span>` : "—"}</div>
+          </div>
+          <div class="mr-cell">
+            <span class="mr-lbl">#1 5v5 DEFENSIVE SUPPRESSION</span>
+            <div class="mr-val">${topDef ? `${miniLogo(topDef.t)}<span>${esc(topDef.t)}</span><span class="mr-pill blue">+${topDef.defIdx.toFixed(1)}%</span><span style="font-size:9px;color:#6B7280;font-weight:700;">xGA Prevented</span>` : "—"}</div>
+          </div>
+          <div class="mr-cell">
+            <span class="mr-lbl">#1 NET SPATIAL DIFFERENTIAL</span>
+            <div class="mr-val">${topNet ? `${miniLogo(topNet.t)}<span>${esc(topNet.t)}</span><span class="mr-pill gold">+${topNet.netIdx.toFixed(1)}%</span><span style="font-size:9px;color:#6B7280;font-weight:700;">5v5 xGF ${topNet.mc.xgfPct}%</span>` : "—"}</div>
+          </div>
+          <div class="mr-cell clickable" onclick="window.HM_SUB='team';renderControls();render();" title="Open ${esc(HM_TEAM)} Spatial & EDGE Profile">
+            <span class="mr-lbl">SELECTED FRANCHISE (${esc(HM_TEAM)})</span>
+            <div class="mr-val">${selRow ? `${miniLogo(selRow.t)}<span>OFF #${offRk[selRow.t]}</span><span style="color:#9CA3AF;">·</span><span>DEF #${defRk[selRow.t]}</span><span class="mr-pill blue">NET #${netRk[selRow.t]}</span>` : "—"}</div>
+          </div>
+        </div>`;
+
+        return headerHtml("NHL 5v5 SPATIAL TACTICAL MATRIX (32 TEAMS)",
+          "Weighted 5v5 Offensive Threat vs Defensive Suppression relative to NHL average · Click any logo for full EDGE profile",
+          "32 TEAMS", "5v5 SPATIAL xG", [], theme)
+          + `<div class="body">${ribbon}
+              <div class="panel fill">
+                <div class="ph"><span class="ph-l"><i class="dot" style="background:#059669;"></i>5v5 OFFENSE VS DEFENSE QUADRANT MAP</span><span>LOW SLOT 45% · HIGH SLOT 30% · FLANKS 15% · POINT 10%</span></div>
+                <div style="flex:1;min-height:0;display:flex;align-items:center;">${svgMatrix}</div>
+              </div>
+            </div>`
+          + footerHtml("", theme);
+      }
+
+      // --- SUB-VIEW 1 : TEAM SPATIAL THREAT & NHL EDGE ---
+      const hm = hmMap[HM_TEAM];
       const ed = ((DB.edge && DB.edge.teams) || {})[HM_TEAM] || {};
-      const tm = ((DB.teamsMc && DB.teamsMc.teams) || []).find(x => x.t === HM_TEAM) || { name: HM_TEAM, rec: "—", xgfPct: 50 };
+      const tm = mcByTm[HM_TEAM] || { name: HM_TEAM, rec: "—", xgfPct: 50, poPct: 0, cupPct: 0 };
       const theme = { mode: "team", team: HM_TEAM };
       const tmCol = (TEAMS[HM_TEAM] && TEAMS[HM_TEAM].bg) || "#111317";
       const tmAcc = (TEAMS[HM_TEAM] && TEAMS[HM_TEAM].acc) || tmCol;
       if (!hm) return headerHtml("SPATIAL HEATMAPS", "No heatmap data", "—", "—", [HM_TEAM], theme);
 
-      const zLine = (z, isDef) => ["lowSlot", "highSlot", "flanks", "point"].map(k => {
-        const v = z[k] || 0;
+      const curRow = spatialRows.find(r => r.t === HM_TEAM) || { offIdx: 0, defIdx: 0, netIdx: 0 };
+      const oRk = offRk[HM_TEAM] || 16, dRk = defRk[HM_TEAM] || 16, nRk = netRk[HM_TEAM] || 16;
+
+      let archLbl = "BALANCED TWO-WAY", archPill = "blue";
+      if (oRk <= 10 && dRk <= 10) { archLbl = "ELITE TWO-WAY JUGGERNAUT"; archPill = "green"; }
+      else if (oRk <= 10 && dRk >= 21) { archLbl = "HIGH-EVENT RUN & GUN"; archPill = "gold"; }
+      else if (dRk <= 10 && oRk >= 21) { archLbl = "SLOT FORTRESS / LOCKDOWN"; archPill = "blue"; }
+      else if (oRk >= 23 && dRk >= 23) { archLbl = "REBUILDING / OUTCHANCED"; archPill = "warn"; }
+      else if ((hm.offZones && hm.offZones.lowSlot >= 12)) { archLbl = "NET-FRONT SLOT DRIVER"; archPill = "green"; }
+      else if (dRk <= 12) { archLbl = "DEFENSIVE SUPPRESSION"; archPill = "blue"; }
+      else if (oRk <= 12) { archLbl = "OFFENSIVE PRESSURE"; archPill = "green"; }
+
+      const edgeCard = (lbl, valTxt, pctRaw, accentCol) => {
+        const hasPct = pctRaw != null && Number.isFinite(Number(pctRaw));
+        const pct = hasPct ? Math.max(0, Math.min(100, Number(pctRaw))) : 0;
+        const pCol = pct >= 75 ? "#059669" : (pct >= 40 ? "#2563EB" : "#DC2626");
+        const pBg = pct >= 75 ? "#ECFDF5" : (pct >= 40 ? "#EFF6FF" : "#FEF2F2");
+        return `<div class="hm-edge-card" style="border-top:3px solid ${accentCol};">
+          <div class="hm-edge-top">
+            <span class="hm-edge-lbl">${lbl}</span>
+            ${hasPct ? `<span class="hm-pct-pill" style="background:${pBg};color:${pCol};">${ord(pct)} %ile</span>` : `<span class="hm-pct-pill" style="background:#F1F5F9;color:#64748B;">N/A</span>`}
+          </div>
+          <div class="hm-edge-val">${esc(valTxt)}</div>
+          <div class="hm-pct-tr"><div class="hm-pct-mid"></div><div class="hm-pct-fl" style="width:${hasPct ? Math.max(4, pct) : 0}%;background:${pCol};"></div></div>
+        </div>`;
+      };
+
+      const zLine = (z, isDef) => zKeys.map(k => {
+        const v = Number((z && z[k]) || 0);
         const good = isDef ? (v <= 0) : (v >= 0);
-        const col = good ? (isDef ? W.blueGreen : W.green) : W.red;
+        const col = good ? (isDef ? "#0D9488" : "#059669") : "#DC2626";
+        const rk = (isDef ? defZoneRk[k] : offZoneRk[k])[HM_TEAM] || 16;
         const lbl = { lowSlot: "LOW SLOT", highSlot: "HIGH SLOT", flanks: "FLANKS", point: "POINT" }[k];
-        return `<div class="kpi-box"><div class="kpi-v" style="color:${col};font-size:15px;">${v >= 0 ? "+" : ""}${v}%</div><div class="kpi-l">${lbl}</div></div>`;
+        const mag = Math.min(48, (Math.abs(v) / 45) * 48);
+        const left = v >= 0 ? 50 : (50 - mag);
+        return `<div class="hm-z-card">
+          <div class="hm-z-top">
+            <span class="hm-z-lbl">${lbl}</span>
+            <span class="hm-z-rk" style="${rkStyle(rk)}">#${rk}</span>
+          </div>
+          <div class="hm-z-val" style="color:${col};">${v >= 0 ? "+" : ""}${v.toFixed(1)}%</div>
+          <div class="hm-z-tr"><div class="hm-z-zero"></div><div class="hm-z-fl" style="left:${left.toFixed(1)}%;width:${mag.toFixed(1)}%;background:${col};"></div></div>
+        </div>`;
       }).join("");
 
+      const identityRibbon = `<div class="meta-ribbon">
+        <div class="mr-cell">
+          <span class="mr-lbl">5v5 TACTICAL IDENTITY</span>
+          <div class="mr-val"><span class="mr-pill ${archPill}">${archLbl}</span></div>
+        </div>
+        <div class="mr-cell">
+          <span class="mr-lbl">WEIGHTED OFFENSE RANK</span>
+          <div class="mr-val"><span class="hm-rk-pill" style="${rkStyle(oRk)}">#${oRk} NHL</span><span style="font-size:9.2px;color:#4B5563;font-weight:800;">${curRow.offIdx>=0?"+":""}${curRow.offIdx.toFixed(1)}% vs avg</span></div>
+        </div>
+        <div class="mr-cell">
+          <span class="mr-lbl">WEIGHTED DEFENSE RANK</span>
+          <div class="mr-val"><span class="hm-rk-pill" style="${rkStyle(dRk)}">#${dRk} NHL</span><span style="font-size:9.2px;color:#4B5563;font-weight:800;">${curRow.defIdx>=0?"+":""}${curRow.defIdx.toFixed(1)}% supp.</span></div>
+        </div>
+        <div class="mr-cell clickable" onclick="window.HM_SUB='matrix';renderControls();render();" title="Compare ${esc(HM_TEAM)} against all 32 NHL teams">
+          <span class="mr-lbl">NET SPATIAL · PLAYOFF ODDS</span>
+          <div class="mr-val"><span class="hm-rk-pill" style="${rkStyle(nRk)}">NET #${nRk}</span><span style="font-size:9.2px;color:#4B5563;font-weight:800;">PO ${Number(tm.poPct||0).toFixed(0)}% · Cup ${Number(tm.cupPct||0).toFixed(1)}%</span></div>
+        </div>
+      </div>`;
+
       return headerHtml(`${tm.name.toUpperCase()} — 5v5 SPATIAL THREAT & NHL EDGE`,
-        `5v5 xG density vs NHL average (${hm.gp} GP indexed) · Official NHL EDGE tracking`,
-        `${tm.xgfPct}%`, "5v5 xGF% · " + tm.rec, [HM_TEAM], theme)
+        `5v5 xG shot density vs NHL average (${hm.gp} GP indexed) · Official NHL EDGE player tracking`,
+        `${Number(tm.xgfPct || 50).toFixed(1)}%`, `5v5 xGF% · ${tm.rec}`, [HM_TEAM], theme)
         + `<div class="body">
-            <div class="kpi-grid">
-              <div class="kpi-box" style="border-top:3px solid ${tmCol};"><div class="kpi-v edge">${ed.maxMph ? ed.maxMph + " mph" : "—"}</div><div class="kpi-l">MAX SKATING SPEED ${ed.maxMphPct ? "(" + ed.maxMphPct + "th)" : ""}</div></div>
-              <div class="kpi-box" style="border-top:3px solid ${tmCol};"><div class="kpi-v edge">${ed.bursts20 != null ? ed.bursts20 : "—"}</div><div class="kpi-l">BURSTS &gt;20 MPH ${ed.bursts20Pct ? "(" + ed.bursts20Pct + "th)" : ""}</div></div>
-              <div class="kpi-box" style="border-top:3px solid ${tmAcc};"><div class="kpi-v edge">${ed.shotMph ? ed.shotMph + " mph" : "—"}</div><div class="kpi-l">TOP SHOT VELOCITY ${ed.shotMphPct ? "(" + ed.shotMphPct + "th)" : ""}</div></div>
-              <div class="kpi-box" style="border-top:3px solid ${tmAcc};"><div class="kpi-v blue">${ed.ozPct ? ed.ozPct + "%" : "—"}</div><div class="kpi-l">OFFENSIVE ZONE TIME ${ed.ozPctRank ? "(" + ed.ozPctRank + "th)" : ""}</div></div>
+            <div class="hm-edge-grid">
+              ${edgeCard("MAX SKATING SPEED", ed.maxMph ? `${ed.maxMph} mph` : "—", ed.maxMphPct, tmCol)}
+              ${edgeCard("BURSTS >20 MPH", ed.bursts20 != null ? `${ed.bursts20}` : "—", ed.bursts20Pct, tmCol)}
+              ${edgeCard("TOP SHOT VELOCITY", ed.shotMph ? `${ed.shotMph} mph` : "—", ed.shotMphPct, tmAcc)}
+              ${edgeCard("OFFENSIVE ZONE TIME", ed.ozPct ? `${ed.ozPct}%` : "—", ed.ozPctRank, tmAcc)}
             </div>
+            ${identityRibbon}
             <div class="grid-2">
-              <div class="panel fill" style="border-top:3px solid ${tmCol};">
-                <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>OFFENSIVE THREAT FOR (5v5)</span><span>VS NHL AVERAGE</span></div>
+              <div class="panel fill" style="border-top:3px solid ${tmCol};gap:4px;">
+                <div class="ph">
+                  <span class="ph-l"><i class="dot" style="background:${tmCol};"></i>OFFENSIVE THREAT FOR (5v5)</span>
+                  <span class="hm-rk-pill" style="${rkStyle(oRk)}">#${oRk} NHL · ${curRow.offIdx>=0?"+":""}${curRow.offIdx.toFixed(1)}%</span>
+                </div>
                 <div style="flex:1;display:flex;align-items:center;min-height:0;">${halfRinkHeatmapSvg(hm.offGrid, false, `${HM_TEAM} OFFENSE FOR (xGF DENSITY)`)}</div>
-                <div class="kpi-grid">${zLine(hm.offZones, false)}</div>
+                <div class="hm-scale"><span>−50% COLD</span><span class="hm-scale-bar" style="background:linear-gradient(90deg,#1D4ED8 0%,#93C5FD 28%,#F8FAFC 50%,#FCA5A5 72%,#DC2626 100%);"></span><span>+50% DANGER</span></div>
+                <div class="hm-z-grid">${zLine(hm.offZones, false)}</div>
               </div>
-              <div class="panel fill" style="border-top:3px solid ${tmCol};">
-                <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>DEFENSIVE SUPPRESSION AGAINST (5v5)</span><span>VS NHL AVERAGE</span></div>
+              <div class="panel fill" style="border-top:3px solid ${tmCol};gap:4px;">
+                <div class="ph">
+                  <span class="ph-l"><i class="dot" style="background:#0D9488;"></i>DEFENSIVE SUPPRESSION AGAINST (5v5)</span>
+                  <span class="hm-rk-pill" style="${rkStyle(dRk)}">#${dRk} NHL · ${curRow.defIdx>=0?"+":""}${curRow.defIdx.toFixed(1)}%</span>
+                </div>
                 <div style="flex:1;display:flex;align-items:center;min-height:0;">${halfRinkHeatmapSvg(hm.defGrid, true, `${HM_TEAM} DEFENSE AGAINST (xGA DENSITY)`)}</div>
-                <div class="kpi-grid">${zLine(hm.defZones, true)}</div>
+                <div class="hm-scale"><span>−50% LOCKDOWN</span><span class="hm-scale-bar" style="background:linear-gradient(90deg,#0D9488 0%,#99F6E4 28%,#F8FAFC 50%,#FCA5A5 72%,#DC2626 100%);"></span><span>+50% ALLOWED</span></div>
+                <div class="hm-z-grid">${zLine(hm.defZones, true)}</div>
               </div>
             </div>
           </div>`
-        + footerHtml(`Spatial Threat Heatmaps & NHL EDGE · ${HM_TEAM}`, theme);
+        + footerHtml("", theme);
     }
 
     /* ================= 5. WAR / RAPM LEADERBOARD ================= */
