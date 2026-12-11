@@ -852,6 +852,75 @@
       margin-top: 2px; padding: 1px 6px; border-radius: 4px;
       font-size: 7.8px; font-weight: 900; color: #FFFFFF; letter-spacing: 0.35px; line-height: 1.25;
     }
+
+    /* WAR / RAPM BOARD, PLAYER CARD & VALUE MATRIX */
+    .war-tbl td { padding-top: 4.5px !important; padding-bottom: 4.5px !important; }
+    .war-tbl tbody tr { cursor: pointer; transition: background 0.1s ease; }
+    .war-tbl tbody tr:nth-child(even) { background: #FAFAFC; }
+    .war-tbl tbody tr:hover { background: #EFF6FF !important; }
+    .war-tbl th.war-sort-act { color: #111317; border-bottom: 2px solid #2563EB; }
+    .war-bar-tr {
+      position: relative; height: 6px; background: #E5E7EB;
+      border-radius: 99px; overflow: hidden; flex-shrink: 0;
+    }
+    .war-bar-fl { height: 100%; border-radius: 99px; }
+
+    /* PLAYER SCOUTING CARD */
+    .wc-grid { display: grid; grid-template-columns: 430px 1fr; gap: 14px; flex: 1; min-height: 0; }
+    .wc-hero {
+      display: flex; align-items: center; gap: 14px; padding: 12px 14px;
+      background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 9px; flex-shrink: 0;
+    }
+    .wc-mug {
+      width: 82px; height: 82px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
+      background: #FFFFFF; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 10px rgba(17,19,23,0.14);
+    }
+    .wc-mug img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .wc-name { font-size: 19px; font-weight: 900; color: #111317; line-height: 1.1; }
+    .wc-meta { font-size: 9.8px; font-weight: 700; color: #4B5563; margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .wc-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; flex-shrink: 0; }
+    .wc-kpi {
+      background: #FFFFFF; border: 1px solid #E2E5EC; border-radius: 8px;
+      padding: 9px 11px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .wc-kpi-l { font-size: 7.8px; font-weight: 900; color: #6B7280; letter-spacing: 0.45px; }
+    .wc-kpi-v { font-size: 19px; font-weight: 900; line-height: 1.05; }
+    .wc-kpi-s { font-size: 8.5px; font-weight: 700; color: #6B7280; }
+    .wc-cap-box {
+      background: #FFFFFF; border: 1px solid #E2E5EC; border-radius: 8px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; flex: 1; justify-content: center;
+    }
+    .wc-pct-list { display: flex; flex-direction: column; gap: 8px; padding: 2px 0; }
+    .wc-pct-row { display: grid; grid-template-columns: 165px 1fr 66px 52px; align-items: center; gap: 9px; font-size: 10px; }
+    .wc-pct-lbl { font-weight: 800; color: #1F2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wc-pct-tr { position: relative; height: 9px; background: #E5E7EB; border-radius: 99px; overflow: hidden; }
+    .wc-pct-mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px; background: rgba(17,19,23,0.3); z-index: 2; }
+    .wc-pct-fl { height: 100%; border-radius: 99px; }
+    .wc-peer-row {
+      display: grid; grid-template-columns: 32px 1fr 58px 72px 74px 48px;
+      align-items: center; gap: 6px; padding: 4.5px 8px; border-bottom: 1px solid #ECEEF2;
+      font-size: 9.8px; cursor: pointer;
+    }
+    .wc-peer-row:last-child { border-bottom: none; }
+    .wc-peer-row:hover { background: #EFF6FF; }
+    .wc-peer-row.is-cur { font-weight: 900; border-radius: 5px; }
+
+    /* WAR IMPACT / VALUE MATRIX */
+    .wm-node {
+      position: absolute; transform: translate(-50%, -50%); cursor: pointer; z-index: 6;
+      display: flex; flex-direction: column; align-items: center; transition: transform 0.12s ease;
+    }
+    .wm-node:hover { z-index: 30 !important; transform: translate(-50%, -50%) scale(1.16); }
+    .wm-dot {
+      width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(17,19,23,0.28);
+    }
+    .wm-lbl {
+      margin-top: 1.5px; padding: 0.5px 4.5px; border-radius: 3px;
+      background: rgba(255,255,255,0.9); border: 1px solid rgba(17,19,23,0.12);
+      font-size: 7.5px; font-weight: 900; color: #111317; white-space: nowrap; line-height: 1.2;
+    }
     
   </style>
 </head>
@@ -1527,22 +1596,49 @@
             <span style="font-size:9.5px;color:#9CA3AF;font-weight:700;">${hmSub==="matrix" ? "Click any NHL logo to open its Spatial & EDGE profile" : "Weighted 5v5 xG density vs NHL average · Official NHL EDGE"}</span>
           </div>`;
       } else if (TAB === "war") {
+        const warSub = window.WAR_SUB || "board";
+        const warMat = window.WAR_MAT_MODE || "evo_evd";
         const tmOpts = `<option value="ALL" ${WAR_TEAM==="ALL"?"selected":""}>All 32 Teams (League Theme)</option>` + Object.keys(TEAMS).sort().map(t => `<option value="${t}" ${t===WAR_TEAM?"selected":""}>${t} (Team Colors)</option>`).join("");
+
+        const extraCtrl = warSub === "matrix"
+          ? `<select class="sel" onchange="window.WAR_MAT_MODE=this.value;render();">
+               <option value="evo_evd" ${warMat==="evo_evd"?"selected":""}>Axes: EVO vs EVD (Skaters)</option>
+               <option value="cap_war" ${warMat==="cap_war"?"selected":""}>Axes: Cap Hit ($M) vs WAR/84</option>
+             </select>`
+          : `<select class="sel" onchange="WAR_SORT=this.value;render();">
+               <option value="war" ${WAR_SORT==="war"?"selected":""}>Sort: WAR/84</option>
+               <option value="rapm" ${WAR_SORT==="rapm"?"selected":""}>Sort: True 5v5 RAPM</option>
+               <option value="evd" ${WAR_SORT==="evd"?"selected":""}>Sort: Defense (EVD)</option>
+               <option value="surplus" ${WAR_SORT==="surplus"?"selected":""}>Sort: Cap Surplus ($M)</option>
+             </select>`;
+
         box.innerHTML = `
-          <input class="inp" style="width:190px;" placeholder="Search player..." value="${esc(WAR_QUERY)}" oninput="WAR_QUERY=this.value;render();" />
-          <select class="sel" onchange="WAR_TEAM=this.value;render();">${tmOpts}</select>
+          <input class="inp" style="width:185px;" placeholder="Search player..." value="${esc(WAR_QUERY)}" oninput="WAR_QUERY=this.value;render();" />
+          <select class="sel" onchange="WAR_TEAM=this.value;renderControls();render();">${tmOpts}</select>
           <select class="sel" onchange="WAR_POS=this.value;render();">
             <option value="ALL" ${WAR_POS==="ALL"?"selected":""}>All Positions</option>
             <option value="F" ${WAR_POS==="F"?"selected":""}>Forwards</option>
             <option value="D" ${WAR_POS==="D"?"selected":""}>Defensemen</option>
             <option value="G" ${WAR_POS==="G"?"selected":""}>Goalies</option>
           </select>
-          <select class="sel" onchange="WAR_SORT=this.value;render();">
-            <option value="war" ${WAR_SORT==="war"?"selected":""}>Sort: WAR/84</option>
-            <option value="rapm" ${WAR_SORT==="rapm"?"selected":""}>Sort: True 5v5 RAPM</option>
-            <option value="evd" ${WAR_SORT==="evd"?"selected":""}>Sort: Defense (EVD)</option>
-            <option value="surplus" ${WAR_SORT==="surplus"?"selected":""}>Sort: Cap Surplus ($M)</option>
-          </select>`;
+          ${extraCtrl}`;
+
+        const allP = (DB.players && DB.players.players) || [];
+        const curP = allP.find(x => Number(x.id) === Number(window.WAR_PID));
+        const cardLbl = curP ? curP.n.split(" ").slice(-1)[0] : "Player";
+
+        row3.classList.add("show");
+        row3.innerHTML = `
+          <div class="grp">
+            <div class="subnav">
+              <button class="sub-btn ${warSub==="board"?"act":""}" onclick="window.WAR_SUB='board';renderControls();render();">1. Leaderboard (Top 16)</button>
+              <button class="sub-btn ${warSub==="card"?"act":""}" onclick="window.WAR_SUB='card';renderControls();render();">2. Player Card (${esc(cardLbl)})</button>
+              <button class="sub-btn ${warSub==="matrix"?"act":""}" onclick="window.WAR_SUB='matrix';renderControls();render();">3. Impact &amp; Value Matrix</button>
+            </div>
+          </div>
+          <div class="grp">
+            <span style="font-size:9.5px;color:#9CA3AF;font-weight:700;">${warSub==="card" ? "Positional percentiles vs all NHL peers · Click any peer to switch" : "Click any player to open their full Scouting Card"}</span>
+          </div>`;
       } else if (TAB === "brief") {
         box.innerHTML = `<button class="btn blue" onclick="copyThreadX()">Copy Full 6-Tweet X Thread</button><span style="font-size:10px;color:#9CA3AF;font-weight:700;">Auto-detected every morning at 06:30 CET across all 32 NHL teams</span>`;
       }
@@ -4092,9 +4188,36 @@
     }
 
     /* ================= 5. WAR / RAPM LEADERBOARD ================= */
+    function openWarCard(pid) {
+      window.WAR_PID = Number(pid);
+      window.WAR_SUB = "card";
+      renderControls();
+      render();
+    }
+
     function renderWarBoard() {
+      const allPlayers = (DB.players && DB.players.players) || [];
+      const rapmDb = (DB.rapm && DB.rapm.players) || {};
+      const warSub = window.WAR_SUB || "board";
+      const warMat = window.WAR_MAT_MODE || "evo_evd";
       const q = WAR_QUERY.trim().toLowerCase();
-      let list = ((DB.players && DB.players.players) || []).filter(p => {
+
+      const getRapm = (p) => {
+        const r1 = p.rapm || null;
+        const r2 = rapmDb[p.id] || rapmDb[String(p.id)] || null;
+        if (!r1 && !r2) return null;
+        return {
+          net: r1 && r1.net != null ? Number(r1.net) : (r2 && r2.netXg60 != null ? Number(r2.netXg60) : null),
+          off: r2 && r2.xgf60 != null ? Number(r2.xgf60) : null,
+          def: r2 && r2.xga60 != null ? Number(r2.xga60) : null,
+          toi5: r1 && r1.toi5 != null ? Number(r1.toi5) : (r2 && r2.toi5 != null ? Number(r2.toi5) : 0),
+          offPct: r2 && r2.offPct != null ? Number(r2.offPct) : null,
+          defPct: r2 && r2.defPct != null ? Number(r2.defPct) : null,
+          netPct: r2 && r2.netPct != null ? Number(r2.netPct) : null
+        };
+      };
+
+      let list = allPlayers.filter(p => {
         if (WAR_TEAM !== "ALL" && p.t !== WAR_TEAM) return false;
         if (WAR_POS === "F" && (p.g === 1 || p.pos === "D")) return false;
         if (WAR_POS === "D" && p.pos !== "D") return false;
@@ -4102,60 +4225,413 @@
         if (q && !p.n.toLowerCase().includes(q) && !p.t.toLowerCase().includes(q)) return false;
         return true;
       });
-      if (WAR_SORT === "rapm") list = list.filter(p => p.rapm && p.rapm.toi5 >= 120).sort((a,b) => b.rapm.net - a.rapm.net);
-      else if (WAR_SORT === "evd") list = list.filter(p => p.g === 0).sort((a,b) => b.w7.evd - a.w7.evd);
-      else if (WAR_SORT === "surplus") list = list.filter(p => p.cap >= 1.5).sort((a,b) => (b.mv - b.cap) - (a.mv - a.cap));
-      else list = list.sort((a,b) => b.war - a.war);
 
+      if (WAR_SORT === "rapm") {
+        list = list.filter(p => { const r = getRapm(p); return r && r.net != null && r.toi5 >= 120; })
+          .sort((a, b) => getRapm(b).net - getRapm(a).net);
+      } else if (WAR_SORT === "evd") {
+        list = list.filter(p => p.g === 0).sort((a, b) => ((b.w7 && b.w7.evd) || 0) - ((a.w7 && a.w7.evd) || 0));
+      } else if (WAR_SORT === "surplus") {
+        list = list.filter(p => p.cap >= 1.5).sort((a, b) => (b.mv - b.cap) - (a.mv - a.cap));
+      } else {
+        list = list.sort((a, b) => Number(b.war || 0) - Number(a.war || 0));
+      }
+
+      const miniLogo = (ab) => `<img src="assets/logos/${esc(ab)}.svg" width="16" height="16" style="display:inline-block;object-fit:contain;flex-shrink:0;" alt="" onerror="this.remove();"/>`;
+      const posPill = (pos) => {
+        const cls = pos === "G" ? " pos-g" : (pos === "D" ? " pos-d" : "");
+        return `<span class="pos-tag${cls}">${esc(pos)}</span>`;
+      };
+      const ord = (n) => {
+        const v = Math.round(Number(n));
+        const m100 = v % 100;
+        if (m100 >= 11 && m100 <= 13) return `${v}th`;
+        return `${v}${["th", "st", "nd", "rd"][v % 10] || "th"}`;
+      };
+      const pctOf = (arr, val) => {
+        const valid = arr.filter(v => Number.isFinite(v));
+        if (!valid.length || !Number.isFinite(val)) return 50;
+        const below = valid.filter(v => v < val).length;
+        const eq = valid.filter(v => v === val).length;
+        return Math.max(1, Math.min(99, Math.round(((below + 0.5 * eq) / valid.length) * 100)));
+      };
+
+      // --- SUB-VIEW 2 : PLAYER SCOUTING CARD (TEAM COLORS + POSITIONAL PERCENTILES) ---
+      if (warSub === "card") {
+        const p = allPlayers.find(x => Number(x.id) === Number(window.WAR_PID)) || list[0] || allPlayers[0];
+        if (!p) return headerHtml("PLAYER SCOUTING CARD", "No player matched", "—", "—", [], { mode: "league" });
+        window.WAR_PID = Number(p.id);
+
+        const theme = { mode: "team", team: p.t };
+        const tmCol = (TEAMS[p.t] && TEAMS[p.t].bg) || "#111317";
+        const w7 = p.w7 || { evo: 0, evd: 0 };
+        const r = getRapm(p);
+        const isG = p.g === 1;
+        const posGroup = isG ? "G" : (p.pos === "D" ? "D" : "F");
+        const peers = allPlayers.filter(x => (isG ? x.g === 1 : (posGroup === "D" ? x.pos === "D" : (x.g === 0 && x.pos !== "D"))));
+        const peerLbl = isG ? "NHL GOALIES" : (posGroup === "D" ? "NHL DEFENSEMEN" : "NHL FORWARDS");
+        const posFull = { C: "Center", L: "Left Wing", R: "Right Wing", D: "Defenseman", G: "Goaltender" }[p.pos] || p.pos;
+
+        const warPct = pctOf(peers.map(x => Number(x.war || 0)), Number(p.war || 0));
+        const evoPct = pctOf(peers.map(x => Number((x.w7 && x.w7.evo) || 0)), Number(w7.evo || 0));
+        const evdPct = pctOf(peers.map(x => Number((x.w7 && x.w7.evd) || 0)), Number(w7.evd || 0));
+        const gsaxPct = pctOf(peers.map(x => Number(x.gsax84 || 0)), Number(p.gsax84 || 0));
+        const mvPct = pctOf(peers.map(x => Number(x.mv || 0)), Number(p.mv || 0));
+        const rapmPeerNets = peers.map(x => { const rx = getRapm(x); return rx && rx.toi5 >= 80 && rx.net != null ? rx.net : NaN; });
+        const rapmNetPct = r && r.netPct != null ? r.netPct : (r && r.net != null ? pctOf(rapmPeerNets, r.net) : null);
+        const surp = p.cap > 0 ? (p.mv - p.cap) : null;
+        const surpPeers = peers.filter(x => x.cap > 0).map(x => x.mv - x.cap);
+        const surpPct = surp != null ? pctOf(surpPeers, surp) : null;
+
+        let arch = "SOLID REGULAR", archCls = "blue";
+        if (isG) {
+          if (warPct >= 88) { arch = "VÉZINA-CALIBER STARTER"; archCls = "green"; }
+          else if (warPct >= 65) { arch = "RELIABLE #1 GOALIE"; archCls = "blue"; }
+          else { arch = "TANDEM / BACKUP"; archCls = "gold"; }
+        } else if (evoPct >= 80 && evdPct >= 75) { arch = "ELITE TWO-WAY DRIVER"; archCls = "green"; }
+        else if (evoPct >= 85) { arch = "GAME-BREAKING OFFENSE"; archCls = "green"; }
+        else if (evdPct >= 82) { arch = "SHUTDOWN SPECIALIST"; archCls = "blue"; }
+        else if (surp != null && surp >= 3.5) { arch = "ELITE BARGAIN CONTRACT"; archCls = "gold"; }
+        else if (warPct >= 75) { arch = "TOP-LINE / TOP-PAIR IMPACT"; archCls = "green"; }
+        else if (warPct < 35) { arch = "DEPTH / REPLACEMENT"; archCls = "warn"; }
+
+        const pctRow = (lbl, pctVal, rawTxt, barAccent = null) => {
+          if (pctVal == null) return "";
+          const col = barAccent || (pctVal >= 75 ? "#059669" : (pctVal >= 40 ? "#2563EB" : "#DC2626"));
+          const bg = pctVal >= 75 ? "#ECFDF5" : (pctVal >= 40 ? "#EFF6FF" : "#FEF2F2");
+          return `<div class="wc-pct-row">
+            <span class="wc-pct-lbl">${lbl}</span>
+            <div class="wc-pct-tr"><div class="wc-pct-mid"></div><div class="wc-pct-fl" style="width:${Math.max(4, pctVal)}%;background:${col};"></div></div>
+            <span class="num" style="font-weight:900;color:#111317;">${esc(rawTxt)}</span>
+            <span class="hm-pct-pill" style="background:${bg};color:${col};text-align:center;">${ord(pctVal)}</span>
+          </div>`;
+        };
+
+        const pctRowsHtml = isG
+          ? [
+              pctRow("Projected WAR / 84", warPct, `${p.war>=0?"+":""}${p.war.toFixed(2)}`, "#D97706"),
+              pctRow("Goals Saved Above Exp / 84", gsaxPct, `${p.gsax84>=0?"+":""}${Number(p.gsax84||0).toFixed(1)}`, "#D97706"),
+              pctRow("Overall Rating (OVR)", pctOf(peers.map(x => Number(x.ovr||0)), Number(p.ovr||0)), `${p.ovr} (±${p.ci})`),
+              pctRow("Model Market Value", mvPct, `$${p.mv.toFixed(1)}M`),
+              surpPct != null ? pctRow("Contract Cap Surplus", surpPct, `${surp>=0?"+":""}$${surp.toFixed(1)}M`) : ""
+            ].join("")
+          : [
+              pctRow("Projected WAR / 84", warPct, `${p.war>=0?"+":""}${p.war.toFixed(2)}`),
+              pctRow("Even-Strength Offense (EVO)", evoPct, `${w7.evo>=0?"+":""}${w7.evo.toFixed(1)}`, evoPct >= 50 ? "#059669" : "#DC2626"),
+              pctRow("Even-Strength Defense (EVD)", evdPct, `${w7.evd>=0?"+":""}${w7.evd.toFixed(1)}`, evdPct >= 50 ? "#2563EB" : "#DC2626"),
+              rapmNetPct != null ? pctRow("True 5v5 RAPM (Net xG/60)", rapmNetPct, `${r.net>=0?"+":""}${r.net.toFixed(3)}`) : "",
+              r && r.offPct != null ? pctRow("5v5 RAPM Offense (xGF/60)", r.offPct, `${r.off>=0?"+":""}${r.off.toFixed(3)}`) : "",
+              r && r.defPct != null ? pctRow("5v5 RAPM Defense (xGA/60)", r.defPct, `${r.def>=0?"+":""}${r.def.toFixed(3)}`) : "",
+              pctRow("Model Market Value", mvPct, `$${p.mv.toFixed(1)}M`),
+              surpPct != null ? pctRow("Contract Cap Surplus", surpPct, `${surp>=0?"+":""}$${surp.toFixed(1)}M`) : ""
+            ].join("");
+
+        const capMax = Math.max(14, Number(p.cap || 0), Number(p.mv || 0));
+        const capW = p.cap > 0 ? Math.min(100, (p.cap / capMax) * 100) : 0;
+        const mvW = Math.min(100, (Math.max(0.5, p.mv) / capMax) * 100);
+        const capLbl = p.cap ? `$${p.cap.toFixed(p.cap < 1.2 ? 2 : 1)}M${p.exp === "ELC" ? " ELC" : ""}` : "ELC / N/A";
+
+        // 5 pairs les plus proches au même poste par WAR/84
+        const sortedPeers = peers.slice().sort((a, b) => b.war - a.war);
+        const curIdx = sortedPeers.findIndex(x => Number(x.id) === Number(p.id));
+        const startIdx = Math.max(0, Math.min(sortedPeers.length - 5, curIdx - 2));
+        const peerSlice = sortedPeers.slice(startIdx, startIdx + 5);
+        const peersHtml = peerSlice.map((pr, k) => {
+          const isCur = Number(pr.id) === Number(p.id);
+          const prR = getRapm(pr);
+          return `<div class="wc-peer-row${isCur ? " is-cur" : ""}" style="${isCur ? `background:${hexToRgba(tmCol, 0.11)};border-left:3px solid ${tmCol};` : ""}" onclick="openWarCard(${pr.id})">
+            <span style="color:#6B7280;font-weight:800;">#${startIdx + k + 1}</span>
+            <span style="display:flex;align-items:center;gap:6px;min-width:0;">${miniLogo(pr.t)}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(pr.n)}</span></span>
+            <span class="num" style="color:${pr.war>=0?"#059669":"#DC2626"};font-weight:900;">${pr.war>=0?"+":""}${pr.war.toFixed(2)}</span>
+            <span class="num" style="color:#4B5563;font-size:9px;">${pr.g===1 ? `GSAx ${pr.gsax84>=0?"+":""}${pr.gsax84}` : `${((pr.w7&&pr.w7.evo)||0).toFixed(1)} / ${((pr.w7&&pr.w7.evd)||0).toFixed(1)}`}</span>
+            <span class="num" style="color:${prR&&prR.net>=0?"#2563EB":"#DC2626"};font-weight:800;">${prR&&prR.net!=null ? `${prR.net>=0?"+":""}${prR.net.toFixed(3)}` : "—"}</span>
+            <span class="ctr"><span style="${ovrStyle(pr.ovr)}padding:1px 5px;border-radius:4px;font-size:9px;font-weight:900;">${pr.ovr}</span></span>
+          </div>`;
+        }).join("");
+
+        const mugUrl = p.hs || `https://assets.nhle.com/mugs/nhl/20262027/${esc(p.t)}/${p.id}.png`;
+
+        return headerHtml(`${p.n.toUpperCase()} — WAR & 5v5 RAPM SCOUTING CARD`,
+          `${p.t} · ${posFull} · Age ${p.age} · 5-Yr Bayesian WAR/84 + Team-Adjusted 5v5 Ridge RAPM`,
+          `OVR ${p.ovr}`, `±${p.ci} CONF · #${curIdx + 1} ${posGroup}`, [p.t], theme)
+          + `<div class="body">
+              <div class="wc-grid">
+                <div class="panel fill" style="border-top:3px solid ${tmCol};gap:10px;">
+                  <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>PLAYER PROFILE &amp; VALUATION</span><span class="mr-pill ${archCls}">${arch}</span></div>
+                  <div class="wc-hero">
+                    <div class="wc-mug" style="border:3px solid ${tmCol};">
+                      <img src="${mugUrl}" alt="" onerror="this.src='assets/logos/${esc(p.t)}.svg';this.style.padding='10px';this.style.objectFit='contain';"/>
+                    </div>
+                    <div style="min-width:0;flex:1;">
+                      <div class="wc-name">${esc(p.n)}</div>
+                      <div class="wc-meta">${tmChip(p.t, 16)} ${posPill(p.pos)} <span>Age ${p.age}</span> <span>· #${curIdx + 1} / ${peers.length} ${posGroup}</span></div>
+                      <div style="margin-top:6px;display:flex;align-items:center;gap:6px;">
+                        <span style="${ovrStyle(p.ovr)}padding:2px 8px;border-radius:4px;font-size:10.5px;font-weight:900;">OVR ${p.ovr} (±${p.ci})</span>
+                        <span style="font-size:9.5px;font-weight:800;color:#4B5563;">${ord(warPct)} %ile WAR</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="wc-kpis">
+                    <div class="wc-kpi" style="border-left:3.5px solid ${p.war>=0?"#059669":"#DC2626"};">
+                      <span class="wc-kpi-l">PROJECTED WAR / 84</span>
+                      <span class="wc-kpi-v" style="color:${p.war>=0?"#059669":"#DC2626"};">${p.war>=0?"+":""}${p.war.toFixed(2)}</span>
+                      <span class="wc-kpi-s">${ord(warPct)} percentile among ${posGroup}</span>
+                    </div>
+                    <div class="wc-kpi" style="border-left:3.5px solid ${isG?"#D97706":(r&&r.net>=0?"#2563EB":"#DC2626")};">
+                      <span class="wc-kpi-l">${isG ? "PROJECTED GSAx / 84" : "TRUE 5v5 RAPM (NET)"}</span>
+                      <span class="wc-kpi-v" style="color:${isG?(p.gsax84>=0?"#D97706":"#DC2626"):(r&&r.net>=0?"#2563EB":"#DC2626")};">${isG ? `${p.gsax84>=0?"+":""}${Number(p.gsax84||0).toFixed(1)}` : (r && r.net!=null ? `${r.net>=0?"+":""}${r.net.toFixed(3)}` : "—")}</span>
+                      <span class="wc-kpi-s">${isG ? `${ord(gsaxPct)} percentile goalie` : (r && r.toi5 ? `${r.toi5.toFixed(0)} min 5v5 indexed` : "Low 5v5 sample")}</span>
+                    </div>
+                    <div class="wc-kpi" style="border-left:3.5px solid #059669;">
+                      <span class="wc-kpi-l">${isG ? "MARKET VALUE" : "EVEN-STRENGTH OFFENSE"}</span>
+                      <span class="wc-kpi-v" style="color:${isG?"#111317":(w7.evo>=0?"#059669":"#DC2626")};">${isG ? `$${p.mv.toFixed(1)}M` : `${w7.evo>=0?"+":""}${w7.evo.toFixed(1)}`}</span>
+                      <span class="wc-kpi-s">${isG ? "$104M salary cap scale" : `EVO · ${ord(evoPct)} percentile`}</span>
+                    </div>
+                    <div class="wc-kpi" style="border-left:3.5px solid #2563EB;">
+                      <span class="wc-kpi-l">${isG ? "ACTUAL CAP HIT" : "EVEN-STRENGTH DEFENSE"}</span>
+                      <span class="wc-kpi-v" style="color:${isG?"#111317":(w7.evd>=0?"#2563EB":"#DC2626")};">${isG ? capLbl : `${w7.evd>=0?"+":""}${w7.evd.toFixed(1)}`}</span>
+                      <span class="wc-kpi-s">${isG ? (p.exp || "Signed") : `EVD · ${ord(evdPct)} percentile`}</span>
+                    </div>
+                  </div>
+                  <div class="wc-cap-box">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <span style="font-size:8.5px;font-weight:900;color:#6B7280;letter-spacing:0.45px;">CONTRACT EFFICIENCY ($104M CAP)</span>
+                      ${surp != null ? `<span class="surp-pill" style="background:${surp>=0?"#ECFDF5":"#FEF2F2"};color:${surp>=0?"#059669":"#DC2626"};">${surp>=0?"+":""}$${surp.toFixed(1)}M SURPLUS</span>` : `<span style="font-size:8.5px;font-weight:800;color:#6B7280;">ELC / NO CAP DATA</span>`}
+                    </div>
+                    <div style="display:grid;grid-template-columns:82px 1fr 56px;align-items:center;gap:8px;font-size:9.5px;">
+                      <span style="font-weight:800;color:#4B5563;">Cap Hit</span>
+                      <div class="wc-pct-tr" style="height:7px;"><div class="wc-pct-fl" style="width:${capW.toFixed(1)}%;background:#475569;"></div></div>
+                      <span class="num" style="font-weight:900;color:#111317;">${capLbl}</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:82px 1fr 56px;align-items:center;gap:8px;font-size:9.5px;">
+                      <span style="font-weight:800;color:#4B5563;">Market Value</span>
+                      <div class="wc-pct-tr" style="height:7px;"><div class="wc-pct-fl" style="width:${mvW.toFixed(1)}%;background:${tmCol};"></div></div>
+                      <span class="num" style="font-weight:900;color:${tmCol};">$${p.mv.toFixed(1)}M</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:12px;min-height:0;">
+                  <div class="panel" style="border-top:3px solid ${tmCol};flex:1.15;justify-content:space-between;">
+                    <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>POSITIONAL PERCENTILE PROFILE</span><span>VS ${peers.length} ${peerLbl} · LINE = 50TH</span></div>
+                    <div class="wc-pct-list">${pctRowsHtml}</div>
+                  </div>
+                  <div class="panel" style="flex:0.85;min-height:0;">
+                    <div class="ph"><span class="ph-l"><i class="dot"></i>CLOSEST POSITIONAL PEERS (${posGroup})</span><span>WAR/84 · EVO/EVD · 5v5 RAPM · OVR</span></div>
+                    <div style="display:flex;flex-direction:column;flex:1;justify-content:space-around;">${peersHtml}</div>
+                  </div>
+                </div>
+              </div>
+            </div>`
+          + footerHtml("", theme);
+      }
+
+      // --- SUB-VIEW 3 : IMPACT & VALUE MATRIX (EVO vs EVD / CAP vs WAR) ---
+      if (warSub === "matrix") {
+        const theme = WAR_TEAM !== "ALL" ? { mode: "team", team: WAR_TEAM } : { mode: "league" };
+        const isCapMode = (warMat === "cap_war");
+        const pool = isCapMode
+          ? list.filter(p => p.cap > 0.5)
+          : list.filter(p => p.g === 0 && p.w7);
+        const shown = WAR_TEAM !== "ALL" ? pool.slice(0, 26) : pool.slice(0, 48);
+
+        const xVals = shown.map(p => isCapMode ? Number(p.cap) : Number((p.w7 && p.w7.evo) || 0));
+        const yVals = shown.map(p => isCapMode ? Number(p.war || 0) : Number((p.w7 && p.w7.evd) || 0));
+        const minX = isCapMode ? 0 : Math.min(-4, ...(xVals.length ? xVals : [-4])) * 1.12;
+        const maxX = isCapMode ? Math.max(12, ...(xVals.length ? xVals : [12])) * 1.08 : Math.max(8, ...(xVals.length ? xVals : [8])) * 1.12;
+        const minY = isCapMode ? Math.min(-0.5, ...(yVals.length ? yVals : [0])) - 0.4 : Math.min(-4, ...(yVals.length ? yVals : [-4])) * 1.15;
+        const maxY = isCapMode ? Math.max(4.0, ...(yVals.length ? yVals : [4])) * 1.1 : Math.max(6, ...(yVals.length ? yVals : [6])) * 1.15;
+
+        const xPct = (v) => Math.max(3, Math.min(97, ((v - minX) / Math.max(0.1, maxX - minX)) * 100));
+        const yPct = (v) => Math.max(4, Math.min(96, ((maxY - v) / Math.max(0.1, maxY - minY)) * 100));
+        const zx = isCapMode ? xPct(5.5) : xPct(0);
+        const zy = isCapMode ? yPct(1.8) : yPct(0);
+
+        const topLabelIds = new Set(shown.slice(0, WAR_TEAM !== "ALL" ? 20 : 14).map(p => p.id));
+        const extRight = shown.slice().sort((a, b) => (isCapMode ? b.cap - a.cap : ((b.w7 && b.w7.evo) || 0) - ((a.w7 && a.w7.evo) || 0)))[0];
+        const extTop = shown.slice().sort((a, b) => (isCapMode ? b.war - a.war : ((b.w7 && b.w7.evd) || 0) - ((a.w7 && a.w7.evd) || 0)))[0];
+        if (extRight) topLabelIds.add(extRight.id);
+        if (extTop) topLabelIds.add(extTop.id);
+
+        const nodesHtml = shown.map(p => {
+          const xv = isCapMode ? Number(p.cap) : Number((p.w7 && p.w7.evo) || 0);
+          const yv = isCapMode ? Number(p.war || 0) : Number((p.w7 && p.w7.evd) || 0);
+          const col = (TEAMS[p.t] && TEAMS[p.t].bg) || "#111317";
+          const showLbl = topLabelIds.has(p.id);
+          const ln = p.n.split(" ").slice(-1)[0];
+          const tip = `${p.n} (${p.t}) · WAR ${p.war>=0?"+":""}${p.war.toFixed(2)} · Cap $${p.cap.toFixed(1)}M → $${p.mv.toFixed(1)}M`;
+          return `<div class="wm-node" style="left:${xPct(xv).toFixed(2)}%;top:${yPct(yv).toFixed(2)}%;z-index:${showLbl?14:6};" title="${esc(tip)}" onclick="openWarCard(${p.id})">
+            <div class="wm-dot" style="background:${col};${showLbl?"width:13px;height:13px;":""}"></div>
+            ${showLbl ? `<span class="wm-lbl">${esc(ln)}</span>` : ""}
+          </div>`;
+        }).join("");
+
+        const qLabels = isCapMode
+          ? { tl: "ELITE BARGAIN CONTRACTS", tr: "SUPERSTAR VALUE", bl: "DEPTH / LOW COST", br: "OVERPAID / UNDERPERFORMING", axX: "ANNUAL CAP HIT ($M) →", axY: "PROJECTED WAR / 84 →", mX: "$5.5M CAP", mY: "+1.8 WAR" }
+          : { tl: "SHUTDOWN SPECIALISTS", tr: "ELITE TWO-WAY DRIVERS", bl: "REPLACEMENT / STRUGGLING", br: "PURE OFFENSIVE DRIVERS", axX: "EVEN-STRENGTH OFFENSE (EVO) →", axY: "EVEN-STRENGTH DEFENSE (EVD) →", mX: "0.0 EVO", mY: "0.0 EVD" };
+
+        const topWar = shown.slice().sort((a, b) => b.war - a.war)[0];
+        const topSurp = shown.filter(p => p.cap >= 1.5).sort((a, b) => (b.mv - b.cap) - (a.mv - a.cap))[0];
+        const topDef = shown.filter(p => p.g === 0).sort((a, b) => ((b.w7 && b.w7.evd) || 0) - ((a.w7 && a.w7.evd) || 0))[0];
+
+        const ribbon = `<div class="meta-ribbon">
+          <div class="mr-cell">
+            <span class="mr-lbl">#1 WAR / 84 IN VIEW</span>
+            <div class="mr-val">${topWar ? `${miniLogo(topWar.t)}<span>${esc(topWar.n)}</span><span class="mr-pill green">+${topWar.war.toFixed(2)}</span>` : "—"}</div>
+          </div>
+          <div class="mr-cell">
+            <span class="mr-lbl">TOP DEFENSIVE IMPACT (EVD)</span>
+            <div class="mr-val">${topDef ? `${miniLogo(topDef.t)}<span>${esc(topDef.n)}</span><span class="mr-pill blue">+${((topDef.w7&&topDef.w7.evd)||0).toFixed(1)}</span>` : "—"}</div>
+          </div>
+          <div class="mr-cell">
+            <span class="mr-lbl">BEST CONTRACT SURPLUS</span>
+            <div class="mr-val">${topSurp ? `${miniLogo(topSurp.t)}<span>${esc(topSurp.n)}</span><span class="mr-pill gold">+$${(topSurp.mv-topSurp.cap).toFixed(1)}M</span>` : "—"}</div>
+          </div>
+          <div class="mr-cell">
+            <span class="mr-lbl">PLOTTED SAMPLE</span>
+            <div class="mr-val"><span class="mr-pill blue">${shown.length} PLAYERS</span><span style="font-size:9px;color:#6B7280;font-weight:700;">Click dot for Card</span></div>
+          </div>
+        </div>`;
+
+        return headerHtml(`${WAR_TEAM !== "ALL" ? WAR_TEAM + " — " : "NHL "}${isCapMode ? "CONTRACT VALUE MATRIX (CAP vs WAR)" : "TWO-WAY IMPACT MATRIX (EVO vs EVD)"}`,
+          "5-Year Rolling Bayesian WAR/84 · Click any player dot to open their full positional scouting card",
+          `${shown.length}`, "PLAYERS PLOTTED", WAR_TEAM !== "ALL" ? [WAR_TEAM] : [], theme)
+          + `<div class="body">${ribbon}
+              <div class="panel fill">
+                <div class="ph"><span class="ph-l"><i class="dot" style="background:#059669;"></i>${isCapMode ? "CAP HIT VS WAR / 84 EFFICIENCY MAP" : "EVEN-STRENGTH OFFENSE VS DEFENSE QUADRANT MAP"}</span><span>DOT COLOR = NHL FRANCHISE · CLICK TO INSPECT</span></div>
+                <div class="hm-mat-wrap">
+                  <div class="hm-mat-plot">
+                    <div class="hm-mat-q" style="left:0;top:0;width:${zx.toFixed(2)}%;height:${zy.toFixed(2)}%;background:rgba(37,99,235,0.055);"></div>
+                    <div class="hm-mat-q" style="left:${zx.toFixed(2)}%;top:0;right:0;height:${zy.toFixed(2)}%;background:rgba(5,150,105,0.075);"></div>
+                    <div class="hm-mat-q" style="left:0;top:${zy.toFixed(2)}%;width:${zx.toFixed(2)}%;bottom:0;background:rgba(220,38,38,0.05);"></div>
+                    <div class="hm-mat-q" style="left:${zx.toFixed(2)}%;top:${zy.toFixed(2)}%;right:0;bottom:0;background:rgba(217,119,6,0.055);"></div>
+                    <div class="hm-mat-q" style="left:${zx.toFixed(2)}%;top:0;bottom:0;border-left:1.5px dashed #64748B;"></div>
+                    <div class="hm-mat-q" style="top:${zy.toFixed(2)}%;left:0;right:0;border-top:1.5px dashed #64748B;"></div>
+                    <span class="hm-mat-qlbl" style="left:12px;top:9px;color:#1D4ED8;">${qLabels.tl}</span>
+                    <span class="hm-mat-qlbl" style="right:12px;top:9px;color:#047857;">${qLabels.tr}</span>
+                    <span class="hm-mat-qlbl" style="left:12px;bottom:9px;color:#B91C1C;">${qLabels.bl}</span>
+                    <span class="hm-mat-qlbl" style="right:12px;bottom:9px;color:#B45309;">${qLabels.br}</span>
+                    <span class="hm-mat-qlbl" style="left:8px;top:calc(${zy.toFixed(2)}% - 15px);font-size:7.6px;color:#64748B;">${qLabels.mY}</span>
+                    <span class="hm-mat-qlbl" style="left:calc(${zx.toFixed(2)}% + 6px);top:9px;font-size:7.6px;color:#64748B;">${qLabels.mX}</span>
+                    ${nodesHtml}
+                  </div>
+                  <div class="hm-mat-axis-x">${qLabels.axX}</div>
+                  <div class="hm-mat-axis-y">${qLabels.axY}</div>
+                </div>
+              </div>
+            </div>`
+          + footerHtml("", theme);
+      }
+
+      // --- SUB-VIEW 1 : LEADERBOARD (TOP 16 + DYNAMIC METRIC BARS + EXECUTIVE RIBBON) ---
       const theme = WAR_TEAM !== "ALL" ? { mode: "team", team: WAR_TEAM } : { mode: "league" };
       const tmCol = WAR_TEAM !== "ALL" && TEAMS[WAR_TEAM] ? TEAMS[WAR_TEAM].bg : "#111317";
       const top16 = list.slice(0, 16);
-      const maxWar = Math.max(3.5, ...top16.map(p => Math.abs(p.war)));
+      const maxWar = Math.max(3.5, ...top16.map(p => Math.abs(Number(p.war || 0))));
+      const maxRapm = Math.max(0.45, ...top16.map(p => { const r = getRapm(p); return r && r.net != null ? Math.abs(r.net) : 0; }));
+      const maxSurp = Math.max(6.0, ...top16.map(p => p.cap > 0 ? Math.abs(p.mv - p.cap) : 0));
 
-      const tbl = `<div class="tbl-wrap"><table class="spacious">
+      const topWarP = list.slice().sort((a, b) => Number(b.war || 0) - Number(a.war || 0))[0];
+      const topRapmP = list.filter(p => { const r = getRapm(p); return r && r.net != null && r.toi5 >= 120; })
+        .sort((a, b) => getRapm(b).net - getRapm(a).net)[0];
+      const topSurpP = list.filter(p => p.cap >= 1.5).sort((a, b) => (b.mv - b.cap) - (a.mv - a.cap))[0];
+      const avgOvr = top16.length ? (top16.reduce((s, p) => s + Number(p.ovr || 0), 0) / top16.length) : 0;
+      const totTeamWar = list.reduce((s, p) => s + Number(p.war || 0), 0);
+
+      const execRibbon = `<div class="meta-ribbon">
+        <div class="mr-cell clickable" ${topWarP ? `onclick="openWarCard(${topWarP.id})"` : ""}>
+          <span class="mr-lbl">${WAR_TEAM !== "ALL" ? WAR_TEAM + " MVP (WAR/84)" : "#1 WAR / 84 LEADER"}</span>
+          <div class="mr-val">${topWarP ? `${miniLogo(topWarP.t)}<span>${esc(topWarP.n)}</span><span class="mr-pill green">${topWarP.war>=0?"+":""}${topWarP.war.toFixed(2)}</span>` : "—"}</div>
+        </div>
+        <div class="mr-cell clickable" ${topRapmP ? `onclick="openWarCard(${topRapmP.id})"` : ""}>
+          <span class="mr-lbl">#1 TRUE 5v5 RAPM (≥120m)</span>
+          <div class="mr-val">${topRapmP ? `${miniLogo(topRapmP.t)}<span>${esc(topRapmP.n)}</span><span class="mr-pill blue">${getRapm(topRapmP).net>=0?"+":""}${getRapm(topRapmP).net.toFixed(3)}</span>` : "—"}</div>
+        </div>
+        <div class="mr-cell clickable" ${topSurpP ? `onclick="openWarCard(${topSurpP.id})"` : ""}>
+          <span class="mr-lbl">BEST CAP SURPLUS (≥$1.5M)</span>
+          <div class="mr-val">${topSurpP ? `${miniLogo(topSurpP.t)}<span>${esc(topSurpP.n)}</span><span class="mr-pill gold">+$${(topSurpP.mv-topSurpP.cap).toFixed(1)}M</span>` : "—"}</div>
+        </div>
+        <div class="mr-cell clickable" onclick="window.WAR_SUB='matrix';renderControls();render();" title="Open EVO vs EVD / Cap Value Matrix">
+          <span class="mr-lbl">${WAR_TEAM !== "ALL" ? WAR_TEAM + " ROSTER TOTAL WAR" : "TOP-16 POOL SNAPSHOT"}</span>
+          <div class="mr-val">${WAR_TEAM !== "ALL"
+            ? `<span class="mr-pill ${totTeamWar>=15?"green":"blue"}">${totTeamWar>=0?"+":""}${totTeamWar.toFixed(1)} WAR</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${list.length} skaters/G</span>`
+            : `<span class="mr-pill blue">AVG OVR ${avgOvr.toFixed(1)}</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${list.length} matched</span>`}</div>
+        </div>
+      </div>`;
+
+      const tbl = `<div class="tbl-wrap"><table class="war-tbl">
         <thead><tr>
           <th>#</th><th>PLAYER</th><th>POS</th><th class="num">AGE</th>
-          <th class="num">WAR / 84</th><th class="num">EVO / EVD</th>
-          <th class="num">5v5 RAPM</th><th class="num">CAP → MARKET</th>
-          <th class="num">SURPLUS</th><th class="ctr">OVR (±CI)</th>
+          <th class="num ${WAR_SORT==="war"?"war-sort-act":""}">WAR / 84</th>
+          <th class="num ${WAR_SORT==="evd"?"war-sort-act":""}">EVO / EVD</th>
+          <th class="num ${WAR_SORT==="rapm"?"war-sort-act":""}">5v5 RAPM</th>
+          <th class="num">CAP → MARKET</th>
+          <th class="num ${WAR_SORT==="surplus"?"war-sort-act":""}">SURPLUS</th>
+          <th class="ctr">OVR (±CI)</th>
         </tr></thead>
         <tbody>
           ${top16.map((p, i) => {
-            const r = p.rapm;
+            const w7 = p.w7 || { evo: 0, evd: 0 };
+            const r = getRapm(p);
             const surp = p.cap > 0 ? (p.mv - p.cap) : null;
+            const warCol = p.war >= 0 ? "#059669" : "#DC2626";
+            const warW = Math.min(100, (Math.abs(Number(p.war || 0)) / maxWar) * 100);
+            const capLbl = p.cap ? ("$" + p.cap.toFixed(p.cap < 1.2 ? 2 : 1) + "M" + (p.exp === "ELC" ? " ELC" : "")) : "—";
+
+            const evoEvdHtml = p.g === 1
+              ? `<span style="color:${p.gsax84>=0?"#D97706":"#DC2626"};font-weight:900;">GSAx ${p.gsax84>=0?"+":""}${Number(p.gsax84||0).toFixed(1)}</span>`
+              : `<span style="color:${w7.evo>=0?"#059669":"#DC2626"};font-weight:800;">${w7.evo>=0?"+":""}${w7.evo.toFixed(1)}</span> <span style="color:#CBD5E1;">/</span> <span style="color:${w7.evd>=0?"#2563EB":"#DC2626"};font-weight:${WAR_SORT==="evd"?900:800};">${w7.evd>=0?"+":""}${w7.evd.toFixed(1)}</span>`;
+
+            let rapmHtml = `<span style="color:#9CA3AF;">—</span>`;
+            if (r && r.net != null) {
+              const rCol = r.net >= 0 ? "#2563EB" : "#DC2626";
+              if (WAR_SORT === "rapm") {
+                const rW = Math.min(100, (Math.abs(r.net) / maxRapm) * 100);
+                rapmHtml = `<div style="display:flex;align-items:center;gap:6px;justify-content:flex-end;">
+                  <div class="war-bar-tr" style="width:46px;"><div class="war-bar-fl" style="width:${rW.toFixed(1)}%;background:${rCol};"></div></div>
+                  <span style="color:${rCol};font-weight:900;min-width:44px;">${r.net>=0?"+":""}${r.net.toFixed(3)}</span>
+                </div>`;
+              } else {
+                rapmHtml = `<span style="color:${rCol};font-weight:800;">${r.net>=0?"+":""}${r.net.toFixed(3)}</span>`;
+              }
+            }
+
             const surpHtml = surp == null
-              ? `<span style="color:#9CA3AF;">ELC / —</span>`
-              : `<span class="surp-pill" style="background:${surp>=0?"#EDF7ED":"#FDECEC"};color:${surp>=0?W.green:W.redOrange};">${surp>=0?"+":""}$${surp.toFixed(1)}M</span>`;
-            const barW = Math.min(100, (Math.max(0, p.war) / maxWar) * 100);
-            const capLbl = p.cap ? ("$"+p.cap.toFixed(p.cap < 1.2 ? 2 : 1)+"M" + (p.exp==="ELC"?" ELC":"")) : "—";
-            return `<tr>
-              <td style="color:#6B7280;">${i + 1}</td>
-              <td>${tmChip(p.t, 20, false)} <b style="margin-left:5px;">${esc(p.n)}</b></td>
-              <td style="color:#6B7280;">${esc(p.pos)}</td>
+              ? `<span style="color:#9CA3AF;font-size:9.5px;">ELC / —</span>`
+              : (WAR_SORT === "surplus"
+                ? `<div style="display:flex;align-items:center;gap:5px;justify-content:flex-end;">
+                     <div class="war-bar-tr" style="width:40px;"><div class="war-bar-fl" style="width:${Math.min(100,(Math.abs(surp)/maxSurp)*100).toFixed(1)}%;background:${surp>=0?"#059669":"#DC2626"};"></div></div>
+                     <span class="surp-pill" style="background:${surp>=0?"#ECFDF5":"#FEF2F2"};color:${surp>=0?"#059669":"#DC2626"};">${surp>=0?"+":""}$${surp.toFixed(1)}M</span>
+                   </div>`
+                : `<span class="surp-pill" style="background:${surp>=0?"#ECFDF5":"#FEF2F2"};color:${surp>=0?"#059669":"#DC2626"};">${surp>=0?"+":""}$${surp.toFixed(1)}M</span>`);
+
+            return `<tr onclick="openWarCard(${p.id})" title="Open ${esc(p.n)} Scouting Card">
+              <td style="color:#6B7280;font-weight:800;">${i + 1}</td>
+              <td>${tmChip(p.t, 19, false)} <b style="margin-left:5px;">${esc(p.n)}</b></td>
+              <td>${posPill(p.pos)}</td>
               <td class="num" style="color:#4B5563;">${p.age}</td>
-              <td class="num" style="width:138px;">
-                <div style="display:flex;align-items:center;gap:7px;justify-content:flex-end;">
-                  <div class="bar-tr" style="width:60px;"><div class="bar-fl" style="width:${barW}%;background:${W.green};"></div></div>
-                  <span style="color:${W.green};font-weight:900;min-width:44px;">${p.war >= 0 ? "+" : ""}${p.war.toFixed(2)}</span>
+              <td class="num" style="width:128px;">
+                <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end;">
+                  <div class="war-bar-tr" style="width:56px;"><div class="war-bar-fl" style="width:${warW.toFixed(1)}%;background:${warCol};"></div></div>
+                  <span style="color:${warCol};font-weight:900;min-width:42px;">${p.war >= 0 ? "+" : ""}${p.war.toFixed(2)}</span>
                 </div>
               </td>
-              <td class="num" style="font-size:10.5px;color:#374151;">${p.g===1 ? ("GSAx " + (p.gsax84>=0?"+":"") + p.gsax84) : (`${p.w7.evo>=0?"+":""}${p.w7.evo.toFixed(1)} / ${p.w7.evd>=0?"+":""}${p.w7.evd.toFixed(1)}`)}</td>
-              <td class="num" style="color:${r && r.net>=0?W.blue:W.red};font-weight:800;">${r ? ((r.net>=0?"+":"") + r.net.toFixed(3)) : "—"}</td>
-              <td class="num" style="font-size:10.5px;color:#4B5563;">${capLbl} → <b style="color:#111317;">$${p.mv.toFixed(1)}M</b></td>
+              <td class="num" style="font-size:10.2px;">${evoEvdHtml}</td>
+              <td class="num" style="font-size:10.2px;">${rapmHtml}</td>
+              <td class="num" style="font-size:10px;color:#4B5563;">${capLbl} → <b style="color:#111317;">$${p.mv.toFixed(1)}M</b></td>
               <td class="num">${surpHtml}</td>
-              <td class="ctr"><span style="${ovrStyle(p.ovr)}padding:2px 7px;border-radius:4px;font-weight:900;">${p.ovr}</span> <span style="font-size:8.8px;color:#6B7280;">±${p.ci}</span></td>
+              <td class="ctr"><span style="${ovrStyle(p.ovr)}padding:2px 7px;border-radius:4px;font-weight:900;">${p.ovr}</span> <span style="font-size:8.6px;color:#6B7280;">±${p.ci}</span></td>
             </tr>`;
-          }).join("")}
+          }).join("") || `<tr><td colspan="10" style="text-align:center;padding:24px;color:#6B7280;font-weight:700;">No players match the current filter.</td></tr>`}
         </tbody>
       </table></div>`;
 
-      const sortLbl = { war:"WAR/84", rapm:"TRUE 5v5 RAPM", evd:"5v5 DEFENSE (EVD)", surplus:"CAP SURPLUS" }[WAR_SORT];
+      const sortLbl = { war: "WAR/84", rapm: "TRUE 5v5 RAPM", evd: "5v5 DEFENSE (EVD)", surplus: "CAP SURPLUS" }[WAR_SORT];
       const title = WAR_TEAM !== "ALL" ? `${WAR_TEAM} — ${sortLbl} LEADERBOARD` : `NHL ${sortLbl} LEADERBOARD`;
       return headerHtml(title,
         "5-Year Rolling Bayesian WAR/84 blended with Team-Adjusted 5v5 Ridge RAPM · $104M Cap Market Values",
         `${list.length}`, "PLAYERS MATCHED", WAR_TEAM !== "ALL" ? [WAR_TEAM] : [], theme)
-        + `<div class="body"><div class="panel fill" style="${WAR_TEAM!=="ALL"?`border-top:3px solid ${tmCol};`:""}"><div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>TOP 16 NHL PLAYERS</span><span>SORTED BY ${sortLbl}</span></div>${tbl}</div></div>`
-        + footerHtml("5-Yr Bayesian WAR + 5v5 RAPM Leaderboard", theme);
+        + `<div class="body">${execRibbon}<div class="panel fill" style="${WAR_TEAM!=="ALL"?`border-top:3px solid ${tmCol};`:""}"><div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>TOP ${top16.length} ${WAR_TEAM!=="ALL"?WAR_TEAM:"NHL"} PLAYERS</span><span>SORTED BY ${sortLbl} · CLICK ANY ROW FOR SCOUTING CARD</span></div>${tbl}</div></div>`
+        + footerHtml("", theme);
     }
 
     /* ================= 6. MORNING X BRIEFING ================= */
