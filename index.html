@@ -4442,6 +4442,26 @@
                         <span class="num" style="font-size:8.2px;font-weight:700;color:#6B7280;">${mvShare}</span>
                       </div>
                     </div>
+                    <div class="wc-cap-box" style="flex:0.85;background:#FFFFFF;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <span style="font-size:8.5px;font-weight:900;color:#4B5563;letter-spacing:0.45px;">${isG ? "GOALIE WORKLOAD & PROFILE" : "5v5 RIDGE RAPM & SPLIT"}</span>
+                      <span style="font-size:8.2px;font-weight:800;color:#6B7280;">${isG ? `OVR ${p.ovr} (±${p.ci})` : (r && r.toi5 ? `${r.toi5.toFixed(0)} min 5v5` : "5-Yr Bayesian")}</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">
+                      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:6px 8px;">
+                        <div style="font-size:7.2px;font-weight:900;color:#6B7280;">${isG ? "GSAx / 84" : "RAPM OFF"}</div>
+                        <div style="font-size:13px;font-weight:900;color:${isG?"#D97706":(r&&r.off>=0?"#059669":"#DC2626")};margin-top:1px;">${isG ? `${p.gsax84>=0?"+":""}${Number(p.gsax84||0).toFixed(1)}` : (r&&r.off!=null?`${r.off>=0?"+":""}${r.off.toFixed(3)}`:"—")}</div>
+                      </div>
+                      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:6px 8px;">
+                        <div style="font-size:7.2px;font-weight:900;color:#6B7280;">${isG ? "WAR %ILE" : "RAPM DEF"}</div>
+                        <div style="font-size:13px;font-weight:900;color:${isG?"#059669":(r&&r.def>=0?"#2563EB":"#DC2626")};margin-top:1px;">${isG ? ord(warPct) : (r&&r.def!=null?`${r.def>=0?"+":""}${r.def.toFixed(3)}`:"—")}</div>
+                      </div>
+                      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:6px 8px;">
+                        <div style="font-size:7.2px;font-weight:900;color:#6B7280;">${isG ? "CAP SHARE" : "OTHER WAR"}</div>
+                        <div style="font-size:13px;font-weight:900;color:#111317;margin-top:1px;">${isG ? capShare : `${(p.war - w7.evo - w7.evd)>=0?"+":""}${(p.war - w7.evo - w7.evd).toFixed(1)}`}</div>
+                      </div>
+                    </div>
+                  </div>
                     <div style="padding-top:7px;border-top:1px solid #E2E8F0;font-size:9px;font-weight:700;color:#4B5563;line-height:1.35;">
                       ${esc(verdictTxt)}
                     </div>
@@ -4548,7 +4568,10 @@
         labelCands.forEach(p => {
           const px = (xPct(getX(p)) / 100) * PW;
           const py = (yPct(getY(p)) / 100) * PH;
-          const ln = p.n.split(" ").slice(-1)[0];
+          const parts = p.n.split(" ");
+          const last = parts.slice(-1)[0];
+          const dup = shown.filter(x => x.n.split(" ").slice(-1)[0] === last).length > 1;
+          const ln = (dup && parts.length > 1) ? `${parts[0][0]}. ${last}` : last;
           const bw = Math.max(42, ln.length * 6.2 + 12), bh = 16;
           const offsets = [
             [0, -15], [0, 15], [bw / 2 + 10, 0], [-(bw / 2 + 10), 0],
