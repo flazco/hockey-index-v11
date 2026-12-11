@@ -837,14 +837,14 @@
       transition: transform 0.12s ease;
     }
     .hm-mat-node:hover { z-index: 30 !important; transform: translate(-50%, -50%) scale(1.16); }
-    .hm-mat-node.sel { z-index: 20; }
+    .hm-mat-node.is-sel { z-index: 20; }
     .hm-mat-dot {
       width: 31px; height: 31px; border-radius: 50%;
       background: rgba(255,255,255,0.92); border: 1px solid rgba(17,19,23,0.14);
       box-shadow: 0 1px 4px rgba(17,19,23,0.14);
       display: flex; align-items: center; justify-content: center;
     }
-    .hm-mat-node.sel .hm-mat-dot {
+    .hm-mat-node.is-sel .hm-mat-dot {
       width: 40px; height: 40px; background: #FFFFFF;
       box-shadow: 0 3px 10px rgba(17,19,23,0.22);
     }
@@ -3919,7 +3919,7 @@
           const imgSz = isSel ? 30 : 23;
           const borderStyle = isSel ? `border:2.5px solid ${selCol};` : "";
           const tip = `${r.mc.name} · Off ${r.offIdx>=0?"+":""}${r.offIdx.toFixed(1)}% (#${offRk[r.t]}) · Def ${r.defIdx>=0?"+":""}${r.defIdx.toFixed(1)}% (#${defRk[r.t]})`;
-          return `<div class="hm-mat-node${isSel ? " sel" : ""}" style="left:${xPct(r.offIdx).toFixed(2)}%;top:${yPct(r.defIdx).toFixed(2)}%;" title="${esc(tip)}" onclick="HM_TEAM='${esc(r.t)}';window.HM_SUB='team';renderControls();render();">
+          return `<div class="hm-mat-node${isSel ? " is-sel" : ""}" style="left:${xPct(r.offIdx).toFixed(2)}%;top:${yPct(r.defIdx).toFixed(2)}%;" title="${esc(tip)}" onclick="HM_TEAM='${esc(r.t)}';window.HM_SUB='team';renderControls();render();">
             <div class="hm-mat-dot" style="${borderStyle}">
               <img src="assets/logos/${esc(r.t)}.svg" width="${imgSz}" height="${imgSz}" style="display:block;object-fit:contain;" alt="${esc(r.t)}" onerror="this.remove();"/>
             </div>
@@ -3962,7 +3962,7 @@
           </div>
           <div class="mr-cell clickable" onclick="window.HM_SUB='team';renderControls();render();" title="Open ${esc(HM_TEAM)} Spatial & EDGE Profile">
             <span class="mr-lbl">SELECTED FRANCHISE (${esc(HM_TEAM)})</span>
-            <div class="mr-val">${selRow ? `${miniLogo(selRow.t)}<span>OFF #${offRk[selRow.t]}</span><span style="color:#9CA3AF;">·</span><span>DEF #${defRk[selRow.t]}</span><span class="mr-pill blue">NET #${netRk[selRow.t]}</span>` : "—"}</div>
+            <div class="mr-val">${selRow ? `${miniLogo(selRow.t)}<span>OFF #${offRk[selRow.t]}</span><span style="color:#9CA3AF;">·</span><span>DEF #${defRk[selRow.t]}</span><span class="hm-rk-pill" style="${rkStyle(netRk[selRow.t])}">NET #${netRk[selRow.t]}</span>` : "—"}</div>
           </div>
         </div>`;
 
@@ -3995,6 +3995,7 @@
       else if (oRk <= 10 && dRk >= 21) { archLbl = "HIGH-EVENT RUN & GUN"; archPill = "gold"; }
       else if (dRk <= 10 && oRk >= 21) { archLbl = "SLOT FORTRESS / LOCKDOWN"; archPill = "blue"; }
       else if (oRk >= 23 && dRk >= 23) { archLbl = "REBUILDING / OUTCHANCED"; archPill = "warn"; }
+      else if (nRk >= 23) { archLbl = dRk > oRk ? "DEFENSIVE LEAKAGE" : "OFFENSIVE STRUGGLES"; archPill = "warn"; }
       else if ((hm.offZones && hm.offZones.lowSlot >= 12)) { archLbl = "NET-FRONT SLOT DRIVER"; archPill = "green"; }
       else if (dRk <= 12) { archLbl = "DEFENSIVE SUPPRESSION"; archPill = "blue"; }
       else if (oRk <= 12) { archLbl = "OFFENSIVE PRESSURE"; archPill = "green"; }
