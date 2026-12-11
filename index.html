@@ -102,7 +102,7 @@
       height: 78px; padding: 0 26px; color: #FFFFFF;
       display: flex; justify-content: space-between; align-items: center; gap: 18px;
     }
-    .hdr-stripe { height: 3px; width: 100%; flex-shrink: 0; }
+    .hdr-stripe { height: 4px; width: 100%; flex-shrink: 0; }
     .hdr-wm {
       position: absolute; top: 50%; transform: translateY(-50%);
       pointer-events: none; z-index: 0; object-fit: contain;
@@ -695,73 +695,73 @@
     };
 
     const TEAMS = {
-      ANA:{bg:"#D84315",fg:"#FFFFFF",alt:"#1F2937",hdr:"#8A2B0E",hdr2:"#1B1E24",acc:"#F59E0B"},
-      BOS:{bg:"#D98A00",fg:"#111317",alt:"#1F2937",hdr:"#14161A",hdr2:"#3A2C0A",acc:"#FFB81C"},
-      BUF:{bg:"#003087",fg:"#FFFFFF",alt:"#D98A00",hdr:"#00266E",hdr2:"#0A1A3A",acc:"#FFB81C"},
-      CAR:{bg:"#C62828",fg:"#FFFFFF",alt:"#1F2937",hdr:"#8F1414",hdr2:"#1D1518",acc:"#E5E7EB"},
-      CBJ:{bg:"#002654",fg:"#FFFFFF",alt:"#C62828",hdr:"#002454",hdr2:"#2A1118",acc:"#C8102E"},
-      CGY:{bg:"#C8102E",fg:"#FFFFFF",alt:"#D98A00",hdr:"#8F0E22",hdr2:"#331A0A",acc:"#F5B700"},
-      CHI:{bg:"#CF0A2C",fg:"#FFFFFF",alt:"#1F2937",hdr:"#8C0B20",hdr2:"#1B1618",acc:"#E5E7EB"},
-      COL:{bg:"#6F263D",fg:"#FFFFFF",alt:"#1565C0",hdr:"#5C1D31",hdr2:"#0E294A",acc:"#4A90E2"},
-      DAL:{bg:"#006847",fg:"#FFFFFF",alt:"#1F2937",hdr:"#005439",hdr2:"#0D221B",acc:"#D1D5DB"},
-      DET:{bg:"#CE1126",fg:"#FFFFFF",alt:"#1F2937",hdr:"#8F0C1B",hdr2:"#2A1014",acc:"#FFFFFF"},
-      EDM:{bg:"#D84315",fg:"#FFFFFF",alt:"#1565C0",hdr:"#041E42",hdr2:"#4D210B",acc:"#FF4C00"},
-      FLA:{bg:"#C8102E",fg:"#FFFFFF",alt:"#1565C0",hdr:"#0B2241",hdr2:"#5C101E",acc:"#D98A00"},
-      LAK:{bg:"#374151",fg:"#FFFFFF",alt:"#6A1B9A",hdr:"#171A21",hdr2:"#2E3440",acc:"#D1D5DB"},
-      MIN:{bg:"#154734",fg:"#FFFFFF",alt:"#C62828",hdr:"#113C2C",hdr2:"#3A161A",acc:"#D98A00"},
-      MTL:{bg:"#AF1E2D",fg:"#FFFFFF",alt:"#1565C0",hdr:"#821420",hdr2:"#0D234A",acc:"#1D4ED8"},
-      NJD:{bg:"#CE1126",fg:"#FFFFFF",alt:"#1F2937",hdr:"#8A0B1A",hdr2:"#18181B",acc:"#E5E7EB"},
-      NSH:{bg:"#D98A00",fg:"#111317",alt:"#1565C0",hdr:"#0A1F44",hdr2:"#423007",acc:"#FFB81C"},
-      NYI:{bg:"#00539B",fg:"#FFFFFF",alt:"#D84315",hdr:"#003E78",hdr2:"#4A220D",acc:"#F47D30"},
-      NYR:{bg:"#0038A8",fg:"#FFFFFF",alt:"#C62828",hdr:"#002C85",hdr2:"#4A121A",acc:"#DC2626"},
-      OTT:{bg:"#C8102E",fg:"#FFFFFF",alt:"#B45309",hdr:"#1A191D",hdr2:"#5E101D",acc:"#C8102E"},
-      PHI:{bg:"#D84315",fg:"#FFFFFF",alt:"#1F2937",hdr:"#1A1C20",hdr2:"#6B240A",acc:"#F74902"},
-      PIT:{bg:"#D98A00",fg:"#111317",alt:"#1F2937",hdr:"#14161A",hdr2:"#3D2E0A",acc:"#FCB514"},
-      SEA:{bg:"#00796B",fg:"#FFFFFF",alt:"#1565C0",hdr:"#092230",hdr2:"#0D454B",acc:"#67B8C8"},
-      SJS:{bg:"#006D75",fg:"#FFFFFF",alt:"#D84315",hdr:"#005259",hdr2:"#112226",acc:"#EA7200"},
-      STL:{bg:"#002F87",fg:"#FFFFFF",alt:"#D98A00",hdr:"#002770",hdr2:"#0B2E5E",acc:"#FCB514"},
-      TBL:{bg:"#002868",fg:"#FFFFFF",alt:"#1565C0",hdr:"#00245E",hdr2:"#0E1D3A",acc:"#E5E7EB"},
-      TOR:{bg:"#00205B",fg:"#FFFFFF",alt:"#1565C0",hdr:"#001E57",hdr2:"#0B1936",acc:"#FFFFFF"},
-      UTA:{bg:"#1565C0",fg:"#FFFFFF",alt:"#1F2937",hdr:"#151A24",hdr2:"#163A59",acc:"#6CACE4"},
-      VAN:{bg:"#00205B",fg:"#FFFFFF",alt:"#00796B",hdr:"#00205B",hdr2:"#083B28",acc:"#00843D"},
-      VGK:{bg:"#9A7B3E",fg:"#FFFFFF",alt:"#374151",hdr:"#21262D",hdr2:"#4A3B1D",acc:"#C9A227"},
-      WPG:{bg:"#041E42",fg:"#FFFFFF",alt:"#1565C0",hdr:"#041D40",hdr2:"#12325C",acc:"#5596E6"},
-      WSH:{bg:"#C8102E",fg:"#FFFFFF",alt:"#1565C0",hdr:"#0B1F42",hdr2:"#66101E",acc:"#DC2626"}
+      ANA:{bg:"#E05309",fg:"#FFFFFF",alt:"#181A1F",hdr:"#C24206",hdr2:"#2A160B",acc:"#B9975B"},
+      BOS:{bg:"#E5A000",fg:"#111317",alt:"#181A1F",hdr:"#14161A",hdr2:"#5C4204",acc:"#FFB81C"},
+      BUF:{bg:"#003087",fg:"#FFFFFF",alt:"#E5A000",hdr:"#003087",hdr2:"#001A4D",acc:"#FFB81C"},
+      CAR:{bg:"#CC0000",fg:"#FFFFFF",alt:"#181A1F",hdr:"#B50000",hdr2:"#2A0E12",acc:"#E5E7EB"},
+      CBJ:{bg:"#002654",fg:"#FFFFFF",alt:"#CE1126",hdr:"#002B61",hdr2:"#450F1A",acc:"#CE1126"},
+      CGY:{bg:"#D2001C",fg:"#FFFFFF",alt:"#E5A000",hdr:"#BA0019",hdr2:"#541B08",acc:"#F1BE48"},
+      CHI:{bg:"#CF0A2C",fg:"#FFFFFF",alt:"#181A1F",hdr:"#B80826",hdr2:"#261216",acc:"#FFFFFF"},
+      COL:{bg:"#6F263D",fg:"#FFFFFF",alt:"#236192",hdr:"#6F263D",hdr2:"#1B456B",acc:"#4A90E2"},
+      DAL:{bg:"#006847",fg:"#FFFFFF",alt:"#181A1F",hdr:"#006847",hdr2:"#0A2B1F",acc:"#E5E7EB"},
+      DET:{bg:"#CE1126",fg:"#FFFFFF",alt:"#181A1F",hdr:"#B80F22",hdr2:"#520B15",acc:"#FFFFFF"},
+      EDM:{bg:"#E54806",fg:"#FFFFFF",alt:"#041E42",hdr:"#041E42",hdr2:"#9E3104",acc:"#FF4C00"},
+      FLA:{bg:"#C8102E",fg:"#FFFFFF",alt:"#041E42",hdr:"#B00E28",hdr2:"#0A2247",acc:"#C9A24D"},
+      LAK:{bg:"#2B303A",fg:"#FFFFFF",alt:"#6B7280",hdr:"#14161B",hdr2:"#363C47",acc:"#CBD5E1"},
+      MIN:{bg:"#154734",fg:"#FFFFFF",alt:"#A6192E",hdr:"#154D38",hdr2:"#4F141D",acc:"#DDCBA4"},
+      MTL:{bg:"#AF1E2D",fg:"#FFFFFF",alt:"#192168",hdr:"#9E1927",hdr2:"#15246B",acc:"#2563EB"},
+      NJD:{bg:"#CE1126",fg:"#FFFFFF",alt:"#181A1F",hdr:"#B50E20",hdr2:"#1E1E24",acc:"#FFFFFF"},
+      NSH:{bg:"#E5A300",fg:"#041E42",alt:"#041E42",hdr:"#041E42",hdr2:"#785605",acc:"#FFB81C"},
+      NYI:{bg:"#00539B",fg:"#FFFFFF",alt:"#E06012",hdr:"#004D91",hdr2:"#7D340A",acc:"#F47D30"},
+      NYR:{bg:"#0038A8",fg:"#FFFFFF",alt:"#CE1126",hdr:"#0036A3",hdr2:"#730E1C",acc:"#EF4444"},
+      OTT:{bg:"#C8102E",fg:"#FFFFFF",alt:"#181A1F",hdr:"#1A181C",hdr2:"#870D21",acc:"#D4AF37"},
+      PHI:{bg:"#E64504",fg:"#FFFFFF",alt:"#181A1F",hdr:"#C43A03",hdr2:"#1E1C1E",acc:"#F74902"},
+      PIT:{bg:"#E09E00",fg:"#111317",alt:"#181A1F",hdr:"#14161A",hdr2:"#634606",acc:"#FCB514"},
+      SEA:{bg:"#1C4D63",fg:"#FFFFFF",alt:"#001628",hdr:"#062236",hdr2:"#1E546B",acc:"#99D9D9"},
+      SJS:{bg:"#006D75",fg:"#FFFFFF",alt:"#181A1F",hdr:"#006069",hdr2:"#0E2A2E",acc:"#4FD1C5"},
+      STL:{bg:"#002F87",fg:"#FFFFFF",alt:"#E5A000",hdr:"#00328F",hdr2:"#001B4D",acc:"#FCB514"},
+      TBL:{bg:"#002868",fg:"#FFFFFF",alt:"#1D5BA8",hdr:"#002E78",hdr2:"#00173D",acc:"#93C5FD"},
+      TOR:{bg:"#00205B",fg:"#FFFFFF",alt:"#1B5AA6",hdr:"#002569",hdr2:"#001338",acc:"#FFFFFF"},
+      UTA:{bg:"#4A8EC2",fg:"#FFFFFF",alt:"#121822",hdr:"#121822",hdr2:"#2B628F",acc:"#6CACE4"},
+      VAN:{bg:"#00205B",fg:"#FFFFFF",alt:"#00843D",hdr:"#00286E",hdr2:"#005E2C",acc:"#00843D"},
+      VGK:{bg:"#A68846",fg:"#FFFFFF",alt:"#333F42",hdr:"#2B3538",hdr2:"#755E2A",acc:"#D4B670"},
+      WPG:{bg:"#041E42",fg:"#FFFFFF",alt:"#004C97",hdr:"#062552",hdr2:"#0E437A",acc:"#60A5FA"},
+      WSH:{bg:"#C8102E",fg:"#FFFFFF",alt:"#041E42",hdr:"#B80E2A",hdr2:"#0B1F42",acc:"#E11D48"}
     };
 
     const SLATE_TILES = {
-      ANA:{bg:"#C84B11",txt:"#FFFFFF",fam:"orange",alt:"#1B1F27",altTxt:"#F97316"},
-      BOS:{bg:"#16181E",txt:"#FFB81C",fam:"black", alt:"#B87D00",altTxt:"#FFFFFF"},
-      BUF:{bg:"#002C7A",txt:"#FFFFFF",fam:"navy",  alt:"#C48A00",altTxt:"#FFFFFF"},
-      CAR:{bg:"#A81220",txt:"#FFFFFF",fam:"red",   alt:"#1B1F27",altTxt:"#FFFFFF"},
-      CBJ:{bg:"#0A2D5C",txt:"#FFFFFF",fam:"navy",  alt:"#A81220",altTxt:"#FFFFFF"},
-      CGY:{bg:"#B81228",txt:"#FFFFFF",fam:"red",   alt:"#C48A00",altTxt:"#FFFFFF"},
-      CHI:{bg:"#B31226",txt:"#FFFFFF",fam:"red",   alt:"#181B22",altTxt:"#FFFFFF"},
-      COL:{bg:"#682038",txt:"#FFFFFF",fam:"burg",  alt:"#1D63A8",altTxt:"#FFFFFF"},
-      DAL:{bg:"#006342",txt:"#FFFFFF",fam:"green", alt:"#181B22",altTxt:"#FFFFFF"},
-      DET:{bg:"#B51224",txt:"#FFFFFF",fam:"red",   alt:"#242A34",altTxt:"#FFFFFF"},
-      EDM:{bg:"#C84B11",txt:"#FFFFFF",fam:"orange",alt:"#0A295C",altTxt:"#FFFFFF"},
-      FLA:{bg:"#AC142A",txt:"#FFFFFF",fam:"red",   alt:"#0B274D",altTxt:"#F5B700"},
-      LAK:{bg:"#232832",txt:"#FFFFFF",fam:"black", alt:"#5B2D8A",altTxt:"#FFFFFF"},
-      MIN:{bg:"#154D38",txt:"#FFFFFF",fam:"green", alt:"#A81220",altTxt:"#FFFFFF"},
-      MTL:{bg:"#9E1B2B",txt:"#FFFFFF",fam:"red",   alt:"#0D3A7A",altTxt:"#FFFFFF"},
-      NJD:{bg:"#B31224",txt:"#FFFFFF",fam:"red",   alt:"#181B22",altTxt:"#FFFFFF"},
-      NSH:{bg:"#C48A00",txt:"#FFFFFF",fam:"gold",  alt:"#0B244F",altTxt:"#FFB81C"},
-      NYI:{bg:"#004D94",txt:"#FFFFFF",fam:"royal", alt:"#C84B11",altTxt:"#FFFFFF"},
-      NYR:{bg:"#003896",txt:"#FFFFFF",fam:"royal", alt:"#B31224",altTxt:"#FFFFFF"},
-      OTT:{bg:"#AD1226",txt:"#FFFFFF",fam:"red",   alt:"#181B22",altTxt:"#E5B84B"},
-      PHI:{bg:"#CF4A0C",txt:"#FFFFFF",fam:"orange",alt:"#181B22",altTxt:"#FFFFFF"},
-      PIT:{bg:"#16181E",txt:"#FCB514",fam:"black", alt:"#B87D00",altTxt:"#FFFFFF"},
-      SEA:{bg:"#0B6E68",txt:"#FFFFFF",fam:"teal",  alt:"#0D2A42",altTxt:"#7DD3DC"},
-      SJS:{bg:"#00676E",txt:"#FFFFFF",fam:"teal",  alt:"#C84B11",altTxt:"#FFFFFF"},
-      STL:{bg:"#003882",txt:"#FFFFFF",fam:"royal", alt:"#C48A00",altTxt:"#FFFFFF"},
-      TBL:{bg:"#00307A",txt:"#FFFFFF",fam:"navy",  alt:"#1D63A8",altTxt:"#FFFFFF"},
-      TOR:{bg:"#002C6D",txt:"#FFFFFF",fam:"navy",  alt:"#1B5AA6",altTxt:"#FFFFFF"},
-      UTA:{bg:"#18222F",txt:"#7CC4FA",fam:"black", alt:"#1E6EB0",altTxt:"#FFFFFF"},
-      VAN:{bg:"#002664",txt:"#FFFFFF",fam:"navy",  alt:"#006642",altTxt:"#FFFFFF"},
-      VGK:{bg:"#2E3440",txt:"#E5C158",fam:"black", alt:"#8C6D2E",altTxt:"#FFFFFF"},
-      WPG:{bg:"#07244E",txt:"#FFFFFF",fam:"navy",  alt:"#2465A8",altTxt:"#FFFFFF"},
-      WSH:{bg:"#A81226",txt:"#FFFFFF",fam:"red",   alt:"#0A295C",altTxt:"#FFFFFF"}
+      ANA:{bg:"#E05309",txt:"#FFFFFF",fam:"orange", alt:"#181A1F",altTxt:"#FB923C"},
+      BOS:{bg:"#14161A",txt:"#FFB81C",fam:"black",  alt:"#F5B400",altTxt:"#111317"},
+      BUF:{bg:"#003893",txt:"#FFFFFF",fam:"royal",  alt:"#F5B400",altTxt:"#002664"},
+      CAR:{bg:"#C40B1A",txt:"#FFFFFF",fam:"red",    alt:"#16181E",altTxt:"#FFFFFF"},
+      CBJ:{bg:"#042858",txt:"#FFFFFF",fam:"navy",   alt:"#C41228",altTxt:"#FFFFFF"},
+      CGY:{bg:"#C80820",txt:"#FFFFFF",fam:"red",    alt:"#F1B82D",altTxt:"#111317"},
+      CHI:{bg:"#C40A28",txt:"#FFFFFF",fam:"red",    alt:"#16181E",altTxt:"#FFFFFF"},
+      COL:{bg:"#6F263D",txt:"#FFFFFF",fam:"burg",   alt:"#236192",altTxt:"#FFFFFF"},
+      DAL:{bg:"#006E4B",txt:"#FFFFFF",fam:"green",  alt:"#16181E",altTxt:"#34D399"},
+      DET:{bg:"#C40F24",txt:"#FFFFFF",fam:"red",    alt:"#232832",altTxt:"#FFFFFF"},
+      EDM:{bg:"#E54806",txt:"#FFFFFF",fam:"orange", alt:"#041E42",altTxt:"#FFFFFF"},
+      FLA:{bg:"#BA102B",txt:"#FFFFFF",fam:"red",    alt:"#0A2247",altTxt:"#E5C158"},
+      LAK:{bg:"#1A1D24",txt:"#FFFFFF",fam:"black",  alt:"#4B5563",altTxt:"#FFFFFF"},
+      MIN:{bg:"#154D38",txt:"#FFFFFF",fam:"green",  alt:"#A6192E",altTxt:"#F5E6C8"},
+      MTL:{bg:"#A81B2A",txt:"#FFFFFF",fam:"red",    alt:"#162A6E",altTxt:"#FFFFFF"},
+      NJD:{bg:"#C41024",txt:"#FFFFFF",fam:"red",    alt:"#16181E",altTxt:"#FFFFFF"},
+      NSH:{bg:"#F5B400",txt:"#041E42",fam:"gold",   alt:"#041E42",altTxt:"#FFB81C"},
+      NYI:{bg:"#00539B",txt:"#FFFFFF",fam:"royal",  alt:"#E06012",altTxt:"#FFFFFF"},
+      NYR:{bg:"#003AA8",txt:"#FFFFFF",fam:"royal",  alt:"#C41226",altTxt:"#FFFFFF"},
+      OTT:{bg:"#B80F2B",txt:"#FFFFFF",fam:"red",    alt:"#16181E",altTxt:"#E5C158"},
+      PHI:{bg:"#E64504",txt:"#FFFFFF",fam:"orange", alt:"#16181E",altTxt:"#FB923C"},
+      PIT:{bg:"#14161A",txt:"#FCB514",fam:"black",  alt:"#F5B014",altTxt:"#111317"},
+      SEA:{bg:"#0B293C",txt:"#99E2E6",fam:"deepsea",alt:"#2C6780",altTxt:"#FFFFFF"},
+      SJS:{bg:"#006D75",txt:"#FFFFFF",fam:"teal",   alt:"#161A1E",altTxt:"#4FD1C5"},
+      STL:{bg:"#003A8C",txt:"#FFFFFF",fam:"royal",  alt:"#F5B400",altTxt:"#002569"},
+      TBL:{bg:"#00317A",txt:"#FFFFFF",fam:"navy",   alt:"#1657A8",altTxt:"#FFFFFF"},
+      TOR:{bg:"#002569",txt:"#FFFFFF",fam:"navy",   alt:"#1E5AA8",altTxt:"#FFFFFF"},
+      UTA:{bg:"#121822",txt:"#7CC4FA",fam:"black",  alt:"#4689C2",altTxt:"#FFFFFF"},
+      VAN:{bg:"#00286B",txt:"#FFFFFF",fam:"navy",   alt:"#007838",altTxt:"#FFFFFF"},
+      VGK:{bg:"#B09250",txt:"#111317",fam:"gold",   alt:"#2C3639",altTxt:"#E8CB7D"},
+      WPG:{bg:"#06234C",txt:"#FFFFFF",fam:"navy",   alt:"#0D549B",altTxt:"#FFFFFF"},
+      WSH:{bg:"#BE0F2B",txt:"#FFFFFF",fam:"red",    alt:"#062147",altTxt:"#FFFFFF"}
     };
 
     function hexToRgb(h) {
@@ -779,6 +779,16 @@
       const [r1,g1,b1] = hexToRgb(h1), [r2,g2,b2] = hexToRgb(h2);
       return rgbToHex(r1 + (r2 - r1) * ratio, g1 + (g2 - g1) * ratio, b1 + (b2 - b1) * ratio);
     }
+    function relLum(h) {
+      const [r, g, b] = hexToRgb(h).map(v => v / 255);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+    function hdrTone(hex) {
+      const lum = relLum(hex);
+      if (lum > 0.42) return mixHex(hex, "#111317", 0.44);
+      if (lum > 0.24) return mixHex(hex, "#0E1117", 0.22);
+      return mixHex(hex, "#0B0E14", 0.08);
+    }
     function colDist(c1, c2) {
       const [r1,g1,b1] = hexToRgb(c1), [r2,g2,b2] = hexToRgb(c2);
       return Math.hypot((r1 - r2) * 0.85, (g1 - g2), (b1 - b2) * 0.75);
@@ -795,8 +805,16 @@
     function resolveTileTheme(awayAb, homeAb) {
       const h = SLATE_TILES[homeAb] || { bg: "#1565C0", txt: "#FFFFFF", fam: "royal" };
       const a = SLATE_TILES[awayAb] || { bg: "#C62828", txt: "#FFFFFF", fam: "red", alt: "#1F2937", altTxt: "#FFFFFF" };
-      const sameBlue = (a.fam === "navy" || a.fam === "royal") && (h.fam === "navy" || h.fam === "royal");
-      if (a.fam === h.fam || sameBlue) {
+      const blues = new Set(["navy", "royal", "deepsea"]);
+      const greens = new Set(["green", "teal"]);
+      const reds = new Set(["red", "burg"]);
+      const clash = a.fam === h.fam
+        || (blues.has(a.fam) && blues.has(h.fam))
+        || (greens.has(a.fam) && greens.has(h.fam))
+        || (reds.has(a.fam) && reds.has(h.fam))
+        || (a.fam === "deepsea" && h.fam === "teal")
+        || (a.fam === "teal" && h.fam === "deepsea");
+      if (clash) {
         return { bgA: a.alt, txtA: a.altTxt || "#FFFFFF", bgH: h.bg, txtH: h.txt };
       }
       return { bgA: a.bg, txtA: a.txt, bgH: h.bg, txtH: h.txt };
@@ -806,28 +824,29 @@
       const t = theme || { mode: "league" };
       if (t.mode === "team" && t.team && TEAMS[t.team]) {
         const tm = TEAMS[t.team];
-        const mid = mixHex(tm.hdr, tm.hdr2 || "#111317", 0.45);
-        const end = mixHex(tm.hdr2 || tm.hdr, "#111317", 0.35);
+        const left = tm.hdr;
+        const right = tm.hdr2 || mixHex(tm.hdr, "#111317", 0.35);
         return {
           mode: "team", team: t.team,
-          hdrBg: `linear-gradient(112deg, ${tm.hdr} 0%, ${mid} 55%, ${end} 100%)`,
+          hdrBg: `linear-gradient(108deg, ${left} 0%, ${left} 44%, ${right} 100%)`,
           stripe: `linear-gradient(90deg, ${tm.acc} 0%, ${tm.bg} 100%)`,
-          footBg: `linear-gradient(90deg, ${tm.hdr} 0%, #111317 55%, ${end} 100%)`,
+          footBg: `linear-gradient(90deg, ${mixHex(left, "#0D1016", 0.18)} 0%, ${mixHex(right, "#0D1016", 0.28)} 100%)`,
           accent: tm.bg,
           kpiColor: "#FFFFFF"
         };
       }
       if (t.mode === "matchup" && t.away && t.home) {
         const { ac, hc } = resolvePairColors(t.away, t.home);
-        const leftDark = mixHex("#111317", ac, 0.42);
-        const rightDark = mixHex("#111317", hc, 0.42);
-        const leftFoot = mixHex("#111317", ac, 0.28);
-        const rightFoot = mixHex("#111317", hc, 0.28);
+        const leftCol = hdrTone(ac);
+        const rightCol = hdrTone(hc);
+        const midCol = mixHex(mixHex(leftCol, rightCol, 0.5), "#0D1016", 0.26);
+        const leftFoot = mixHex(leftCol, "#0D1016", 0.32);
+        const rightFoot = mixHex(rightCol, "#0D1016", 0.32);
         return {
           mode: "matchup", away: t.away, home: t.home,
-          hdrBg: `linear-gradient(90deg, ${leftDark} 0%, #151921 50%, ${rightDark} 100%)`,
-          stripe: `linear-gradient(90deg, ${ac} 0%, ${ac} 49%, ${hc} 51%, ${hc} 100%)`,
-          footBg: `linear-gradient(90deg, ${leftFoot} 0%, #111317 50%, ${rightFoot} 100%)`,
+          hdrBg: `linear-gradient(90deg, ${leftCol} 0%, ${leftCol} 22%, ${midCol} 50%, ${rightCol} 78%, ${rightCol} 100%)`,
+          stripe: `linear-gradient(90deg, ${ac} 0%, ${ac} 49.6%, #FFFFFF 49.6%, #FFFFFF 50.4%, ${hc} 50.4%, ${hc} 100%)`,
+          footBg: `linear-gradient(90deg, ${leftFoot} 0%, ${midCol} 50%, ${rightFoot} 100%)`,
           accent: "#111317",
           kpiColor: "#FFFFFF"
         };
@@ -1589,6 +1608,8 @@
 
       const cards = games.map((g) => {
         const { bgA, txtA, bgH, txtH } = resolveTileTheme(g.away, g.home);
+        const darkA = relLum(txtA) < 0.35 ? " lev-dark-txt" : "";
+        const darkH = relLum(txtH) < 0.35 ? " lev-dark-txt" : "";
         const sp = Number(g.aWinPct || 50);
         const aFav = sp >= 50;
         const isMarquee = topLev && g.gid === topLev.gid;
@@ -1633,15 +1654,14 @@
                 <span class="lev-swing">${isMarquee ? "★ " : ""}${g.totalLeverage.toFixed(1)}% SWING</span>
               </div>
             </div>
-            <div class="lev-hero">
-              <div class="lev-side away" style="width:${sp.toFixed(1)}%;">
-                <div class="lev-tm-code" style="color:${txtA};">${esc(g.away)}</div>
-                <div class="lev-pct ${aFav ? "" : "underdog"}" style="color:${txtA};">${formatOdd(g.aWinPct, LEV_ODDS)}</div>
+            <div class="lev-side away" style="width:${sp.toFixed(1)}%;">
+                <div class="lev-tm-code${darkA}" style="color:${txtA};">${esc(g.away)}</div>
+                <div class="lev-pct${aFav ? "" : " underdog"}${darkA}" style="color:${txtA};">${formatOdd(g.aWinPct, LEV_ODDS)}</div>
               </div>
               <div class="lev-split-at" style="left:${sp.toFixed(1)}%;">@</div>
               <div class="lev-side home" style="width:${(100 - sp).toFixed(1)}%;">
-                <div class="lev-tm-code" style="color:${txtH};">${esc(g.home)}</div>
-                <div class="lev-pct ${!aFav ? "" : "underdog"}" style="color:${txtH};">${formatOdd(g.hWinPct, LEV_ODDS)}</div>
+                <div class="lev-tm-code${darkH}" style="color:${txtH};">${esc(g.home)}</div>
+                <div class="lev-pct${!aFav ? "" : " underdog"}${darkH}" style="color:${txtH};">${formatOdd(g.hWinPct, LEV_ODDS)}</div>
               </div>
             </div>
             <div class="lev-foot">
@@ -2551,14 +2571,14 @@
           const isHG = (p.gh != null) ? (p.gh === 1) : ((p[hKey] - prev[hKey]) >= (p[aKey] - prev[aKey]));
           const yVal = isHG ? p[hKey] : p[aKey];
           const xPos = fx(p.m), yPos = fy(yVal);
-          const gFill = isHG ? W.yellowOrange : W.blue;
+          const gFill = isHG ? hc : ac;
           let tag = "";
           if (p.sit && p.sit !== "5v5" && p.sit !== "EV") {
-            const dy = (Math.abs(xPos - lastTagX) < 22) ? -17 : -9;
+            const dy = (Math.abs(xPos - lastTagX) < 22) ? -17 : -10;
             lastTagX = xPos;
             tag = `<text x="${xPos.toFixed(1)}" y="${Math.max(14, yPos + dy).toFixed(1)}" fill="#111317" stroke="#FFFFFF" stroke-width="3" paint-order="stroke" font-size="7.8" font-weight="900" text-anchor="middle">${esc(p.sit)}</text>`;
           }
-          return `<circle cx="${xPos.toFixed(1)}" cy="${yPos.toFixed(1)}" r="4.8" fill="${gFill}" stroke="#111317" stroke-width="1.6"/>${tag}`;
+          return `<circle cx="${xPos.toFixed(1)}" cy="${yPos.toFixed(1)}" r="6.2" fill="#FFFFFF" stroke="#111317" stroke-width="1.4"/><circle cx="${xPos.toFixed(1)}" cy="${yPos.toFixed(1)}" r="4.1" fill="${gFill}"/>${tag}`;
         }).join("");
 
         let yLblH = Math.max(20, Math.min(176, fy(hXg) + 3));
@@ -2601,10 +2621,10 @@
           const col = s.h === 1 ? hc : ac;
           const tm = s.h === 1 ? g.home : g.away;
           const r = Math.max(3.0, Math.min(11, 2.4 + Math.sqrt(s.xg) * 10.8));
-          const gFill = s.h === 1 ? W.yellowOrange : W.blue;
+          const gFill = s.h === 1 ? hc : ac;
           const attrs = `class="shot-dot" data-p="${esc(s.p)}" data-tm="${esc(tm)}" data-xg="${s.xg.toFixed(3)}" data-m="${s.m}" data-sit="${esc(s.sit||"")}" data-st="${esc(s.st||"")}" data-g="${s.g}" data-reb="${s.reb||0}" data-rush="${s.rush||0}" onmouseenter="showShotTip(event,this)" onmousemove="moveShotTip(event)" onmouseleave="hideShotTip()"`;
           return s.g === 1
-            ? `<circle ${attrs} cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${(r+1.8).toFixed(1)}" fill="${gFill}" stroke="#111317" stroke-width="2"/>`
+            ? `<g ${attrs}><circle cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${(r+2.6).toFixed(1)}" fill="#FFFFFF" stroke="#111317" stroke-width="1.5"/><circle cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${(r+0.6).toFixed(1)}" fill="${gFill}"/></g>`
             : `<circle ${attrs} cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="0.46" stroke="${col}" stroke-width="${s.sit==="PP"?"1.6":"1.1"}" ${s.sit==="PP"?'stroke-dasharray="2 1.2"':""}/>`;
         }).join("");
 
@@ -2615,7 +2635,7 @@
         const rinkSvg = `
           <div style="display:flex;justify-content:space-between;font-size:8.6px;font-weight:900;padding:0 4px;flex-shrink:0;">
             <span style="color:${ac};">● ${esc(g.away)} ATTACKING ←</span>
-            <span style="color:#4B5563;"><b style="color:${W.blue};">● ${esc(g.away)} GOAL</b> · <b style="color:${W.yellowOrange};">● ${esc(g.home)} GOAL</b> · DASHED = HD SLOT</span>
+            <span style="color:#4B5563;"><b style="color:${ac};">◉ ${esc(g.away)} GOAL</b> · <b style="color:${hc};">◉ ${esc(g.home)} GOAL</b> · DASHED = HD SLOT</span>
             <span style="color:${hc};">→ ${esc(g.home)} ATTACKING ●</span>
           </div>
           <svg viewBox="0 0 620 272" style="width:100%;height:100%;background:#F9FAFB;border-radius:8px;border:1px solid #D1D5DB;display:block;">
