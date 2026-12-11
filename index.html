@@ -1589,11 +1589,9 @@
     function simBo7SeriesProb(high, low) {
       const pDiff = Number(high.projPts || 90) - Number(low.projPts || 90);
       const xDiff = Number(high.xgfPct || 50) - Number(low.xgfPct || 50);
-      // Calibration réaliste parité NHL : match neutre borné [40%, 60%] + avantage glace ±2.5%
       const base = Math.max(0.40, Math.min(0.60, 1 / (1 + Math.exp(-(0.017 * pDiff + 0.016 * xDiff)))));
       const pH = Math.min(0.64, base + 0.025);
       const pA = Math.max(0.36, base - 0.025);
-      // Format NHL 2-2-1-1-1 : High Seed reçoit matchs 1, 2, 5, 7
       const gameProbs = [pH, pH, pA, pA, pH, pA, pH];
       let dp = Array.from({ length: 5 }, () => Array(5).fill(0));
       dp[0][0] = 1.0;
@@ -1611,7 +1609,9 @@
         }
         dp = next;
       }
-      return (dp[4][0] + dp[4][1] + dp[4][2] + dp[4][3]) * 100;
+      const prob = (dp[4][0] + dp[4][1] + dp[4][2] + dp[4][3]) * 100;
+      const expGames = [0, 1, 2, 3].reduce((acc, k) => acc + (4 + k) * (dp[4][k] + dp[k][4]), 0);
+      return { prob, expGames };
     }
 
     function renderPlayoffs() {
@@ -1626,10 +1626,15 @@
       const west = seedConferenceNHL(all, "W");
       const seedMap = Object.fromEntries(east.ordered.concat(west.ordered).map(t => [t.t, t]));
 
-      const cupFav = all.slice().sort((a, b) => b.cupPct - a.cupPct)[0];
-      const cup2 = all.slice().sort((a, b) => b.cupPct - a.cupPct)[1];
-      const presFav = all.slice().sort((a, b) => b.projPts - a.projPts)[0];
-      const lottoFav = all.slice().sort((a, b) => b.lotto1Pct - a.lotto1Pct)[0];
+      const byCup = all.slice().sort((a, b) => b.cupPct - a.cupPct);
+      const byPtsProj = all.slice().sort((a, b) => b.projPts - a.projPts);
+      const byLotto = all.slice().sort((a, b) => b.lotto1Pct - a.lotto1Pct);
+      const byXgf = all.slice().sort((a, b) => b.xgfPct - a.xgfPct);
+      const minPtsNow = all.length ? Math.min(...all.map(t => Number(t.pts || 0))) : 0;
+
+      const cupFav = byCup[0], cup2 = byCup[1];
+      const presFav = byPtsProj[0];
+      const lottoFav = byLotto[0], lotto2 = byLotto[1], lotto3 = byLotto[2];
       const bubbleCnt = all.filter(t => t.poPct >= 25 && t.poPct <= 75).length;
 
       const miniLogo = (ab) => `<img src="assets/logos/${esc(ab)}.svg" width="16" height="16" style="display:inline-block;object-fit:contain;flex-shrink:0;" alt="" onerror="this.remove();"/>`;
@@ -1639,24 +1644,103 @@
         ? `<span class="cup-pill">${v.toFixed(1)}%</span>`
         : `<span style="color:${v >= 4 ? "#D97706" : "#6B7280"};font-weight:${v >= 4 ? 900 : 700};">${v.toFixed(1)}%</span>`;
 
-      const execRibbon = `<div class="meta-ribbon">
-        <div class="mr-cell">
-          <span class="mr-lbl">STANLEY CUP FAVORITE</span>
-          <div class="mr-val">${cupFav ? `${miniLogo(cupFav.t)}<span>${esc(cupFav.t)}</span><span class="mr-pill gold">${cupFav.cupPct.toFixed(1)}%</span>${cup2 ? `<span style="font-size:9px;color:#6B7280;font-weight:700;">#${2} ${esc(cup2.t)} ${cup2.cupPct.toFixed(1)}%</span>` : ""}` : "—"}</div>
-        </div>
-        <div class="mr-cell">
-          <span class="mr-lbl">PRESIDENTS' TROPHY PACE</span>
-          <div class="mr-val">${presFav ? `${miniLogo(presFav.t)}<span>${esc(presFav.t)}</span><span class="mr-pill green">${presFav.projPts.toFixed(1)} PTS</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${esc(presFav.rec)}</span>` : "—"}</div>
-        </div>
-        <div class="mr-cell">
-          <span class="mr-lbl">PROJECTED PLAYOFF CUTOFF</span>
-          <div class="mr-val"><span class="mr-pill blue">E ${east.cutPts.toFixed(0)} · W ${west.cutPts.toFixed(0)} PTS</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${bubbleCnt} on bubble</span></div>
-        </div>
-        <div class="mr-cell clickable" onclick="PO_FILTER='LOTTO';renderControls();render();" title="Open 2027 Draft Lottery Watch">
-          <span class="mr-lbl">2027 LOTTERY #1 LEADER</span>
-          <div class="mr-val">${lottoFav ? `${miniLogo(lottoFav.t)}<span>${esc(lottoFav.t)}</span><span class="mr-pill warn">${lottoFav.lotto1Pct.toFixed(1)}%</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${lottoFav.projPts.toFixed(1)} pts</span>` : "—"}</div>
-        </div>
-      </div>`;
+      const buildRibbon = () => {
+        if (isLotto) {
+          const bottom5 = all.slice().sort((a, b) => a.pts - b.pts);
+          const cut5 = bottom5[4];
+          return `<div class="meta-ribbon">
+            <div class="mr-cell">
+              <span class="mr-lbl">#1 OVERALL FAVORITE</span>
+              <div class="mr-val">${lottoFav ? `${miniLogo(lottoFav.t)}<span>${esc(lottoFav.t)}</span><span class="mr-pill warn">${lottoFav.lotto1Pct.toFixed(1)}%</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${esc(lottoFav.rec)}</span>` : "—"}</div>
+            </div>
+            <div class="mr-cell">
+              <span class="mr-lbl">NEXT LOTTERY CONTENDERS</span>
+              <div class="mr-val">${lotto2 ? `${miniLogo(lotto2.t)}<span>${esc(lotto2.t)} ${lotto2.lotto1Pct.toFixed(1)}%</span>` : ""}${lotto3 ? `<span style="color:#9CA3AF;">·</span>${miniLogo(lotto3.t)}<span>${esc(lotto3.t)} ${lotto3.lotto1Pct.toFixed(1)}%</span>` : ""}</div>
+            </div>
+            <div class="mr-cell">
+              <span class="mr-lbl">LOWEST PROJECTED PACE</span>
+              <div class="mr-val">${lottoFav ? `${miniLogo(lottoFav.t)}<span>${esc(lottoFav.t)}</span><span class="mr-pill warn">${lottoFav.projPts.toFixed(1)} PTS</span><span style="font-size:9px;color:#6B7280;font-weight:700;">(${lottoFav.ptsP10}-${lottoFav.ptsP90})</span>` : "—"}</div>
+            </div>
+            <div class="mr-cell">
+              <span class="mr-lbl">BOTTOM-5 CUTOFF (TODAY)</span>
+              <div class="mr-val">${cut5 ? `<span class="mr-pill blue">${cut5.pts} PTS</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${esc(cut5.t)} · ${cut5.lotto1Pct.toFixed(1)}% #1</span>` : "—"}</div>
+            </div>
+          </div>`;
+        }
+
+        if (PO_FILTER === "CUP") {
+          const eTop = byCup.find(t => t.conf === "E");
+          const wTop = byCup.find(t => t.conf === "W");
+          const xgTop = byXgf[0];
+          return `<div class="meta-ribbon">
+            <div class="mr-cell">
+              <span class="mr-lbl">STANLEY CUP FAVORITE</span>
+              <div class="mr-val">${cupFav ? `${miniLogo(cupFav.t)}<span>${esc(cupFav.t)}</span><span class="mr-pill gold">${cupFav.cupPct.toFixed(1)}%</span>${cup2 ? `<span style="font-size:9px;color:#6B7280;font-weight:700;">#2 ${esc(cup2.t)} ${cup2.cupPct.toFixed(1)}%</span>` : ""}` : "—"}</div>
+            </div>
+            <div class="mr-cell">
+              <span class="mr-lbl">EASTERN FAVORITE</span>
+              <div class="mr-val">${eTop ? `${miniLogo(eTop.t)}<span>${esc(eTop.t)}</span><span class="mr-pill green">${eTop.cupPct.toFixed(1)}%</span><span style="font-size:9px;color:#6B7280;font-weight:700;">CF ${eTop.cfPct.toFixed(0)}%</span>` : "—"}</div>
+            </div>
+            <div class="mr-cell">
+              <span class="mr-lbl">WESTERN FAVORITE</span>
+              <div class="mr-val">${wTop ? `${miniLogo(wTop.t)}<span>${esc(wTop.t)}</span><span class="mr-pill blue">${wTop.cupPct.toFixed(1)}%</span><span style="font-size:9px;color:#6B7280;font-weight:700;">CF ${wTop.cfPct.toFixed(0)}%</span>` : "—"}</div>
+            </div>
+            <div class="mr-cell">
+              <span class="mr-lbl">TOP 5v5 xGF% CONTROL</span>
+              <div class="mr-val">${xgTop ? `${miniLogo(xgTop.t)}<span>${esc(xgTop.t)}</span><span class="mr-pill green">${xgTop.xgfPct.toFixed(1)}%</span><span style="font-size:9px;color:#6B7280;font-weight:700;">5v5 xG Share</span>` : "—"}</div>
+            </div>
+          </div>`;
+        }
+
+        if (PO_FILTER === "WC_E" || PO_FILTER === "WC_W" || PO_FILTER === "E" || PO_FILTER === "W") {
+          const isE = (PO_FILTER === "WC_E" || PO_FILTER === "E");
+          const cObj = isE ? east : west;
+          const cList = cObj.ordered;
+          const cCup = cList.slice().sort((a, b) => b.cupPct - a.cupPct)[0];
+          const cLead = cObj.confLeader;
+          const cBubble = cList.filter(t => t.poPct >= 25 && t.poPct <= 75).length;
+          const cChaser = cObj.out.slice().sort((a, b) => b.poPct - a.poPct)[0];
+          return `<div class="meta-ribbon">
+            <div class="mr-cell">
+              <span class="mr-lbl">${isE ? "EAST" : "WEST"} CUP FAVORITE</span>
+              <div class="mr-val">${cCup ? `${miniLogo(cCup.t)}<span>${esc(cCup.t)}</span><span class="mr-pill gold">${cCup.cupPct.toFixed(1)}%</span><span style="font-size:9px;color:#6B7280;font-weight:700;">CF ${cCup.cfPct.toFixed(0)}%</span>` : "—"}</div>
+            </div>
+            <div class="mr-cell">
+              <span class="mr-lbl">PROJECTED #1 SEED</span>
+              <div class="mr-val">${cLead ? `${miniLogo(cLead.t)}<span>${esc(cLead.t)}</span><span class="mr-pill green">${cLead.projPts.toFixed(1)} PTS</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${esc(cLead.rec)}</span>` : "—"}</div>
+            </div>
+            <div class="mr-cell">
+              <span class="mr-lbl">${isE ? "EAST" : "WEST"} PLAYOFF CUTOFF</span>
+              <div class="mr-val"><span class="mr-pill blue">~${cObj.cutPts.toFixed(0)} PTS</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${cBubble} on bubble</span></div>
+            </div>
+            <div class="mr-cell">
+              <span class="mr-lbl">TOP OUT-OF-SPOT CHASER</span>
+              <div class="mr-val">${cChaser ? `${miniLogo(cChaser.t)}<span>${esc(cChaser.t)}</span><span class="mr-pill warn">${cChaser.poPct.toFixed(0)}% PO</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${cChaser.projPts.toFixed(1)} proj</span>` : "—"}</div>
+            </div>
+          </div>`;
+        }
+
+        return `<div class="meta-ribbon">
+          <div class="mr-cell">
+            <span class="mr-lbl">STANLEY CUP FAVORITE</span>
+            <div class="mr-val">${cupFav ? `${miniLogo(cupFav.t)}<span>${esc(cupFav.t)}</span><span class="mr-pill gold">${cupFav.cupPct.toFixed(1)}%</span>${cup2 ? `<span style="font-size:9px;color:#6B7280;font-weight:700;">#2 ${esc(cup2.t)} ${cup2.cupPct.toFixed(1)}%</span>` : ""}` : "—"}</div>
+          </div>
+          <div class="mr-cell">
+            <span class="mr-lbl">PRESIDENTS' TROPHY PACE</span>
+            <div class="mr-val">${presFav ? `${miniLogo(presFav.t)}<span>${esc(presFav.t)}</span><span class="mr-pill green">${presFav.projPts.toFixed(1)} PTS</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${esc(presFav.rec)}</span>` : "—"}</div>
+          </div>
+          <div class="mr-cell">
+            <span class="mr-lbl">PROJECTED PLAYOFF CUTOFF</span>
+            <div class="mr-val"><span class="mr-pill blue">E ${east.cutPts.toFixed(0)} · W ${west.cutPts.toFixed(0)} PTS</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${bubbleCnt} on bubble</span></div>
+          </div>
+          <div class="mr-cell clickable" onclick="PO_FILTER='LOTTO';renderControls();render();" title="Open 2027 Draft Lottery Watch">
+            <span class="mr-lbl">2027 LOTTERY #1 LEADER</span>
+            <div class="mr-val">${lottoFav ? `${miniLogo(lottoFav.t)}<span>${esc(lottoFav.t)}</span><span class="mr-pill warn">${lottoFav.lotto1Pct.toFixed(1)}%</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${lottoFav.projPts.toFixed(1)} pts</span>` : "—"}</div>
+          </div>
+        </div>`;
+      };
+
+      const execRibbon = buildRibbon();
 
       const compactTable = (rows) => `
         <div class="tbl-wrap"><table class="po-tbl">
@@ -1697,7 +1781,7 @@
             <th class="num">${isLotto ? "#1 PICK ODDS" : "PLAYOFFS"}</th>
             <th class="num">${isLotto ? "PLAYOFFS" : "DIV %"}</th>
             <th class="num">${isLotto ? "REM GP" : "CONF FINAL"}</th>
-            <th class="num">CUP %</th><th class="num">SOS</th>
+            <th class="num">${isLotto ? "VS #32" : "CUP %"}</th><th class="num">SOS</th>
           </tr></thead>
           <tbody>
             ${rows.map((t, i) => {
@@ -1707,9 +1791,16 @@
               const barPct = isLotto ? Math.min(100, (t.lotto1Pct / 20) * 100) : (t.poPct > 0 ? Math.max(3, t.poPct) : 0);
               const barCol = isLotto ? (t.lotto1Pct >= 10 ? "#DC2626" : "#EA580C") : col;
               const barVal = isLotto ? `${t.lotto1Pct.toFixed(1)}%` : `${t.poPct.toFixed(0)}%`;
+              const gap32 = Number(t.pts || 0) - minPtsNow;
+              const gapHtml = gap32 === 0
+                ? `<span style="color:#DC2626;font-weight:900;">LAST</span>`
+                : `<span style="color:#4B5563;font-weight:800;">+${gap32}</span>`;
+              const cupSeedPill = (PO_FILTER === "CUP" && sObj.seed)
+                ? ` <span class="po-seed ${sObj.seedCls || "out"}" style="margin-left:5px;">${esc(sObj.seed)}</span>`
+                : "";
               return `<tr class="${cls}">
                 <td>${showSeed ? `<span class="po-seed ${sObj.seedCls || "out"}">${esc(sObj.seed || t.div)}</span>` : `<span style="color:#6B7280;font-weight:800;">${i + 1}</span>`}</td>
-                <td>${tmChip(t.t, 21, false)} <b style="margin-left:5px;">${esc(t.name)}</b></td>
+                <td>${tmChip(t.t, 21, false)} <b style="margin-left:5px;">${esc(t.name)}</b>${cupSeedPill}</td>
                 <td class="num" style="color:#374151;">${esc(t.rec)}</td>
                 <td class="num">${t.pts}</td>
                 <td class="num"><b>${t.projPts.toFixed(1)}</b> <span style="font-size:9.2px;color:#6B7280;">(${t.ptsP10}-${t.ptsP90})</span></td>
@@ -1722,7 +1813,7 @@
                 </td>
                 <td class="num" style="color:${isLotto?col:"#4B5563"};font-weight:700;">${isLotto ? (t.poPct.toFixed(0)+"%") : (t.divPct.toFixed(0)+"%")}</td>
                 <td class="num" style="color:#4B5563;">${isLotto ? t.remGp : (t.cfPct.toFixed(1)+"%")}</td>
-                <td class="num">${cupHtml(t.cupPct)}</td>
+                <td class="num">${isLotto ? gapHtml : cupHtml(t.cupPct)}</td>
                 <td class="num"><span class="sos-badge" style="color:${sosColor(t.sosRank)};">#${t.sosRank}</span></td>
               </tr>`;
             }).join("")}
@@ -1731,14 +1822,14 @@
 
       const renderBracketCard = (s) => {
         const hi = s.high, lo = s.low;
-        const pHi = simBo7SeriesProb(hi, lo);
+        const { prob: pHi, expGames } = simBo7SeriesProb(hi, lo);
         const pLo = 100 - pHi;
         const sp = Math.max(38, Math.min(62, pHi));
         const { bgA: bgL, txtA: txtL, bgH: bgR, txtH: txtR } = resolveTileTheme(hi.t, lo.t);
         const darkL = relLum(txtL) < 0.35 ? " lev-dark-txt" : "";
         const darkR = relLum(txtR) < 0.35 ? " lev-dark-txt" : "";
         const isTight = Math.abs(pHi - 50) <= 5.5;
-        const logoImg = (ab) => `<img src="assets/logos/${esc(ab)}_dark.svg" width="34" height="34" style="object-fit:contain;filter:drop-shadow(0 0 6px rgba(255,255,255,0.22)) drop-shadow(0 2px 4px rgba(0,0,0,0.45));flex-shrink:0;" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(ab)}.svg';}else{this.remove();}"/>`;
+        const logoImg = (ab) => `<span style="width:42px;height:42px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,0.20) 0%,rgba(255,255,255,0) 70%);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img src="assets/logos/${esc(ab)}_dark.svg" width="38" height="38" style="object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(ab)}.svg';}else{this.remove();}"/></span>`;
 
         return `<div class="brk-card">
           <div class="brk-bg-l" style="width:${sp.toFixed(1)}%;background:${bgL};"></div>
@@ -1747,7 +1838,7 @@
           <div class="brk-inner">
             <div class="brk-top">
               <span class="brk-pill">${esc(s.tag)} · HOME ICE: ${esc(hi.t)}</span>
-              ${isTight ? '<span class="brk-pill hot">★ GAME 7 WATCH</span>' : `<span class="brk-pill">BO7 SERIES ODDS</span>`}
+              ${isTight ? `<span class="brk-pill hot">★ GAME 7 WATCH · AVG ${expGames.toFixed(1)} GP</span>` : `<span class="brk-pill">AVG ${expGames.toFixed(1)} GP</span>`}
             </div>
             <div class="brk-mid">
               <div class="brk-side left" style="width:${sp.toFixed(1)}%;">
@@ -1830,7 +1921,7 @@
 
       return headerHtml(title, sub, kpiV, kpiL, [], theme)
         + `<div class="body">${body}</div>`
-        + footerHtml("Playoff & Stanley Cup Monte Carlo Engine", theme);
+        + footerHtml("", theme);
     }
 
     /* ================= 2. TONIGHT'S SLATE & MATCHUP PREVIEW (PALIER 1 + 2) ================= */
@@ -3860,7 +3951,7 @@ function headerHtml(title, sub, kpiVal, kpiLbl, logoTeams = [], theme = { mode: 
       const upd = (DB.meta && DB.meta.updated_utc || "").slice(0, 10);
       const th = resolveCardTheme(theme);
       return `<div class="foot" style="background:${th.footBg};">
-        <div class="foot-l">${hiLogo(22)}<span>@HockeyIndex · ${esc(modName)}</span></div>
+        <div class="foot-l">${hiLogo(22)}<span>@HockeyIndex${modName ? ` · ${esc(modName)}` : ""}</span></div>
         <span>Updated ${esc(upd)}</span>
       </div>`;
     }
