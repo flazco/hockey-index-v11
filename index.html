@@ -223,11 +223,12 @@
       margin-left: -1px;
     }
     .lev-card {
-      position: relative; overflow: hidden;
+      position: relative; overflow: hidden; cursor: pointer;
       background: #161A22; border: 1px solid rgba(17,19,23,0.18); border-radius: 10px;
       display: flex; flex-direction: column; box-shadow: 0 2px 6px rgba(17,19,23,0.10);
-      color: #FFFFFF;
+      color: #FFFFFF; transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
+    .lev-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(17,19,23,0.22); }
     .lev-card.top { border: 2px solid var(--c-yellow-orange); box-shadow: 0 3px 12px rgba(217,138,0,0.28); }
     .lev-bg-a, .lev-bg-h { position: absolute; top: 0; bottom: 0; z-index: 0; overflow: hidden; }
     .lev-bg-a { left: 0; }
@@ -338,8 +339,6 @@
       font-size: 9.6px; font-weight: 700; padding: 3.5px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
     }
     .lev-sum-row:last-child { border-bottom: none; }
-    .lev-card { cursor: pointer; transition: transform 0.14s ease, box-shadow 0.14s ease; }
-    .lev-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(17,19,23,0.22); }
 
     /* PALIER 2 — MATCHUP PREVIEW 1v1 */
     .mp-banner {
@@ -1311,7 +1310,7 @@
         + footerHtml("Playoff & Stanley Cup Monte Carlo Engine", theme);
     }
 
-    /* ================= 2. TONIGHT'S SLATE (FULL-BLEED TILES + DARK LOGOS) ================= */
+    /* ================= 2. TONIGHT'S SLATE & MATCHUP PREVIEW (PALIER 1 + 2) ================= */
     function formatGameTime(utcStr, tzMode) {
       if (!utcStr) return "";
       try {
@@ -1429,7 +1428,7 @@
 
       const smartScenario = (tmAb, poNow, poWin, swing) => {
         const tObj = tmMap[tmAb] || {};
-        if (poNow != null && poNow >= 93.5 && tObj.cupPct != null)
+        if (poNow != null && poNow >= 93.5 && tObj.cupPct != null) {
           return `Lock · Cup <b style="color:#FDE68A;">${Number(tObj.cupPct).toFixed(1)}%</b>`;
         }
         if (poNow != null && poNow <= 4 && tObj.lotto1Pct != null && tObj.lotto1Pct >= 1) {
@@ -1464,7 +1463,6 @@
         const glowA = GLOW_BOOST_TEAMS.has(g.away) ? " boost" : "";
         const glowH = GLOW_BOOST_TEAMS.has(g.home) ? " boost" : "";
 
-        return `<div class="lev-card ${isMarquee ? "top" : ""} ${isCompact ? "compact" : ""}">
         return `<div class="lev-card ${isMarquee ? "top" : ""} ${isCompact ? "compact" : ""}" onclick="openMatchupPreview(${g.gid})" title="Open ${esc(g.away)} @ ${esc(g.home)} 1v1 Preview">
           <div class="lev-bg-a" style="width:${sp.toFixed(1)}%;background:${bgA};">
             <div class="lev-wm-glow away${glowA}"></div>
@@ -1513,6 +1511,82 @@
           </div>
         </div>`;
       }).join("");
+
+      const activeFlags = [
+        fourPtCnt ? `${fourPtCnt} 4-Pt` : "",
+        cupCnt ? `${cupCnt} Cup` : "",
+        upsetCnt ? `${upsetCnt} Upset` : ""
+      ].filter(Boolean).join(" · ") || "Standard Slate";
+
+      const restPill = b2bCount > 0
+        ? `<span class="mr-pill warn">${b2bCount} B2B</span>`
+        : `<span class="mr-pill green">ALL RESTED</span>`;
+
+      const ledgerHtml = cal.accuracy_pct != null
+        ? `<span class="mr-pill green">${cal.accuracy_pct}%</span><span style="color:#4B5563;font-size:9.5px;font-weight:700;">${cal.graded_games} GP Graded</span>`
+        : `<span class="mr-pill blue">${Object.keys(cal.pending || {}).length} PICKS</span><span style="color:#6B7280;font-size:9.3px;font-weight:700;">10,000 Sims</span>`;
+
+      const marqueeHtml = topLev
+        ? `${lightMiniLogo(topLev.away)}<span>${esc(topLev.away)}</span><span style="color:#9CA3AF;font-size:9.5px;">@</span>${lightMiniLogo(topLev.home)}<span>${esc(topLev.home)}</span><span class="mr-pill gold">${topLev.totalLeverage.toFixed(1)}% SWING</span>`
+        : "—";
+
+      let summaryTile = "";
+      if (n > 0 && n % cols !== 0) {
+        const favAb = bigFav ? (bigFav.hWinPct >= bigFav.aWinPct ? bigFav.home : bigFav.away) : "";
+        const favPct = bigFav ? Math.max(bigFav.hWinPct, bigFav.aWinPct).toFixed(1) : "";
+        const avgHome = rawGames.reduce((s, g) => s + Number(g.hWinPct || 50), 0) / Math.max(1, n);
+        const sumVal = (color, inner) => `<b style="color:${color};display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">${inner}</b>`;
+        const row4Lbl = upsetGame ? "Upset Watch" : "Home Ice Edge";
+        const row4Val = upsetGame
+          ? sumVal("#93C5FD", `${darkMiniLogo(upsetGame.away)}<span>${upsetGame.away} @</span>${darkMiniLogo(upsetGame.home)}<span>${upsetGame.home}</span>`)
+          : sumVal("#93C5FD", `<span>Avg Home ${avgHome.toFixed(1)}%</span>`);
+
+        summaryTile = `<div class="lev-summary">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:6px;">
+            <span style="font-size:9px;font-weight:900;letter-spacing:0.6px;color:#FFFFFF;">SLATE RADAR &amp; HIGHLIGHTS</span>
+            <span style="font-size:8.5px;font-weight:800;color:#9CA3AF;">${n} GAMES</span>
+          </div>
+          <div>
+            <div class="lev-sum-row"><span style="color:#9CA3AF;">Tightest Coin-Flip</span>${sumVal("#FFFFFF", coinFlip ? `${darkMiniLogo(coinFlip.away)}<span>${coinFlip.away} @</span>${darkMiniLogo(coinFlip.home)}<span>${coinFlip.home} (${coinFlip.aWinPct.toFixed(0)}/${coinFlip.hWinPct.toFixed(0)})</span>` : "—")}</div>
+            <div class="lev-sum-row"><span style="color:#9CA3AF;">Heaviest Favorite</span>${sumVal("#86EFAC", favAb ? `${darkMiniLogo(favAb)}<span>${favAb} (${favPct}%)</span>` : "—")}</div>
+            <div class="lev-sum-row"><span style="color:#9CA3AF;">Top 5v5 xG Clash</span>${sumVal("#F5D061", bestXgGame ? `${darkMiniLogo(bestXgGame.away)}<span>${bestXgGame.away} @</span>${darkMiniLogo(bestXgGame.home)}<span>${bestXgGame.home} (${((bestXgGame.aXgf + bestXgGame.hXgf) / 2).toFixed(0)}%)</span>` : "—")}</div>
+            <div class="lev-sum-row"><span style="color:#9CA3AF;">${row4Lbl}</span>${row4Val}</div>
+          </div>
+          <div style="font-size:8.2px;color:#9CA3AF;font-weight:700;">Away (left) @ Home (right) · 10,000 Monte Carlo sims</div>
+        </div>`;
+      }
+
+      const sortSubtitle = { leverage: "Sorted by Playoff Leverage", time: `Sorted by Start Time (${LEV_TZ})`, closest: "Sorted by Tightest Matchups" }[LEV_SORT];
+
+      return headerHtml("TONIGHT'S NHL SLATE & PLAYOFF LEVERAGE",
+        `Pre-game win probabilities, 5v5 form & playoff stakes · ${sortSubtitle} · Away @ Home`,
+        `${n} GAMES`, lev.slate_date || "TONIGHT'S SLATE", [], theme)
+        + `<div class="body">
+            <div class="meta-ribbon">
+              <div class="mr-cell">
+                <span class="mr-lbl">SLATE WINDOW</span>
+                <div class="mr-val">${esc(windowTxt)}</div>
+              </div>
+              <div class="mr-cell">
+                <span class="mr-lbl">MARQUEE MATCHUP</span>
+                <div class="mr-val">${marqueeHtml}</div>
+              </div>
+              <div class="mr-cell">
+                <span class="mr-lbl">REST &amp; STORYLINES</span>
+                <div class="mr-val">${restPill}<span style="color:#4B5563;font-size:9.3px;font-weight:800;">${esc(activeFlags)}</span></div>
+              </div>
+              <div class="mr-cell">
+                <span class="mr-lbl">MODEL LEDGER</span>
+                <div class="mr-val">${ledgerHtml}</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(${cols},1fr);grid-auto-rows:1fr;gap:14px;flex:1;min-height:0;">
+              ${cards || '<div style="color:#6B7280;">No scheduled games found.</div>'}
+              ${summaryTile}
+            </div>
+          </div>`
+        + footerHtml("Pre-Game Probabilities & Playoff Leverage", theme);
+    }
 
     function openMatchupPreview(gid) {
       LEV_GID = Number(gid);
@@ -1574,7 +1648,6 @@
       const timeTxt = formatGameTime(g.startUTC, LEV_TZ);
       const tagHtml = g.tag ? `<span class="lev-tag" style="background:${slateTagStyle(g.tag)};border:none;">${esc(g.tag)}</span>` : "";
 
-      // --- 1. HEATMAPS 5v5 CROISÉES ---
       let hmL = { grid: aHm && aHm.offGrid, zones: aHm && aHm.offZones, isDef: false, title: `${g.away} 5v5 OFFENSE FOR` };
       let hmR = { grid: hHm && hHm.defGrid, zones: hHm && hHm.defZones, isDef: true, title: `${g.home} 5v5 DEFENSE AGAINST` };
       let clashLbl = `${g.away} ATTACK vs ${g.home} DEFENSE`;
@@ -1602,7 +1675,6 @@
         }).join("")}</div>`;
       };
 
-      // --- 2. TALE OF THE TAPE (BARRES MIROIR) ---
       const tapeRows = [
         ["ROSTER WAR/84", Number(aTm.war || 0), Number(hTm.war || 0), v => (v >= 0 ? "+" : "") + v.toFixed(1), true],
         ["5v5 xGF%", Number(aTm.xgfPct || 50), Number(hTm.xgfPct || 50), v => v.toFixed(1) + "%", false],
@@ -1630,7 +1702,6 @@
         </div>`;
       }).join("");
 
-      // --- 3. TOP 3 IMPACT SKATERS PAR ÉQUIPE ---
       const topSkaters = (ab, col) => {
         const list = allP.filter(p => p.t === ab && p.g === 0).sort((a, b) => b.war - a.war).slice(0, 3);
         const cards = list.map(p => {
@@ -1655,7 +1726,6 @@
         </div>`;
       };
 
-      // --- 4. DUEL DE GARDIENS PROJETÉ ---
       const goalieCard = (ab, col, isB2b) => {
         const gks = allP.filter(p => p.t === ab && p.g === 1).sort((a, b) => (b.gp || 0) - (a.gp || 0) || b.war - a.war);
         const g1 = gks[0], g2 = gks[1];
@@ -1679,7 +1749,6 @@
         </div>`;
       };
 
-      // --- 5. MATRICE SCÉNARIOS PLAYOFFS + 3 ANGLES CLÉS ---
       const scenRow = (ab, tmObj, poNow, poWin, poLoss, swing) => {
         const extra = (poNow != null && poNow >= 93.5)
           ? `Cup ${Number(tmObj.cupPct || 0).toFixed(1)}%`
@@ -1798,82 +1867,6 @@
             </div>
           </div>`
         + footerHtml(`Pre-Game Matchup Preview · ${g.away} @ ${g.home} (${g.date})`, theme);
-    }
-
-      const activeFlags = [
-        fourPtCnt ? `${fourPtCnt} 4-Pt` : "",
-        cupCnt ? `${cupCnt} Cup` : "",
-        upsetCnt ? `${upsetCnt} Upset` : ""
-      ].filter(Boolean).join(" · ") || "Standard Slate";
-
-      const restPill = b2bCount > 0
-        ? `<span class="mr-pill warn">${b2bCount} B2B</span>`
-        : `<span class="mr-pill green">ALL RESTED</span>`;
-
-      const ledgerHtml = cal.accuracy_pct != null
-        ? `<span class="mr-pill green">${cal.accuracy_pct}%</span><span style="color:#4B5563;font-size:9.5px;font-weight:700;">${cal.graded_games} GP Graded</span>`
-        : `<span class="mr-pill blue">${Object.keys(cal.pending || {}).length} PICKS</span><span style="color:#6B7280;font-size:9.3px;font-weight:700;">10,000 Sims</span>`;
-
-      const marqueeHtml = topLev
-        ? `${lightMiniLogo(topLev.away)}<span>${esc(topLev.away)}</span><span style="color:#9CA3AF;font-size:9.5px;">@</span>${lightMiniLogo(topLev.home)}<span>${esc(topLev.home)}</span><span class="mr-pill gold">${topLev.totalLeverage.toFixed(1)}% SWING</span>`
-        : "—";
-
-      let summaryTile = "";
-      if (n > 0 && n % cols !== 0) {
-        const favAb = bigFav ? (bigFav.hWinPct >= bigFav.aWinPct ? bigFav.home : bigFav.away) : "";
-        const favPct = bigFav ? Math.max(bigFav.hWinPct, bigFav.aWinPct).toFixed(1) : "";
-        const avgHome = rawGames.reduce((s, g) => s + Number(g.hWinPct || 50), 0) / Math.max(1, n);
-        const sumVal = (color, inner) => `<b style="color:${color};display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">${inner}</b>`;
-        const row4Lbl = upsetGame ? "Upset Watch" : "Home Ice Edge";
-        const row4Val = upsetGame
-          ? sumVal("#93C5FD", `${darkMiniLogo(upsetGame.away)}<span>${upsetGame.away} @</span>${darkMiniLogo(upsetGame.home)}<span>${upsetGame.home}</span>`)
-          : sumVal("#93C5FD", `<span>Avg Home ${avgHome.toFixed(1)}%</span>`);
-
-        summaryTile = `<div class="lev-summary">
-          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:6px;">
-            <span style="font-size:9px;font-weight:900;letter-spacing:0.6px;color:#FFFFFF;">SLATE RADAR &amp; HIGHLIGHTS</span>
-            <span style="font-size:8.5px;font-weight:800;color:#9CA3AF;">${n} GAMES</span>
-          </div>
-          <div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Tightest Coin-Flip</span>${sumVal("#FFFFFF", coinFlip ? `${darkMiniLogo(coinFlip.away)}<span>${coinFlip.away} @</span>${darkMiniLogo(coinFlip.home)}<span>${coinFlip.home} (${coinFlip.aWinPct.toFixed(0)}/${coinFlip.hWinPct.toFixed(0)})</span>` : "—")}</div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Heaviest Favorite</span>${sumVal("#86EFAC", favAb ? `${darkMiniLogo(favAb)}<span>${favAb} (${favPct}%)</span>` : "—")}</div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Top 5v5 xG Clash</span>${sumVal("#F5D061", bestXgGame ? `${darkMiniLogo(bestXgGame.away)}<span>${bestXgGame.away} @</span>${darkMiniLogo(bestXgGame.home)}<span>${bestXgGame.home} (${((bestXgGame.aXgf + bestXgGame.hXgf) / 2).toFixed(0)}%)</span>` : "—")}</div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">${row4Lbl}</span>${row4Val}</div>
-          </div>
-          <div style="font-size:8.2px;color:#9CA3AF;font-weight:700;">Away (left) @ Home (right) · 10,000 Monte Carlo sims</div>
-        </div>`;
-      }
-
-      const sortSubtitle = { leverage: "Sorted by Playoff Leverage", time: `Sorted by Start Time (${LEV_TZ})`, closest: "Sorted by Tightest Matchups" }[LEV_SORT];
-
-      return headerHtml("TONIGHT'S NHL SLATE & PLAYOFF LEVERAGE",
-        `Pre-game win probabilities, 5v5 form & playoff stakes · ${sortSubtitle} · Away @ Home`,
-        `${n} GAMES`, lev.slate_date || "TONIGHT'S SLATE", [], theme)
-        + `<div class="body">
-            <div class="meta-ribbon">
-              <div class="mr-cell">
-                <span class="mr-lbl">SLATE WINDOW</span>
-                <div class="mr-val">${esc(windowTxt)}</div>
-              </div>
-              <div class="mr-cell">
-                <span class="mr-lbl">MARQUEE MATCHUP</span>
-                <div class="mr-val">${marqueeHtml}</div>
-              </div>
-              <div class="mr-cell">
-                <span class="mr-lbl">REST &amp; STORYLINES</span>
-                <div class="mr-val">${restPill}<span style="color:#4B5563;font-size:9.3px;font-weight:800;">${esc(activeFlags)}</span></div>
-              </div>
-              <div class="mr-cell">
-                <span class="mr-lbl">MODEL LEDGER</span>
-                <div class="mr-val">${ledgerHtml}</div>
-              </div>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(${cols},1fr);grid-auto-rows:1fr;gap:14px;flex:1;min-height:0;">
-              ${cards || '<div style="color:#6B7280;">No scheduled games found.</div>'}
-              ${summaryTile}
-            </div>
-          </div>`
-        + footerHtml("Pre-Game Probabilities & Playoff Leverage", theme);
     }
 
     /* ================= 3. POST-GAME & LIVE MODULE (5 SUB-VIEWS) ================= */
