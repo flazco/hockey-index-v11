@@ -821,6 +821,15 @@
 
     /* ================= LIVE FEED & ARCHIVE LOADER ================= */
     async function fetchLiveJson() {
+      const apiUrl = `https://api.github.com/repos/flazco/hockey-index-v11/contents/v11_live.json?ref=live-data&_=${Date.now()}`;
+      try {
+        const r = await fetch(apiUrl, {
+          cache: "no-store",
+          headers: { Accept: "application/vnd.github.v3.raw" }
+        });
+        if (r.ok) return await r.json();
+      } catch (e) {}
+
       for (const u of [LIVE_RAW_URL + "?v=" + Date.now(), "data/v11_live.json?v=" + Date.now()]) {
         try {
           const r = await fetch(u, { cache: "no-store" });
