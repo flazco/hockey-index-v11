@@ -1275,6 +1275,9 @@
       navigator.clipboard.writeText(`${t1}\n\n${t2}\n\n${t3}`).then(() => setSt("3-Tweet Slate Thread copied ✓"));
     }
 
+    const WIDE_LOGOS = new Set(["WSH"]);
+    const GLOW_BOOST_TEAMS = new Set(["STL", "NSH", "CGY", "SEA", "MIN", "DET", "CAR", "DAL", "SJS", "BOS"]);
+
     function renderLeverage() {
       const lev = DB.leverage || {};
       const cal = DB.calibration || {};
@@ -1298,14 +1301,26 @@
       const topLev = rawGames.slice().sort((a, b) => b.totalLeverage - a.totalLeverage)[0];
       const coinFlip = rawGames.slice().sort((a, b) => Math.abs(a.hWinPct - 50) - Math.abs(b.hWinPct - 50))[0];
       const bigFav = rawGames.slice().sort((a, b) => Math.max(b.hWinPct, b.aWinPct) - Math.max(a.hWinPct, a.aWinPct))[0];
+      const bestXgGame = rawGames.filter(g => g.aXgf != null && g.hXgf != null).sort((a, b) => (b.aXgf + b.hXgf) - (a.aXgf + a.hXgf))[0];
+      const upsetGame = rawGames.find(g => g.tag === "UPSET WATCH");
       const b2bCount = rawGames.reduce((s, g) => s + (g.aB2b ? 1 : 0) + (g.hB2b ? 1 : 0), 0);
-      const firstUtc = rawGames.map(g => g.startUTC).filter(Boolean).sort()[0] || "";
-      const firstTimeTxt = formatGameTime(firstUtc, LEV_TZ) || (lev.slate_date || "TONIGHT");
-      const accTxt = cal.accuracy_pct != null ? `${cal.accuracy_pct}% (${cal.graded_games} GP)` : `${Object.keys(cal.pending || {}).length} Picks Logged`;
+      const fourPtCnt = rawGames.filter(g => g.tag === "4-PT GAME").length;
+      const cupCnt = rawGames.filter(g => g.tag === "CUP PREVIEW").length;
+      const upsetCnt = rawGames.filter(g => g.tag === "UPSET WATCH").length;
+
+      const sortedUtcs = rawGames.map(g => g.startUTC).filter(Boolean).sort();
+      const firstTimeTxt = formatGameTime(sortedUtcs[0] || "", LEV_TZ) || (lev.slate_date || "TONIGHT");
+      const lastTimeTxt = sortedUtcs.length > 1 ? formatGameTime(sortedUtcs[sortedUtcs.length - 1], LEV_TZ) : "";
+      const windowTxt = (lastTimeTxt && lastTimeTxt !== firstTimeTxt)
+        ? `${firstTimeTxt.replace(/ (ET|CET)$/, "")} – ${lastTimeTxt}`
+        : firstTimeTxt;
+
+      const lightMiniLogo = (ab) => `<img src="assets/logos/${esc(ab)}.svg" width="16" height="16" style="display:inline-block;object-fit:contain;flex-shrink:0;" alt="" onerror="this.remove();"/>`;
+      const darkMiniLogo = (ab) => `<img src="assets/logos/${esc(ab)}_dark.svg" width="14" height="14" style="display:inline-block;object-fit:contain;flex-shrink:0;" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(ab)}.svg';}else{this.remove();}"/>`;
 
       const smartScenario = (tmAb, poNow, poWin, swing) => {
         const tObj = tmMap[tmAb] || {};
-        if (poNow != null && poNow >= 96 && tObj.cupPct != null) {
+        if (poNow != null && poNow >= 94 && tObj.cupPct != null) {
           return `Lock · Cup <b style="color:#FDE68A;">${Number(tObj.cupPct).toFixed(1)}%</b>`;
         }
         if (poNow != null && poNow <= 4 && tObj.lotto1Pct != null && tObj.lotto1Pct >= 1) {
@@ -1323,6 +1338,7 @@
         const sp = Number(g.aWinPct || 50);
         const aFav = sp >= 50;
         const isMarquee = topLev && g.gid === topLev.gid;
+        const showMid50 = Math.abs(sp - 50) >= 3.0;
 
         const timeTxt = formatGameTime(g.startUTC, LEV_TZ);
         const tagHtml = g.tag ? `<span class="lev-tag" style="background:${slateTagStyle(g.tag)};">${esc(g.tag)}</span>` : "";
@@ -1331,21 +1347,25 @@
         const aScen = smartScenario(g.away, g.aPoNow, g.aPoWin, g.aPoSwing);
         const hScen = smartScenario(g.home, g.hPoNow, g.hPoWin, g.hPoSwing);
 
-        const wmSz = isCompact ? 88 : 126;
-        const wmOpA = aFav ? 0.84 : 0.66;
-        const wmOpH = !aFav ? 0.84 : 0.66;
+        const aWide = WIDE_LOGOS.has(g.away), hWide = WIDE_LOGOS.has(g.home);
+        const wmSzA = isCompact ? (aWide ? 74 : 80) : (aWide ? 98 : 106);
+        const wmSzH = isCompact ? (hWide ? 74 : 80) : (hWide ? 98 : 106);
+        const wmOpA = aFav ? 0.88 : 0.72;
+        const wmOpH = !aFav ? 0.88 : 0.72;
+        const glowA = GLOW_BOOST_TEAMS.has(g.away) ? " boost" : "";
+        const glowH = GLOW_BOOST_TEAMS.has(g.home) ? " boost" : "";
 
         return `<div class="lev-card ${isMarquee ? "top" : ""} ${isCompact ? "compact" : ""}">
           <div class="lev-bg-a" style="width:${sp.toFixed(1)}%;background:${bgA};">
-            <div class="lev-wm-glow away"></div>
-            <img class="lev-wm away" src="assets/logos/${esc(g.away)}_dark.svg" width="${wmSz}" height="${wmSz}" style="opacity:${wmOpA};" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(g.away)}.svg';}else{this.remove();}"/>
+            <div class="lev-wm-glow away${glowA}"></div>
+            <img class="lev-wm away${aWide ? " wide" : ""}" src="assets/logos/${esc(g.away)}_dark.svg" width="${wmSzA}" height="${wmSzA}" style="top:calc(50% - ${Math.round(wmSzA/2)}px);opacity:${wmOpA};" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(g.away)}.svg';}else{this.remove();}"/>
           </div>
           <div class="lev-bg-h" style="left:${sp.toFixed(1)}%;width:${(100 - sp).toFixed(1)}%;background:${bgH};">
-            <div class="lev-wm-glow home"></div>
-            <img class="lev-wm home" src="assets/logos/${esc(g.home)}_dark.svg" width="${wmSz}" height="${wmSz}" style="opacity:${wmOpH};" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(g.home)}.svg';}else{this.remove();}"/>
+            <div class="lev-wm-glow home${glowH}"></div>
+            <img class="lev-wm home${hWide ? " wide" : ""}" src="assets/logos/${esc(g.home)}_dark.svg" width="${wmSzH}" height="${wmSzH}" style="top:calc(50% - ${Math.round(wmSzH/2)}px);opacity:${wmOpH};" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(g.home)}.svg';}else{this.remove();}"/>
           </div>
           <div class="lev-vignette"></div>
-          <div class="lev-mid50"></div>
+          ${showMid50 ? '<div class="lev-mid50"></div>' : ""}
           <div class="lev-split-line" style="left:${sp.toFixed(1)}%;"></div>
           <div class="lev-inner">
             <div class="lev-head">
@@ -1364,6 +1384,7 @@
                 <div class="lev-tm-code" style="color:${txtA};">${esc(g.away)}</div>
                 <div class="lev-pct ${aFav ? "" : "underdog"}" style="color:${txtA};">${formatOdd(g.aWinPct, LEV_ODDS)}</div>
               </div>
+              <div class="lev-split-at" style="left:${sp.toFixed(1)}%;">@</div>
               <div class="lev-side home" style="width:${(100 - sp).toFixed(1)}%;">
                 <div class="lev-tm-code" style="color:${txtH};">${esc(g.home)}</div>
                 <div class="lev-pct ${!aFav ? "" : "underdog"}" style="color:${txtH};">${formatOdd(g.hWinPct, LEV_ODDS)}</div>
@@ -1383,49 +1404,73 @@
         </div>`;
       }).join("");
 
+      const activeFlags = [
+        fourPtCnt ? `${fourPtCnt} 4-Pt` : "",
+        cupCnt ? `${cupCnt} Cup` : "",
+        upsetCnt ? `${upsetCnt} Upset` : ""
+      ].filter(Boolean).join(" · ") || "Standard Slate";
+
+      const restPill = b2bCount > 0
+        ? `<span class="mr-pill warn">${b2bCount} B2B</span>`
+        : `<span class="mr-pill green">ALL RESTED</span>`;
+
+      const ledgerHtml = cal.accuracy_pct != null
+        ? `<span class="mr-pill green">${cal.accuracy_pct}%</span><span style="color:#4B5563;font-size:9.5px;font-weight:700;">${cal.graded_games} GP Graded</span>`
+        : `<span class="mr-pill blue">${Object.keys(cal.pending || {}).length} PICKS</span><span style="color:#6B7280;font-size:9.3px;font-weight:700;">10,000 Sims</span>`;
+
+      const marqueeHtml = topLev
+        ? `${lightMiniLogo(topLev.away)}<span>${esc(topLev.away)}</span><span style="color:#9CA3AF;font-size:9.5px;">@</span>${lightMiniLogo(topLev.home)}<span>${esc(topLev.home)}</span><span class="mr-pill gold">${topLev.totalLeverage.toFixed(1)}% SWING</span>`
+        : "—";
+
       let summaryTile = "";
       if (n > 0 && n % cols !== 0) {
         const favAb = bigFav ? (bigFav.hWinPct >= bigFav.aWinPct ? bigFav.home : bigFav.away) : "";
         const favPct = bigFav ? Math.max(bigFav.hWinPct, bigFav.aWinPct).toFixed(1) : "";
-        const fourPtCnt = rawGames.filter(g => g.tag === "4-PT GAME").length;
-        const cupCnt = rawGames.filter(g => g.tag === "CUP PREVIEW").length;
-        const upsetCnt = rawGames.filter(g => g.tag === "UPSET WATCH").length;
-        const flagsTxt = [
-          `${b2bCount} B2B`,
-          fourPtCnt ? `${fourPtCnt} 4-Pt` : "",
-          cupCnt ? `${cupCnt} Cup` : "",
-          upsetCnt ? `${upsetCnt} Upset` : ""
-        ].filter(Boolean).join(" · ");
-
-        const miniLogo = (ab) => `<img src="assets/logos/${esc(ab)}_dark.svg" width="14" height="14" style="display:inline-block;object-fit:contain;flex-shrink:0;" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(ab)}.svg';}else{this.remove();}"/>`;
+        const avgHome = rawGames.reduce((s, g) => s + Number(g.hWinPct || 50), 0) / Math.max(1, n);
         const sumVal = (color, inner) => `<b style="color:${color};display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">${inner}</b>`;
+        const row4Lbl = upsetGame ? "Upset Watch" : "Home Ice Edge";
+        const row4Val = upsetGame
+          ? sumVal("#93C5FD", `${darkMiniLogo(upsetGame.away)}<span>${upsetGame.away} @</span>${darkMiniLogo(upsetGame.home)}<span>${upsetGame.home}</span>`)
+          : sumVal("#93C5FD", `<span>Avg Home ${avgHome.toFixed(1)}%</span>`);
 
         summaryTile = `<div class="lev-summary">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:6px;">
-            <span style="font-size:9px;font-weight:900;letter-spacing:0.6px;color:#FFFFFF;">SLATE SUMMARY &amp; WATCH</span>
+            <span style="font-size:9px;font-weight:900;letter-spacing:0.6px;color:#FFFFFF;">SLATE RADAR &amp; HIGHLIGHTS</span>
             <span style="font-size:8.5px;font-weight:800;color:#9CA3AF;">${n} GAMES</span>
           </div>
           <div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Top Leverage</span>${sumVal("#F5D061", topLev ? `${miniLogo(topLev.away)}<span>${topLev.away} @</span>${miniLogo(topLev.home)}<span>${topLev.home} (${topLev.totalLeverage.toFixed(1)}%)</span>` : "—")}</div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Tightest Coin-Flip</span>${sumVal("#FFFFFF", coinFlip ? `${miniLogo(coinFlip.away)}<span>${coinFlip.away} @</span>${miniLogo(coinFlip.home)}<span>${coinFlip.home} (${coinFlip.aWinPct.toFixed(0)}/${coinFlip.hWinPct.toFixed(0)})</span>` : "—")}</div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Heaviest Favorite</span>${sumVal("#86EFAC", favAb ? `${miniLogo(favAb)}<span>${favAb} (${favPct}%)</span>` : "—")}</div>
-            <div class="lev-sum-row"><span style="color:#9CA3AF;">Flags Tonight</span><b style="color:#93C5FD;white-space:nowrap;">${esc(flagsTxt)}</b></div>
+            <div class="lev-sum-row"><span style="color:#9CA3AF;">Tightest Coin-Flip</span>${sumVal("#FFFFFF", coinFlip ? `${darkMiniLogo(coinFlip.away)}<span>${coinFlip.away} @</span>${darkMiniLogo(coinFlip.home)}<span>${coinFlip.home} (${coinFlip.aWinPct.toFixed(0)}/${coinFlip.hWinPct.toFixed(0)})</span>` : "—")}</div>
+            <div class="lev-sum-row"><span style="color:#9CA3AF;">Heaviest Favorite</span>${sumVal("#86EFAC", favAb ? `${darkMiniLogo(favAb)}<span>${favAb} (${favPct}%)</span>` : "—")}</div>
+            <div class="lev-sum-row"><span style="color:#9CA3AF;">Top 5v5 xG Clash</span>${sumVal("#F5D061", bestXgGame ? `${darkMiniLogo(bestXgGame.away)}<span>${bestXgGame.away} @</span>${darkMiniLogo(bestXgGame.home)}<span>${bestXgGame.home} (${((bestXgGame.aXgf + bestXgGame.hXgf) / 2).toFixed(0)}%)</span>` : "—")}</div>
+            <div class="lev-sum-row"><span style="color:#9CA3AF;">${row4Lbl}</span>${row4Val}</div>
           </div>
-          <div style="font-size:8.2px;color:#9CA3AF;font-weight:700;">Model Ledger: <b style="color:#FFFFFF;">${esc(accTxt)}</b> · 10,000 Monte Carlo sims</div>
+          <div style="font-size:8.2px;color:#9CA3AF;font-weight:700;">Away (left) @ Home (right) · 10,000 Monte Carlo sims</div>
         </div>`;
       }
 
       const sortSubtitle = { leverage: "Sorted by Playoff Leverage", time: `Sorted by Start Time (${LEV_TZ})`, closest: "Sorted by Tightest Matchups" }[LEV_SORT];
 
       return headerHtml("TONIGHT'S NHL SLATE & PLAYOFF LEVERAGE",
-        `Pre-game win probabilities, 5v5 form & playoff stakes · ${sortSubtitle} · Dashed line = 50%`,
+        `Pre-game win probabilities, 5v5 form & playoff stakes · ${sortSubtitle} · Away @ Home`,
         `${n} GAMES`, lev.slate_date || "TONIGHT'S SLATE", [], theme)
         + `<div class="body">
             <div class="meta-ribbon">
-              <span>FIRST PUCK DROP: <b>${esc(firstTimeTxt)}</b></span>
-              <span>MARQUEE GAME: <b style="color:${W.yellowOrange};">${topLev ? `${topLev.away} @ ${topLev.home} (${topLev.totalLeverage.toFixed(1)}% Swing)` : "—"}</b></span>
-              <span>TIRED LEGS: <b style="color:${b2bCount ? W.redOrange : W.green};">${b2bCount} B2B ${b2bCount === 1 ? "Team" : "Teams"}</b></span>
-              <span>MODEL LEDGER: <b style="color:${W.blue};">${esc(accTxt)}</b></span>
+              <div class="mr-cell">
+                <span class="mr-lbl">SLATE WINDOW</span>
+                <div class="mr-val">${esc(windowTxt)}</div>
+              </div>
+              <div class="mr-cell">
+                <span class="mr-lbl">MARQUEE MATCHUP</span>
+                <div class="mr-val">${marqueeHtml}</div>
+              </div>
+              <div class="mr-cell">
+                <span class="mr-lbl">REST &amp; STORYLINES</span>
+                <div class="mr-val">${restPill}<span style="color:#4B5563;font-size:9.3px;font-weight:800;">${esc(activeFlags)}</span></div>
+              </div>
+              <div class="mr-cell">
+                <span class="mr-lbl">MODEL LEDGER</span>
+                <div class="mr-val">${ledgerHtml}</div>
+              </div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(${cols},1fr);grid-auto-rows:1fr;gap:14px;flex:1;min-height:0;">
               ${cards || '<div style="color:#6B7280;">No scheduled games found.</div>'}
