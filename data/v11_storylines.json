@@ -1,42 +1,42 @@
 {
-  "updated_utc": "2026-12-11T07:08:18Z",
+  "updated_utc": "2026-12-11T12:58:28Z",
   "count": 6,
   "stories": [
     {
       "cat": "POST-GAME THEFT",
       "title": "CGY 3 @ NYI 2 — CGY won with 17.0% Deserve-to-Win",
-      "metric": "xG 2.31-4.68 · MVP: Bo Horvat (2.56 GS)",
-      "xDraft": "Last night's biggest analytical swing: CGY 3 @ NYI 2. Expected goals favored the other side (2.31-4.68, 17.0% Deserve-to-Win for CGY). Game Score #1: Bo Horvat (2.56). #NHL @HockeyIndex"
+      "metric": "xG 2.31-4.68 · MVP: Bo Horvat (2.82 GS)",
+      "xDraft": "Last night's biggest analytical swing: CGY 3 @ NYI 2. Expected goals favored the other side (2.31-4.68, 17.0% Deserve-to-Win for CGY). Game Score #1: Bo Horvat (2.82). #NHL @HockeyIndex"
     },
     {
       "cat": "PLAYOFF LEVERAGE",
-      "title": "Tonight's biggest 4-point game: LAK @ SJS (12.8% total swing)",
+      "title": "Tonight's biggest 4-point game: LAK @ SJS (13.1% total swing)",
       "metric": "Win Prob: LAK 48.4% vs SJS 51.6%",
-      "xDraft": "Biggest Playoff Leverage game tonight (2026-12-11): LAK @ SJS. A 12.8% combined playoff-odds swing on the line (SJS 51.6% favorite in 10,000 V11 sims). #NHL @HockeyIndex"
+      "xDraft": "Biggest Playoff Leverage game tonight (2026-12-11): LAK @ SJS. A 13.1% combined playoff-odds swing on the line (SJS 51.6% favorite in 10,000 V11 sims). #NHL @HockeyIndex"
     },
     {
       "cat": "5v5 RAPM LEADER",
       "title": "Cale Makar (COL) leads the NHL in isolated 5v5 impact",
-      "metric": "RAPM Net +0.268 xG/60 (Off 99th · Def 92th)",
-      "xDraft": "Controlling for all 10 skaters on the ice, score state, zone starts & team system, Cale Makar (COL) tops V11 5v5 RAPM at +0.268 net xG/60 (99th Off / 92th Def). #NHL @HockeyIndex"
+      "metric": "RAPM Net +0.267 xG/60 (Off 99th · Def 91th)",
+      "xDraft": "Controlling for all 10 skaters on the ice, score state, zone starts & team system, Cale Makar (COL) tops V11 5v5 RAPM at +0.267 net xG/60 (99th Off / 91th Def). #NHL @HockeyIndex"
     },
     {
       "cat": "CAPOLOGY BARGAIN",
-      "title": "Kailer Yamamoto (UTA) is delivering +$3.7M in surplus value",
-      "metric": "Cap $1.75M vs V11 Market Value $5.4M (WAR +1.7)",
-      "xDraft": "Non-ELC Contract Bargain of the Day: Kailer Yamamoto (UTA) carries a $1.75M cap hit while playing at a $5.4M V11 Market Value (+$3.7M surplus, +1.7 WAR/84). #NHL @HockeyIndex"
+      "title": "Luke Evangelista (NJD) is delivering +$3.6M in surplus value",
+      "metric": "Cap $3.0M vs V11 Market Value $6.6M (WAR +2.13)",
+      "xDraft": "Non-ELC Contract Bargain of the Day: Luke Evangelista (NJD) carries a $3.0M cap hit while playing at a $6.6M V11 Market Value (+$3.6M surplus, +2.13 WAR/84). #NHL @HockeyIndex"
     },
     {
       "cat": "SHUTDOWN RADAR",
-      "title": "Noah Cates (PHI) is locking down 5v5 opponents",
-      "metric": "RAPM Def +0.162 xGA/60 (99th pct) in 235.4 min",
-      "xDraft": "5v5 Shutdown Radar: Noah Cates (PHI) leads the NHL in isolated 5v5 chance suppression (+0.162 xGA/60, 99th percentile across 235.4 5v5 mins). #NHL @HockeyIndex"
+      "title": "Erik Cernak (TBL) is locking down 5v5 opponents",
+      "metric": "RAPM Def +0.166 xGA/60 (99th pct) in 249.2 min",
+      "xDraft": "5v5 Shutdown Radar: Erik Cernak (TBL) leads the NHL in isolated 5v5 chance suppression (+0.166 xGA/60, 99th percentile across 249.2 5v5 mins). #NHL @HockeyIndex"
     },
     {
       "cat": "CUP & SCHEDULE",
-      "title": "CAR leads Cup odds (15.2%) · NYI faces the #1 toughest remaining SOS",
-      "metric": "CAR 117.1 proj pts | NYI 19.3% playoffs (53 GP left)",
-      "xDraft": "V11 10,000-Sim Update: CAR tops Stanley Cup odds at 15.2% (117.1 proj pts), while NYI faces the NHL's #1 toughest remaining schedule (19.3% playoff odds). #NHL @HockeyIndex"
+      "title": "CAR leads Cup odds (14.9%) · NYI faces the #1 toughest remaining SOS",
+      "metric": "CAR 117.1 proj pts | NYI 18.8% playoffs (53 GP left)",
+      "xDraft": "V11 10,000-Sim Update: CAR tops Stanley Cup odds at 14.9% (117.1 proj pts), while NYI faces the NHL's #1 toughest remaining schedule (18.8% playoff odds). #NHL @HockeyIndex"
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-11T07:08:12Z",
+  "updated_utc": "2026-12-11T12:58:20Z",
   "slate_date": "2026-12-11",
   "games": [
     {
@@ -20,15 +20,15 @@
       "hL10": "3-6-1",
       "aXgf": 51.0,
       "hXgf": 46.0,
-      "aPoNow": 39.7,
-      "aPoWin": 44.4,
-      "aPoLoss": 35.3,
-      "hPoNow": 7.8,
+      "aPoNow": 39.3,
+      "aPoWin": 44.1,
+      "aPoLoss": 34.8,
+      "hPoNow": 7.7,
       "hPoWin": 9.5,
-      "hPoLoss": 5.9,
-      "aPoSwing": 9.2,
-      "hPoSwing": 3.6,
-      "totalLeverage": 12.8
+      "hPoLoss": 5.8,
+      "aPoSwing": 9.3,
+      "hPoSwing": 3.7,
+      "totalLeverage": 13.1
     },
     {
       "gid": 2026020510,
@@ -48,15 +48,15 @@
       "hL10": "3-7-0",
       "aXgf": 51.0,
       "hXgf": 49.0,
-      "aPoNow": 40.0,
-      "aPoWin": 45.2,
-      "aPoLoss": 34.8,
+      "aPoNow": 39.4,
+      "aPoWin": 44.4,
+      "aPoLoss": 34.3,
       "hPoNow": 2.1,
       "hPoWin": 2.8,
       "hPoLoss": 1.3,
-      "aPoSwing": 10.3,
+      "aPoSwing": 10.1,
       "hPoSwing": 1.5,
-      "totalLeverage": 11.8
+      "totalLeverage": 11.7
     },
     {
       "gid": 2026020512,
@@ -76,15 +76,15 @@
       "hL10": "8-1-1",
       "aXgf": 49.0,
       "hXgf": 60.0,
-      "aPoNow": 19.3,
-      "aPoWin": 24.4,
-      "aPoLoss": 17.1,
+      "aPoNow": 18.8,
+      "aPoWin": 24.0,
+      "aPoLoss": 16.6,
       "hPoNow": 99.9,
       "hPoWin": 100.0,
       "hPoLoss": 99.9,
-      "aPoSwing": 7.3,
+      "aPoSwing": 7.4,
       "hPoSwing": 0.1,
-      "totalLeverage": 7.3
+      "totalLeverage": 7.4
     },
     {
       "gid": 2026020511,
@@ -104,9 +104,9 @@
       "hL10": "4-6-0",
       "aXgf": 46.0,
       "hXgf": 46.0,
-      "aPoNow": 5.5,
+      "aPoNow": 5.4,
       "aPoWin": 6.8,
-      "aPoLoss": 4.6,
+      "aPoLoss": 4.5,
       "hPoNow": 1.2,
       "hPoWin": 1.5,
       "hPoLoss": 0.7,

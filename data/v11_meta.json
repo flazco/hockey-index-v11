@@ -8,8 +8,8 @@
     2023,
     2022
   ],
-  "updated_utc": "2026-12-11T07:08:12Z",
-  "players_count": 903,
+  "updated_utc": "2026-12-11T12:58:20Z",
+  "players_count": 904,
   "teams_count": 32,
   "simulations": 10000,
   "remaining_games": 835,
@@ -32,30 +32,30 @@
     "hL10": "3-6-1",
     "aXgf": 51.0,
     "hXgf": 46.0,
-    "aPoNow": 39.7,
-    "aPoWin": 44.4,
-    "aPoLoss": 35.3,
-    "hPoNow": 7.8,
+    "aPoNow": 39.3,
+    "aPoWin": 44.1,
+    "aPoLoss": 34.8,
+    "hPoNow": 7.7,
     "hPoWin": 9.5,
-    "hPoLoss": 5.9,
-    "aPoSwing": 9.2,
-    "hPoSwing": 3.6,
-    "totalLeverage": 12.8
+    "hPoLoss": 5.8,
+    "aPoSwing": 9.3,
+    "hPoSwing": 3.7,
+    "totalLeverage": 13.1
   },
   "top3_cup": [
     {
       "t": "CAR",
-      "cupPct": 15.2,
+      "cupPct": 14.9,
       "projPts": 117.1
     },
     {
       "t": "COL",
-      "cupPct": 11.6,
+      "cupPct": 11.7,
       "projPts": 110.1
     },
     {
       "t": "NJD",
-      "cupPct": 11.1,
+      "cupPct": 10.9,
       "projPts": 112.9
     }
   ],
@@ -65,11 +65,11 @@
       "t": "EDM",
       "pos": "C",
       "age": 29,
-      "war": 5.08,
+      "war": 5.09,
       "mv": 14.4,
       "ovr": 99,
       "ci": 2.2,
-      "rapmNet": 0.11
+      "rapmNet": 0.111
     },
     {
       "n": "Leon Draisaitl",
@@ -80,40 +80,40 @@
       "mv": 12.0,
       "ovr": 99,
       "ci": 2.2,
-      "rapmNet": 0.116
+      "rapmNet": 0.118
     },
     {
       "n": "Cale Makar",
       "t": "COL",
       "pos": "D",
       "age": 28,
-      "war": 3.98,
+      "war": 3.97,
       "mv": 11.4,
       "ovr": 99,
       "ci": 2.2,
-      "rapmNet": 0.268
+      "rapmNet": 0.267
     },
     {
       "n": "Brandon Hagel",
       "t": "TBL",
       "pos": "LW",
       "age": 28,
-      "war": 3.41,
+      "war": 3.42,
+      "mv": 10.0,
+      "ovr": 99,
+      "ci": 2.2,
+      "rapmNet": 0.143
+    },
+    {
+      "n": "Quinn Hughes",
+      "t": "MIN",
+      "pos": "D",
+      "age": 27,
+      "war": 3.4,
       "mv": 9.9,
       "ovr": 99,
       "ci": 2.2,
-      "rapmNet": 0.139
-    },
-    {
-      "n": "Macklin Celebrini",
-      "t": "SJS",
-      "pos": "C",
-      "age": 20,
-      "war": 3.39,
-      "mv": 9.9,
-      "ovr": 98,
-      "ci": 2.7,
-      "rapmNet": 0.21
+      "rapmNet": 0.191
     }
   ],
   "edge_teams": 32,
