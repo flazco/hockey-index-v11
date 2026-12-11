@@ -887,18 +887,29 @@
     .wc-kpi-l { font-size: 7.8px; font-weight: 900; color: #6B7280; letter-spacing: 0.45px; }
     .wc-kpi-v { font-size: 19px; font-weight: 900; line-height: 1.05; }
     .wc-kpi-s { font-size: 8.5px; font-weight: 700; color: #6B7280; }
-    .wc-cap-box {
-      background: #FFFFFF; border: 1px solid #E2E5EC; border-radius: 8px;
-      padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; flex: 1; justify-content: center;
     }
-    .wc-pct-list { display: flex; flex-direction: column; gap: 8px; padding: 2px 0; }
-    .wc-pct-row { display: grid; grid-template-columns: 165px 1fr 66px 52px; align-items: center; gap: 9px; font-size: 10px; }
+    .wc-cap-box {
+      background: #F8FAFC; border: 1px solid #E2E5EC; border-radius: 8px;
+      padding: 11px 13px; display: flex; flex-direction: column; gap: 9px; flex: 1; justify-content: space-between;
+    }
+    .wc-pct-hdr {
+      display: grid; grid-template-columns: 170px 1fr 66px 52px; align-items: center; gap: 9px;
+      font-size: 7.6px; font-weight: 900; color: #9CA3AF; letter-spacing: 0.4px; padding-bottom: 2px;
+      border-bottom: 1px solid #ECEEF2; flex-shrink: 0;
+    }
+    .wc-pct-list { display: flex; flex-direction: column; flex: 1; justify-content: space-evenly; gap: 6px; padding: 2px 0; }
+    .wc-pct-row { display: grid; grid-template-columns: 170px 1fr 66px 52px; align-items: center; gap: 9px; font-size: 10.4px; }
     .wc-pct-lbl { font-weight: 800; color: #1F2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .wc-pct-tr { position: relative; height: 9px; background: #E5E7EB; border-radius: 99px; overflow: hidden; }
-    .wc-pct-mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px; background: rgba(17,19,23,0.3); z-index: 2; }
+    .wc-pct-tr { position: relative; height: 11px; background: #E5E7EB; border-radius: 99px; overflow: hidden; }
+    .wc-pct-mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px; background: rgba(17,19,23,0.32); z-index: 2; }
     .wc-pct-fl { height: 100%; border-radius: 99px; }
+    .wc-peer-hdr {
+      display: grid; grid-template-columns: 32px 1fr 58px 80px 72px 46px;
+      align-items: center; gap: 6px; padding: 3px 8px; border-bottom: 1px solid #E2E8F0;
+      font-size: 7.6px; font-weight: 900; color: #9CA3AF; letter-spacing: 0.4px; flex-shrink: 0;
+    }
     .wc-peer-row {
-      display: grid; grid-template-columns: 32px 1fr 58px 72px 74px 48px;
+      display: grid; grid-template-columns: 32px 1fr 58px 80px 72px 46px;
       align-items: center; gap: 6px; padding: 4.5px 8px; border-bottom: 1px solid #ECEEF2;
       font-size: 9.8px; cursor: pointer;
     }
@@ -909,19 +920,25 @@
     /* WAR IMPACT / VALUE MATRIX */
     .wm-node {
       position: absolute; transform: translate(-50%, -50%); cursor: pointer; z-index: 6;
-      display: flex; flex-direction: column; align-items: center; transition: transform 0.12s ease;
+      transition: transform 0.12s ease;
     }
-    .wm-node:hover { z-index: 30 !important; transform: translate(-50%, -50%) scale(1.16); }
+    .wm-node:hover { z-index: 40 !important; transform: translate(-50%, -50%) scale(1.25); }
     .wm-dot {
-      width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #FFFFFF;
-      box-shadow: 0 1px 4px rgba(17,19,23,0.28);
+      width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(17,19,23,0.24); opacity: 0.72;
     }
-    .wm-lbl {
-      margin-top: 1.5px; padding: 0.5px 4.5px; border-radius: 3px;
-      background: rgba(255,255,255,0.9); border: 1px solid rgba(17,19,23,0.12);
-      font-size: 7.5px; font-weight: 900; color: #111317; white-space: nowrap; line-height: 1.2;
+    .wm-node.is-hi .wm-dot { width: 13px; height: 13px; opacity: 1; box-shadow: 0 2px 5px rgba(17,19,23,0.32); }
+    .wm-lbl-tag {
+      position: absolute; transform: translate(-50%, -50%); pointer-events: none; z-index: 22;
+      padding: 1px 5px; border-radius: 3px;
+      background: rgba(255,255,255,0.92); border: 1px solid rgba(17,19,23,0.14);
+      font-size: 7.8px; font-weight: 900; color: #111317; white-space: nowrap; line-height: 1.25;
+      box-shadow: 0 1px 2px rgba(17,19,23,0.08);
     }
-    
+    .wm-tick {
+      position: absolute; font-size: 7.5px; font-weight: 800; color: #94A3B8;
+      pointer-events: none; z-index: 2;
+    }
   </style>
 </head>
 <body>
@@ -4202,6 +4219,7 @@
       const warMat = window.WAR_MAT_MODE || "evo_evd";
       const q = WAR_QUERY.trim().toLowerCase();
 
+      const fmtSurp = (v) => `${v >= 0 ? "+$" : "-$"}${Math.abs(v).toFixed(1)}M`;
       const getRapm = (p) => {
         const r1 = p.rapm || null;
         const r2 = rapmDb[p.id] || rapmDb[String(p.id)] || null;
@@ -4256,7 +4274,7 @@
         return Math.max(1, Math.min(99, Math.round(((below + 0.5 * eq) / valid.length) * 100)));
       };
 
-      // --- SUB-VIEW 2 : PLAYER SCOUTING CARD (TEAM COLORS + POSITIONAL PERCENTILES) ---
+      // --- SUB-VIEW 2 : PLAYER SCOUTING CARD (BALANCED LAYOUT) ---
       if (warSub === "card") {
         const p = allPlayers.find(x => Number(x.id) === Number(window.WAR_PID)) || list[0] || allPlayers[0];
         if (!p) return headerHtml("PLAYER SCOUTING CARD", "No player matched", "—", "—", [], { mode: "league" });
@@ -4270,13 +4288,14 @@
         const posGroup = isG ? "G" : (p.pos === "D" ? "D" : "F");
         const peers = allPlayers.filter(x => (isG ? x.g === 1 : (posGroup === "D" ? x.pos === "D" : (x.g === 0 && x.pos !== "D"))));
         const peerLbl = isG ? "NHL GOALIES" : (posGroup === "D" ? "NHL DEFENSEMEN" : "NHL FORWARDS");
-        const posFull = { C: "Center", L: "Left Wing", R: "Right Wing", D: "Defenseman", G: "Goaltender" }[p.pos] || p.pos;
+        const posFull = { C: "Center", L: "Left Wing", LW: "Left Wing", R: "Right Wing", RW: "Right Wing", D: "Defenseman", G: "Goaltender" }[p.pos] || p.pos;
 
         const warPct = pctOf(peers.map(x => Number(x.war || 0)), Number(p.war || 0));
         const evoPct = pctOf(peers.map(x => Number((x.w7 && x.w7.evo) || 0)), Number(w7.evo || 0));
         const evdPct = pctOf(peers.map(x => Number((x.w7 && x.w7.evd) || 0)), Number(w7.evd || 0));
         const gsaxPct = pctOf(peers.map(x => Number(x.gsax84 || 0)), Number(p.gsax84 || 0));
         const mvPct = pctOf(peers.map(x => Number(x.mv || 0)), Number(p.mv || 0));
+        const ovrPct = pctOf(peers.map(x => Number(x.ovr || 0)), Number(p.ovr || 0));
         const rapmPeerNets = peers.map(x => { const rx = getRapm(x); return rx && rx.toi5 >= 80 && rx.net != null ? rx.net : NaN; });
         const rapmNetPct = r && r.netPct != null ? r.netPct : (r && r.net != null ? pctOf(rapmPeerNets, r.net) : null);
         const surp = p.cap > 0 ? (p.mv - p.cap) : null;
@@ -4311,9 +4330,9 @@
           ? [
               pctRow("Projected WAR / 84", warPct, `${p.war>=0?"+":""}${p.war.toFixed(2)}`, "#D97706"),
               pctRow("Goals Saved Above Exp / 84", gsaxPct, `${p.gsax84>=0?"+":""}${Number(p.gsax84||0).toFixed(1)}`, "#D97706"),
-              pctRow("Overall Rating (OVR)", pctOf(peers.map(x => Number(x.ovr||0)), Number(p.ovr||0)), `${p.ovr} (±${p.ci})`),
+              pctRow("Overall Rating (OVR)", ovrPct, `${p.ovr} (±${p.ci})`),
               pctRow("Model Market Value", mvPct, `$${p.mv.toFixed(1)}M`),
-              surpPct != null ? pctRow("Contract Cap Surplus", surpPct, `${surp>=0?"+":""}$${surp.toFixed(1)}M`) : ""
+              surpPct != null ? pctRow("Contract Cap Surplus", surpPct, fmtSurp(surp)) : ""
             ].join("")
           : [
               pctRow("Projected WAR / 84", warPct, `${p.war>=0?"+":""}${p.war.toFixed(2)}`),
@@ -4322,16 +4341,23 @@
               rapmNetPct != null ? pctRow("True 5v5 RAPM (Net xG/60)", rapmNetPct, `${r.net>=0?"+":""}${r.net.toFixed(3)}`) : "",
               r && r.offPct != null ? pctRow("5v5 RAPM Offense (xGF/60)", r.offPct, `${r.off>=0?"+":""}${r.off.toFixed(3)}`) : "",
               r && r.defPct != null ? pctRow("5v5 RAPM Defense (xGA/60)", r.defPct, `${r.def>=0?"+":""}${r.def.toFixed(3)}`) : "",
+              pctRow("Overall Rating (OVR)", ovrPct, `${p.ovr} (±${p.ci})`),
               pctRow("Model Market Value", mvPct, `$${p.mv.toFixed(1)}M`),
-              surpPct != null ? pctRow("Contract Cap Surplus", surpPct, `${surp>=0?"+":""}$${surp.toFixed(1)}M`) : ""
+              surpPct != null ? pctRow("Contract Cap Surplus", surpPct, fmtSurp(surp)) : ""
             ].join("");
 
         const capMax = Math.max(14, Number(p.cap || 0), Number(p.mv || 0));
         const capW = p.cap > 0 ? Math.min(100, (p.cap / capMax) * 100) : 0;
         const mvW = Math.min(100, (Math.max(0.5, p.mv) / capMax) * 100);
         const capLbl = p.cap ? `$${p.cap.toFixed(p.cap < 1.2 ? 2 : 1)}M${p.exp === "ELC" ? " ELC" : ""}` : "ELC / N/A";
+        const capShare = p.cap > 0 ? `${((p.cap / 104) * 100).toFixed(1)}% cap` : "—";
+        const mvShare = `${((p.mv / 104) * 100).toFixed(1)}% cap`;
+        const verdictTxt = surp == null
+          ? "Entry-level or unindexed cap hit — evaluated on pure on-ice value."
+          : (surp >= 2.0 ? `Outperforming contract by ${fmtSurp(surp)}/yr — high-value asset.`
+            : (surp >= -0.8 ? `Aligned with market value (${fmtSurp(surp)}/yr variance).`
+              : `Carrying ${fmtSurp(surp)}/yr cap drag relative to model market value.`));
 
-        // 5 pairs les plus proches au même poste par WAR/84
         const sortedPeers = peers.slice().sort((a, b) => b.war - a.war);
         const curIdx = sortedPeers.findIndex(x => Number(x.id) === Number(p.id));
         const startIdx = Math.max(0, Math.min(sortedPeers.length - 5, curIdx - 2));
@@ -4339,11 +4365,15 @@
         const peersHtml = peerSlice.map((pr, k) => {
           const isCur = Number(pr.id) === Number(p.id);
           const prR = getRapm(pr);
+          const pw = pr.w7 || { evo: 0, evd: 0 };
+          const splitHtml = pr.g === 1
+            ? `<span style="color:#D97706;font-weight:800;">GSAx ${pr.gsax84>=0?"+":""}${Number(pr.gsax84||0).toFixed(1)}</span>`
+            : `<span style="color:${pw.evo>=0?"#059669":"#DC2626"};font-weight:800;">${pw.evo>=0?"+":""}${pw.evo.toFixed(1)}</span> <span style="color:#CBD5E1;">/</span> <span style="color:${pw.evd>=0?"#2563EB":"#DC2626"};font-weight:800;">${pw.evd>=0?"+":""}${pw.evd.toFixed(1)}</span>`;
           return `<div class="wc-peer-row${isCur ? " is-cur" : ""}" style="${isCur ? `background:${hexToRgba(tmCol, 0.11)};border-left:3px solid ${tmCol};` : ""}" onclick="openWarCard(${pr.id})">
             <span style="color:#6B7280;font-weight:800;">#${startIdx + k + 1}</span>
             <span style="display:flex;align-items:center;gap:6px;min-width:0;">${miniLogo(pr.t)}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(pr.n)}</span></span>
             <span class="num" style="color:${pr.war>=0?"#059669":"#DC2626"};font-weight:900;">${pr.war>=0?"+":""}${pr.war.toFixed(2)}</span>
-            <span class="num" style="color:#4B5563;font-size:9px;">${pr.g===1 ? `GSAx ${pr.gsax84>=0?"+":""}${pr.gsax84}` : `${((pr.w7&&pr.w7.evo)||0).toFixed(1)} / ${((pr.w7&&pr.w7.evd)||0).toFixed(1)}`}</span>
+            <span class="num" style="font-size:9.2px;">${splitHtml}</span>
             <span class="num" style="color:${prR&&prR.net>=0?"#2563EB":"#DC2626"};font-weight:800;">${prR&&prR.net!=null ? `${prR.net>=0?"+":""}${prR.net.toFixed(3)}` : "—"}</span>
             <span class="ctr"><span style="${ovrStyle(pr.ovr)}padding:1px 5px;border-radius:4px;font-size:9px;font-weight:900;">${pr.ovr}</span></span>
           </div>`;
@@ -4356,7 +4386,7 @@
           `OVR ${p.ovr}`, `±${p.ci} CONF · #${curIdx + 1} ${posGroup}`, [p.t], theme)
           + `<div class="body">
               <div class="wc-grid">
-                <div class="panel fill" style="border-top:3px solid ${tmCol};gap:10px;">
+                <div class="panel fill" style="border-top:3px solid ${tmCol};gap:11px;justify-content:flex-start;">
                   <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>PLAYER PROFILE &amp; VALUATION</span><span class="mr-pill ${archCls}">${arch}</span></div>
                   <div class="wc-hero">
                     <div class="wc-mug" style="border:3px solid ${tmCol};">
@@ -4365,7 +4395,7 @@
                     <div style="min-width:0;flex:1;">
                       <div class="wc-name">${esc(p.n)}</div>
                       <div class="wc-meta">${tmChip(p.t, 16)} ${posPill(p.pos)} <span>Age ${p.age}</span> <span>· #${curIdx + 1} / ${peers.length} ${posGroup}</span></div>
-                      <div style="margin-top:6px;display:flex;align-items:center;gap:6px;">
+                      <div style="margin-top:7px;display:flex;align-items:center;gap:6px;">
                         <span style="${ovrStyle(p.ovr)}padding:2px 8px;border-radius:4px;font-size:10.5px;font-weight:900;">OVR ${p.ovr} (±${p.ci})</span>
                         <span style="font-size:9.5px;font-weight:800;color:#4B5563;">${ord(warPct)} %ile WAR</span>
                       </div>
@@ -4395,28 +4425,42 @@
                   </div>
                   <div class="wc-cap-box">
                     <div style="display:flex;justify-content:space-between;align-items:center;">
-                      <span style="font-size:8.5px;font-weight:900;color:#6B7280;letter-spacing:0.45px;">CONTRACT EFFICIENCY ($104M CAP)</span>
-                      ${surp != null ? `<span class="surp-pill" style="background:${surp>=0?"#ECFDF5":"#FEF2F2"};color:${surp>=0?"#059669":"#DC2626"};">${surp>=0?"+":""}$${surp.toFixed(1)}M SURPLUS</span>` : `<span style="font-size:8.5px;font-weight:800;color:#6B7280;">ELC / NO CAP DATA</span>`}
+                      <span style="font-size:8.5px;font-weight:900;color:#4B5563;letter-spacing:0.45px;">CONTRACT EFFICIENCY ($104M CAP)</span>
+                      ${surp != null ? `<span class="surp-pill" style="background:${surp>=0?"#ECFDF5":"#FEF2F2"};color:${surp>=0?"#059669":"#DC2626"};">${fmtSurp(surp)} SURPLUS</span>` : `<span style="font-size:8.5px;font-weight:800;color:#6B7280;">ELC / NO CAP DATA</span>`}
                     </div>
-                    <div style="display:grid;grid-template-columns:82px 1fr 56px;align-items:center;gap:8px;font-size:9.5px;">
-                      <span style="font-weight:800;color:#4B5563;">Cap Hit</span>
-                      <div class="wc-pct-tr" style="height:7px;"><div class="wc-pct-fl" style="width:${capW.toFixed(1)}%;background:#475569;"></div></div>
-                      <span class="num" style="font-weight:900;color:#111317;">${capLbl}</span>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                      <div style="display:grid;grid-template-columns:80px 1fr 56px 52px;align-items:center;gap:7px;font-size:9.6px;">
+                        <span style="font-weight:800;color:#4B5563;">Cap Hit</span>
+                        <div class="wc-pct-tr" style="height:8px;"><div class="wc-pct-fl" style="width:${capW.toFixed(1)}%;background:#475569;"></div></div>
+                        <span class="num" style="font-weight:900;color:#111317;">${capLbl}</span>
+                        <span class="num" style="font-size:8.2px;font-weight:700;color:#6B7280;">${capShare}</span>
+                      </div>
+                      <div style="display:grid;grid-template-columns:80px 1fr 56px 52px;align-items:center;gap:7px;font-size:9.6px;">
+                        <span style="font-weight:800;color:#4B5563;">Market Value</span>
+                        <div class="wc-pct-tr" style="height:8px;"><div class="wc-pct-fl" style="width:${mvW.toFixed(1)}%;background:${tmCol};"></div></div>
+                        <span class="num" style="font-weight:900;color:${tmCol};">$${p.mv.toFixed(1)}M</span>
+                        <span class="num" style="font-size:8.2px;font-weight:700;color:#6B7280;">${mvShare}</span>
+                      </div>
                     </div>
-                    <div style="display:grid;grid-template-columns:82px 1fr 56px;align-items:center;gap:8px;font-size:9.5px;">
-                      <span style="font-weight:800;color:#4B5563;">Market Value</span>
-                      <div class="wc-pct-tr" style="height:7px;"><div class="wc-pct-fl" style="width:${mvW.toFixed(1)}%;background:${tmCol};"></div></div>
-                      <span class="num" style="font-weight:900;color:${tmCol};">$${p.mv.toFixed(1)}M</span>
+                    <div style="padding-top:7px;border-top:1px solid #E2E8F0;font-size:9px;font-weight:700;color:#4B5563;line-height:1.35;">
+                      ${esc(verdictTxt)}
                     </div>
                   </div>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:12px;min-height:0;">
-                  <div class="panel" style="border-top:3px solid ${tmCol};flex:1.15;justify-content:space-between;">
+                  <div class="panel" style="border-top:3px solid ${tmCol};flex:1.18;gap:6px;justify-content:flex-start;">
                     <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>POSITIONAL PERCENTILE PROFILE</span><span>VS ${peers.length} ${peerLbl} · LINE = 50TH</span></div>
+                    <div class="wc-pct-hdr">
+                      <span>METRIC</span>
+                      <div style="display:flex;justify-content:space-between;"><span>0TH</span><span>50TH (AVG)</span><span>99TH</span></div>
+                      <span class="num">VALUE</span>
+                      <span class="ctr">%ILE</span>
+                    </div>
                     <div class="wc-pct-list">${pctRowsHtml}</div>
                   </div>
-                  <div class="panel" style="flex:0.85;min-height:0;">
-                    <div class="ph"><span class="ph-l"><i class="dot"></i>CLOSEST POSITIONAL PEERS (${posGroup})</span><span>WAR/84 · EVO/EVD · 5v5 RAPM · OVR</span></div>
+                  <div class="panel" style="flex:0.82;min-height:0;gap:4px;justify-content:flex-start;">
+                    <div class="ph"><span class="ph-l"><i class="dot"></i>CLOSEST POSITIONAL PEERS (${posGroup})</span><span>CLICK ANY PEER TO INSPECT</span></div>
+                    <div class="wc-peer-hdr"><span>#</span><span>PLAYER</span><span class="num">WAR/84</span><span class="num">${isG?"GSAx/84":"EVO / EVD"}</span><span class="num">5v5 RAPM</span><span class="ctr">OVR</span></div>
                     <div style="display:flex;flex-direction:column;flex:1;justify-content:space-around;">${peersHtml}</div>
                   </div>
                 </div>
@@ -4425,75 +4469,147 @@
           + footerHtml("", theme);
       }
 
-      // --- SUB-VIEW 3 : IMPACT & VALUE MATRIX (EVO vs EVD / CAP vs WAR) ---
+      // --- SUB-VIEW 3 : IMPACT & VALUE MATRIX (4-QUADRANT FULL SCALE + ANTI-COLLISION) ---
       if (warSub === "matrix") {
         const theme = WAR_TEAM !== "ALL" ? { mode: "team", team: WAR_TEAM } : { mode: "league" };
         const isCapMode = (warMat === "cap_war");
         const pool = isCapMode
-          ? list.filter(p => p.cap > 0.5)
+          ? list.filter(p => p.cap > 0.7)
           : list.filter(p => p.g === 0 && p.w7);
-        const shown = WAR_TEAM !== "ALL" ? pool.slice(0, 26) : pool.slice(0, 48);
 
-        const xVals = shown.map(p => isCapMode ? Number(p.cap) : Number((p.w7 && p.w7.evo) || 0));
-        const yVals = shown.map(p => isCapMode ? Number(p.war || 0) : Number((p.w7 && p.w7.evd) || 0));
-        const minX = isCapMode ? 0 : Math.min(-4, ...(xVals.length ? xVals : [-4])) * 1.12;
-        const maxX = isCapMode ? Math.max(12, ...(xVals.length ? xVals : [12])) * 1.08 : Math.max(8, ...(xVals.length ? xVals : [8])) * 1.12;
-        const minY = isCapMode ? Math.min(-0.5, ...(yVals.length ? yVals : [0])) - 0.4 : Math.min(-4, ...(yVals.length ? yVals : [-4])) * 1.15;
-        const maxY = isCapMode ? Math.max(4.0, ...(yVals.length ? yVals : [4])) * 1.1 : Math.max(6, ...(yVals.length ? yVals : [6])) * 1.15;
+        // Échantillon équilibré sur les 4 quadrants en vue Ligue, sinon tout l'effectif de l'équipe
+        let shown = [];
+        if (WAR_TEAM !== "ALL" || pool.length <= 85) {
+          shown = pool.slice(0, 85);
+        } else {
+          const picked = new Map();
+          const addSlice = (arr, n) => arr.slice(0, n).forEach(x => { if (!picked.has(x.id)) picked.set(x.id, x); });
+          if (isCapMode) {
+            addSlice(pool.slice().sort((a, b) => b.war - a.war), 26);
+            addSlice(pool.slice().sort((a, b) => b.cap - a.cap), 20);
+            addSlice(pool.slice().sort((a, b) => (b.mv - b.cap) - (a.mv - a.cap)), 20);
+            addSlice(pool.slice().sort((a, b) => (a.mv - a.cap) - (b.mv - b.cap)), 22);
+          } else {
+            addSlice(pool.slice().sort((a, b) => b.war - a.war), 28);
+            addSlice(pool.slice().sort((a, b) => b.w7.evo - a.w7.evo), 16);
+            addSlice(pool.slice().sort((a, b) => b.w7.evd - a.w7.evd), 16);
+            addSlice(pool.slice().sort((a, b) => a.w7.evd - b.w7.evd), 14);
+            addSlice(pool.slice().sort((a, b) => a.war - b.war), 18);
+          }
+          shown = Array.from(picked.values());
+        }
 
-        const xPct = (v) => Math.max(3, Math.min(97, ((v - minX) / Math.max(0.1, maxX - minX)) * 100));
+        const getX = (p) => isCapMode ? Number(p.cap) : Number((p.w7 && p.w7.evo) || 0);
+        const getY = (p) => isCapMode ? Number(p.war || 0) : Number((p.w7 && p.w7.evd) || 0);
+        const xVals = shown.map(getX), yVals = shown.map(getY);
+        const rawMinX = xVals.length ? Math.min(...xVals) : -1;
+        const rawMaxX = xVals.length ? Math.max(...xVals) : 2;
+        const rawMinY = yVals.length ? Math.min(...yVals) : -1;
+        const rawMaxY = yVals.length ? Math.max(...yVals) : 1.5;
+
+        const refX = isCapMode ? 5.5 : 0;
+        const refY = isCapMode ? 1.5 : 0;
+        const padX = Math.max(0.25, (rawMaxX - rawMinX) * 0.12);
+        const padY = Math.max(0.22, (rawMaxY - rawMinY) * 0.14);
+        const minX = isCapMode ? 0 : Math.min(refX - 0.35, rawMinX - padX);
+        const maxX = Math.max(refX + 0.5, rawMaxX + padX);
+        const minY = Math.min(refY - 0.35, rawMinY - padY);
+        const maxY = Math.max(refY + 0.5, rawMaxY + padY);
+
+        const xPct = (v) => Math.max(2.5, Math.min(97.5, ((v - minX) / Math.max(0.1, maxX - minX)) * 100));
         const yPct = (v) => Math.max(4, Math.min(96, ((maxY - v) / Math.max(0.1, maxY - minY)) * 100));
-        const zx = isCapMode ? xPct(5.5) : xPct(0);
-        const zy = isCapMode ? yPct(1.8) : yPct(0);
+        const zx = xPct(refX), zy = yPct(refY);
 
-        const topLabelIds = new Set(shown.slice(0, WAR_TEAM !== "ALL" ? 20 : 14).map(p => p.id));
-        const extRight = shown.slice().sort((a, b) => (isCapMode ? b.cap - a.cap : ((b.w7 && b.w7.evo) || 0) - ((a.w7 && a.w7.evo) || 0)))[0];
-        const extTop = shown.slice().sort((a, b) => (isCapMode ? b.war - a.war : ((b.w7 && b.w7.evd) || 0) - ((a.w7 && a.w7.evd) || 0)))[0];
-        if (extRight) topLabelIds.add(extRight.id);
-        if (extTop) topLabelIds.add(extTop.id);
+        // Prioriser les joueurs vedettes + extrêmes des 4 quadrants pour l'étiquetage sans chevauchement
+        const labelCands = [];
+        const seenLbl = new Set();
+        const pushCand = (arr, n) => arr.slice(0, n).forEach(x => { if (x && !seenLbl.has(x.id)) { seenLbl.add(x.id); labelCands.push(x); } });
+        if (WAR_TEAM !== "ALL") {
+          pushCand(shown.slice().sort((a, b) => b.war - a.war), 24);
+        } else if (isCapMode) {
+          pushCand(shown.slice().sort((a, b) => b.war - a.war), 8);
+          pushCand(shown.slice().sort((a, b) => (b.mv - b.cap) - (a.mv - a.cap)), 6);
+          pushCand(shown.slice().sort((a, b) => (a.mv - a.cap) - (b.mv - b.cap)), 6);
+          pushCand(shown.slice().sort((a, b) => b.cap - a.cap), 5);
+        } else {
+          pushCand(shown.slice().sort((a, b) => b.war - a.war), 8);
+          pushCand(shown.slice().sort((a, b) => b.w7.evd - a.w7.evd), 5);
+          pushCand(shown.slice().sort((a, b) => b.w7.evo - a.w7.evo), 5);
+          pushCand(shown.slice().sort((a, b) => a.w7.evd - b.w7.evd), 4);
+          pushCand(shown.slice().sort((a, b) => a.war - b.war), 4);
+        }
+
+        // Anti-collision glouton en coordonnées normalisées (plot ~ 1060 x 440 px)
+        const PW = 1060, PH = 440;
+        const placedBoxes = [];
+        const placedLabels = [];
+        const hiIds = new Set();
+
+        labelCands.forEach(p => {
+          const px = (xPct(getX(p)) / 100) * PW;
+          const py = (yPct(getY(p)) / 100) * PH;
+          const ln = p.n.split(" ").slice(-1)[0];
+          const bw = Math.max(42, ln.length * 6.2 + 12), bh = 16;
+          const offsets = [
+            [0, -15], [0, 15], [bw / 2 + 10, 0], [-(bw / 2 + 10), 0],
+            [bw / 2 + 8, -13], [-(bw / 2 + 8), -13], [bw / 2 + 8, 13], [-(bw / 2 + 8), 13]
+          ];
+          for (const [dx, dy] of offsets) {
+            const cx = px + dx, cy = py + dy;
+            const x0 = cx - bw / 2, x1 = cx + bw / 2, y0 = cy - bh / 2, y1 = cy + bh / 2;
+            if (x0 < 8 || x1 > PW - 8 || y0 < 24 || y1 > PH - 24) continue;
+            const hit = placedBoxes.some(b => !(x1 + 3 < b[0] || x0 - 3 > b[2] || y1 + 2 < b[1] || y0 - 2 > b[3]));
+            if (!hit) {
+              placedBoxes.push([x0, y0, x1, y1]);
+              placedLabels.push({ lx: (cx / PW) * 100, ly: (cy / PH) * 100, txt: ln });
+              hiIds.add(p.id);
+              break;
+            }
+          }
+        });
 
         const nodesHtml = shown.map(p => {
-          const xv = isCapMode ? Number(p.cap) : Number((p.w7 && p.w7.evo) || 0);
-          const yv = isCapMode ? Number(p.war || 0) : Number((p.w7 && p.w7.evd) || 0);
           const col = (TEAMS[p.t] && TEAMS[p.t].bg) || "#111317";
-          const showLbl = topLabelIds.has(p.id);
-          const ln = p.n.split(" ").slice(-1)[0];
-          const tip = `${p.n} (${p.t}) · WAR ${p.war>=0?"+":""}${p.war.toFixed(2)} · Cap $${p.cap.toFixed(1)}M → $${p.mv.toFixed(1)}M`;
-          return `<div class="wm-node" style="left:${xPct(xv).toFixed(2)}%;top:${yPct(yv).toFixed(2)}%;z-index:${showLbl?14:6};" title="${esc(tip)}" onclick="openWarCard(${p.id})">
-            <div class="wm-dot" style="background:${col};${showLbl?"width:13px;height:13px;":""}"></div>
-            ${showLbl ? `<span class="wm-lbl">${esc(ln)}</span>` : ""}
+          const isHi = hiIds.has(p.id);
+          const tip = `${p.n} (${p.t}) · WAR ${p.war>=0?"+":""}${p.war.toFixed(2)} · EVO ${((p.w7&&p.w7.evo)||0).toFixed(1)} / EVD ${((p.w7&&p.w7.evd)||0).toFixed(1)} · Cap $${p.cap.toFixed(1)}M`;
+          return `<div class="wm-node${isHi ? " is-hi" : ""}" style="left:${xPct(getX(p)).toFixed(2)}%;top:${yPct(getY(p)).toFixed(2)}%;z-index:${isHi?14:6};" title="${esc(tip)}" onclick="openWarCard(${p.id})">
+            <div class="wm-dot" style="background:${col};"></div>
           </div>`;
         }).join("");
 
+        const labelsHtml = placedLabels.map(l =>
+          `<div class="wm-lbl-tag" style="left:${l.lx.toFixed(2)}%;top:${l.ly.toFixed(2)}%;">${esc(l.txt)}</div>`
+        ).join("");
+
         const qLabels = isCapMode
-          ? { tl: "ELITE BARGAIN CONTRACTS", tr: "SUPERSTAR VALUE", bl: "DEPTH / LOW COST", br: "OVERPAID / UNDERPERFORMING", axX: "ANNUAL CAP HIT ($M) →", axY: "PROJECTED WAR / 84 →", mX: "$5.5M CAP", mY: "+1.8 WAR" }
-          : { tl: "SHUTDOWN SPECIALISTS", tr: "ELITE TWO-WAY DRIVERS", bl: "REPLACEMENT / STRUGGLING", br: "PURE OFFENSIVE DRIVERS", axX: "EVEN-STRENGTH OFFENSE (EVO) →", axY: "EVEN-STRENGTH DEFENSE (EVD) →", mX: "0.0 EVO", mY: "0.0 EVD" };
+          ? { tl: "ELITE BARGAIN CONTRACTS", tr: "SUPERSTAR VALUE", bl: "DEPTH / LOW COST", br: "OVERPAID / UNDERPERFORMING", axX: "ANNUAL CAP HIT ($M) →", axY: "PROJECTED WAR / 84 →", mX: "$5.5M CAP", mY: "+1.5 WAR" }
+          : { tl: "SHUTDOWN SPECIALISTS", tr: "ELITE TWO-WAY DRIVERS", bl: "REPLACEMENT / STRUGGLING", br: "PURE OFFENSIVE DRIVERS", axX: "EVEN-STRENGTH OFFENSE (EVO WAR) →", axY: "EVEN-STRENGTH DEFENSE (EVD WAR) →", mX: "0.0 EVO", mY: "0.0 EVD" };
 
         const topWar = shown.slice().sort((a, b) => b.war - a.war)[0];
         const topSurp = shown.filter(p => p.cap >= 1.5).sort((a, b) => (b.mv - b.cap) - (a.mv - a.cap))[0];
         const topDef = shown.filter(p => p.g === 0).sort((a, b) => ((b.w7 && b.w7.evd) || 0) - ((a.w7 && a.w7.evd) || 0))[0];
 
         const ribbon = `<div class="meta-ribbon">
-          <div class="mr-cell">
+          <div class="mr-cell clickable" ${topWar ? `onclick="openWarCard(${topWar.id})"` : ""}>
             <span class="mr-lbl">#1 WAR / 84 IN VIEW</span>
             <div class="mr-val">${topWar ? `${miniLogo(topWar.t)}<span>${esc(topWar.n)}</span><span class="mr-pill green">+${topWar.war.toFixed(2)}</span>` : "—"}</div>
           </div>
-          <div class="mr-cell">
+          <div class="mr-cell clickable" ${topDef ? `onclick="openWarCard(${topDef.id})"` : ""}>
             <span class="mr-lbl">TOP DEFENSIVE IMPACT (EVD)</span>
             <div class="mr-val">${topDef ? `${miniLogo(topDef.t)}<span>${esc(topDef.n)}</span><span class="mr-pill blue">+${((topDef.w7&&topDef.w7.evd)||0).toFixed(1)}</span>` : "—"}</div>
           </div>
-          <div class="mr-cell">
+          <div class="mr-cell clickable" ${topSurp ? `onclick="openWarCard(${topSurp.id})"` : ""}>
             <span class="mr-lbl">BEST CONTRACT SURPLUS</span>
-            <div class="mr-val">${topSurp ? `${miniLogo(topSurp.t)}<span>${esc(topSurp.n)}</span><span class="mr-pill gold">+$${(topSurp.mv-topSurp.cap).toFixed(1)}M</span>` : "—"}</div>
+            <div class="mr-val">${topSurp ? `${miniLogo(topSurp.t)}<span>${esc(topSurp.n)}</span><span class="mr-pill gold">${fmtSurp(topSurp.mv-topSurp.cap)}</span>` : "—"}</div>
           </div>
           <div class="mr-cell">
             <span class="mr-lbl">PLOTTED SAMPLE</span>
-            <div class="mr-val"><span class="mr-pill blue">${shown.length} PLAYERS</span><span style="font-size:9px;color:#6B7280;font-weight:700;">Click dot for Card</span></div>
+            <div class="mr-val"><span class="mr-pill blue">${shown.length} PLAYERS</span><span style="font-size:9px;color:#6B7280;font-weight:700;">4-Quadrant Spread</span></div>
           </div>
         </div>`;
 
         return headerHtml(`${WAR_TEAM !== "ALL" ? WAR_TEAM + " — " : "NHL "}${isCapMode ? "CONTRACT VALUE MATRIX (CAP vs WAR)" : "TWO-WAY IMPACT MATRIX (EVO vs EVD)"}`,
-          "5-Year Rolling Bayesian WAR/84 · Click any player dot to open their full positional scouting card",
+          "5-Year Rolling Bayesian WAR/84 · Adaptive 4-quadrant spread · Click any player dot for their Scouting Card",
           `${shown.length}`, "PLAYERS PLOTTED", WAR_TEAM !== "ALL" ? [WAR_TEAM] : [], theme)
           + `<div class="body">${ribbon}
               <div class="panel fill">
@@ -4513,6 +4629,7 @@
                     <span class="hm-mat-qlbl" style="left:8px;top:calc(${zy.toFixed(2)}% - 15px);font-size:7.6px;color:#64748B;">${qLabels.mY}</span>
                     <span class="hm-mat-qlbl" style="left:calc(${zx.toFixed(2)}% + 6px);top:9px;font-size:7.6px;color:#64748B;">${qLabels.mX}</span>
                     ${nodesHtml}
+                    ${labelsHtml}
                   </div>
                   <div class="hm-mat-axis-x">${qLabels.axX}</div>
                   <div class="hm-mat-axis-y">${qLabels.axY}</div>
@@ -4548,7 +4665,7 @@
         </div>
         <div class="mr-cell clickable" ${topSurpP ? `onclick="openWarCard(${topSurpP.id})"` : ""}>
           <span class="mr-lbl">BEST CAP SURPLUS (≥$1.5M)</span>
-          <div class="mr-val">${topSurpP ? `${miniLogo(topSurpP.t)}<span>${esc(topSurpP.n)}</span><span class="mr-pill gold">+$${(topSurpP.mv-topSurpP.cap).toFixed(1)}M</span>` : "—"}</div>
+          <div class="mr-val">${topSurpP ? `${miniLogo(topSurpP.t)}<span>${esc(topSurpP.n)}</span><span class="mr-pill gold">${fmtSurp(topSurpP.mv-topSurpP.cap)}</span>` : "—"}</div>
         </div>
         <div class="mr-cell clickable" onclick="window.WAR_SUB='matrix';renderControls();render();" title="Open EVO vs EVD / Cap Value Matrix">
           <span class="mr-lbl">${WAR_TEAM !== "ALL" ? WAR_TEAM + " ROSTER TOTAL WAR" : "TOP-16 POOL SNAPSHOT"}</span>
@@ -4600,9 +4717,9 @@
               : (WAR_SORT === "surplus"
                 ? `<div style="display:flex;align-items:center;gap:5px;justify-content:flex-end;">
                      <div class="war-bar-tr" style="width:40px;"><div class="war-bar-fl" style="width:${Math.min(100,(Math.abs(surp)/maxSurp)*100).toFixed(1)}%;background:${surp>=0?"#059669":"#DC2626"};"></div></div>
-                     <span class="surp-pill" style="background:${surp>=0?"#ECFDF5":"#FEF2F2"};color:${surp>=0?"#059669":"#DC2626"};">${surp>=0?"+":""}$${surp.toFixed(1)}M</span>
+                     <span class="surp-pill" style="background:${surp>=0?"#ECFDF5":"#FEF2F2"};color:${surp>=0?"#059669":"#DC2626"};">${fmtSurp(surp)}</span>
                    </div>`
-                : `<span class="surp-pill" style="background:${surp>=0?"#ECFDF5":"#FEF2F2"};color:${surp>=0?"#059669":"#DC2626"};">${surp>=0?"+":""}$${surp.toFixed(1)}M</span>`);
+                : `<span class="surp-pill" style="background:${surp>=0?"#ECFDF5":"#FEF2F2"};color:${surp>=0?"#059669":"#DC2626"};">${fmtSurp(surp)}</span>`);
 
             return `<tr onclick="openWarCard(${p.id})" title="Open ${esc(p.n)} Scouting Card">
               <td style="color:#6B7280;font-weight:800;">${i + 1}</td>
