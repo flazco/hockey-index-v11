@@ -939,6 +939,94 @@
       position: absolute; font-size: 7.5px; font-weight: 800; color: #94A3B8;
       pointer-events: none; z-index: 2;
     }
+    /* MORNING ANALYTICS BRIEFING V2 (RADAR, SPOTLIGHT & THREAD STUDIO) */
+    .br-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 12px; flex: 1; min-height: 0; }
+    .br-card {
+      position: relative; overflow: hidden; background: #FFFFFF;
+      border: 1px solid #E2E5EC; border-left: 4px solid #111317; border-radius: 9px;
+      padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 7px;
+      box-shadow: 0 2px 6px rgba(17,19,23,0.05); cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .br-card:hover { transform: translateY(-1.5px); box-shadow: 0 6px 14px rgba(17,19,23,0.10); }
+    .br-wm {
+      position: absolute; right: -12px; bottom: -14px; opacity: 0.085;
+      pointer-events: none; object-fit: contain; z-index: 0;
+    }
+    .br-card > * { position: relative; z-index: 1; }
+    .br-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .br-top-l { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    .br-num {
+      font-size: 8px; font-weight: 900; color: #FFFFFF; background: #111317;
+      padding: 1.5px 5px; border-radius: 4px; letter-spacing: 0.3px; flex-shrink: 0;
+    }
+    .br-cat {
+      font-size: 7.6px; font-weight: 900; color: #FFFFFF; letter-spacing: 0.45px;
+      padding: 2px 6px; border-radius: 4px; white-space: nowrap; text-transform: uppercase;
+    }
+    .br-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .br-mini-btn {
+      background: #F1F5F9; border: 1px solid #CBD5E1; color: #334155;
+      font-size: 7.8px; font-weight: 800; padding: 2px 6px; border-radius: 4px; cursor: pointer;
+    }
+    .br-mini-btn:hover { background: #111317; color: #FFFFFF; border-color: #111317; }
+    .br-head { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+    .br-logos { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .br-title { font-size: 12.2px; font-weight: 900; color: #111317; line-height: 1.22; }
+    .br-metric {
+      font-size: 10.4px; font-weight: 900; color: #111317;
+      background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px;
+      padding: 5px 8px; line-height: 1.28;
+    }
+    .br-draft {
+      font-size: 9.2px; font-weight: 600; color: #4B5563; line-height: 1.38;
+      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    /* SPOTLIGHT SINGLE-STORY CARD */
+    .br-spot-hero {
+      position: relative; overflow: hidden; background: #FFFFFF;
+      border: 1px solid #E2E5EC; border-radius: 10px; padding: 16px 20px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 11px;
+      flex: 1.08; min-height: 0; box-shadow: 0 2px 8px rgba(17,19,23,0.06);
+    }
+    .br-spot-wm {
+      position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+      opacity: 0.08; pointer-events: none; object-fit: contain; z-index: 0;
+    }
+    .br-spot-hero > * { position: relative; z-index: 1; }
+    .br-spot-title { font-size: 22px; font-weight: 900; color: #111317; line-height: 1.15; max-width: 86%; }
+    .br-spot-metric {
+      display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+      padding: 7px 13px; border-radius: 7px; font-size: 14px; font-weight: 900;
+      border: 1px solid rgba(17,19,23,0.12);
+    }
+    .br-spot-copy {
+      font-size: 13px; font-weight: 600; color: #374151; line-height: 1.48;
+      background: #F8FAFC; border-left: 3.5px solid #111317; padding: 10px 14px; border-radius: 0 7px 7px 0;
+    }
+    .br-spot-stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: 1; align-content: center; }
+    .br-spot-stat {
+      background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 7px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .br-spot-stat-l { font-size: 7.4px; font-weight: 900; color: #6B7280; letter-spacing: 0.4px; }
+    .br-spot-stat-v { font-size: 15px; font-weight: 900; color: #111317; line-height: 1.1; }
+    .br-spot-stat-s { font-size: 8px; font-weight: 700; color: #6B7280; }
+
+    /* X THREAD STUDIO */
+    .br-thread-list { display: flex; flex-direction: column; gap: 7px; flex: 1; min-height: 0; overflow-y: auto; }
+    .br-tweet-row {
+      display: grid; grid-template-columns: 44px 1fr 122px; align-items: center; gap: 10px;
+      background: #F8FAFC; border: 1px solid #E2E8F0; border-left: 3.5px solid #111317;
+      border-radius: 7px; padding: 7px 10px;
+    }
+    .br-tweet-idx {
+      font-size: 10px; font-weight: 900; color: #FFFFFF; background: #111317;
+      border-radius: 5px; padding: 4px 0; text-align: center;
+    }
+    .br-tweet-txt { font-size: 9.8px; font-weight: 600; color: #1F2937; line-height: 1.35; }
+    .br-char-pill { font-size: 8px; font-weight: 900; padding: 2px 6px; border-radius: 4px; text-align: center; }
   </style>
 </head>
 <body>
@@ -1657,9 +1745,33 @@
             <span style="font-size:9.5px;color:#9CA3AF;font-weight:700;">${warSub==="card" ? "Positional percentiles vs all NHL peers · Click any peer to switch" : "Click any player to open their full Scouting Card"}</span>
           </div>`;
       } else if (TAB === "brief") {
-        box.innerHTML = `<button class="btn blue" onclick="copyThreadX()">Copy Full 6-Tweet X Thread</button><span style="font-size:10px;color:#9CA3AF;font-weight:700;">Auto-detected every morning at 06:30 CET across all 32 NHL teams</span>`;
+        const brSub = window.BRIEF_SUB || "radar";
+        const stories = ((DB.storylines && DB.storylines.stories) || []).slice(0, 6);
+        const curIdx = Math.max(0, Math.min(stories.length - 1, Number(window.BRIEF_IDX || 0)));
+        const storyOpts = stories.map((s, i) =>
+          `<option value="${i}" ${i===curIdx?"selected":""}>#${i+1} [${esc(s.cat)}] ${esc((s.title||"").slice(0, 52))}</option>`
+        ).join("");
+
+        box.innerHTML = brSub === "spotlight"
+          ? `<span style="font-size:10px;color:#9CA3AF;font-weight:800;">Story:</span>
+             <select class="sel" style="min-width:290px;" onchange="window.BRIEF_IDX=Number(this.value);renderControls();render();">${storyOpts || "<option>No stories</option>"}</select>
+             <button class="btn blue" onclick="copyStory(${curIdx})">Copy This Tweet</button>`
+          : `<button class="btn blue" onclick="copyThreadX()">Copy Full 6-Tweet X Thread</button>
+             <span style="font-size:10px;color:#9CA3AF;font-weight:700;">Auto-detected every morning at 06:30 CET across all 32 NHL teams</span>`;
+
+        row3.classList.add("show");
+        row3.innerHTML = `
+          <div class="grp">
+            <div class="subnav">
+              <button class="sub-btn ${brSub==="radar"?"act":""}" onclick="window.BRIEF_SUB='radar';renderControls();render();">1. Daily Radar (${stories.length})</button>
+              <button class="sub-btn ${brSub==="spotlight"?"act":""}" onclick="window.BRIEF_SUB='spotlight';renderControls();render();">2. Spotlight Card (#${curIdx + 1})</button>
+              <button class="sub-btn ${brSub==="thread"?"act":""}" onclick="window.BRIEF_SUB='thread';renderControls();render();">3. X Thread Studio</button>
+            </div>
+          </div>
+          <div class="grp">
+            <span style="font-size:9.5px;color:#9CA3AF;font-weight:700;">${brSub==="radar" ? "Click any card to open its dedicated 4:3 Spotlight Graphic" : (brSub==="spotlight" ? "Ready for single-tweet PNG export" : "Character-audited tweets ready to post")}</span>
+          </div>`;
       }
-    }
 
     /* ================= 1. PLAYOFFS, WILD CARD & CUP ================= */
     function renderWildCardConf(all, confCode) {
@@ -4795,37 +4907,238 @@
       return out;
     }
 
+    function openBriefSpotlight(idx) {
+      window.BRIEF_IDX = Number(idx);
+      window.BRIEF_SUB = "spotlight";
+      renderControls();
+      render();
+    }
+
+    function copyBriefHook() {
+      const dt = (DB.meta && DB.meta.slate_date) || "Today";
+      const stories = ((DB.storylines && DB.storylines.stories) || []).slice(0, 6);
+      const bullets = stories.slice(0, 4).map(s => `• ${s.title}`).join("\n");
+      const txt = `🏒 NHL Morning Analytics Briefing (${dt}) — 32-Team Radar 🧵\n\n${bullets}\n\nFull data breakdown below 👇 @HockeyIndex`;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt);
+      setSt("Copied Thread Hook Tweet ✓");
+    }
+
     function renderBriefing() {
       const stories = ((DB.storylines && DB.storylines.stories) || []).slice(0, 6);
+      const brSub = window.BRIEF_SUB || "radar";
+      const slateDate = (DB.meta && DB.meta.slate_date) || "DAILY";
+      const mcTeams = (DB.teamsMc && DB.teamsMc.teams) || [];
+      const mcByTm = Object.fromEntries(mcTeams.map(t => [t.t, t]));
+      const allPlayers = (DB.players && DB.players.players) || [];
+      const levGames = (DB.leverage && DB.leverage.games) || [];
+      const miniLogo = (ab) => `<img src="assets/logos/${esc(ab)}.svg" width="16" height="16" style="display:inline-block;object-fit:contain;flex-shrink:0;" alt="" onerror="this.remove();"/>`;
+
+      // Bandeau exécutif transversal (4 modules)
+      const topLev = levGames.slice().sort((a, b) => Number(b.totalLeverage || 0) - Number(a.totalLeverage || 0))[0];
+      const cupFav = mcTeams.slice().sort((a, b) => Number(b.cupPct || 0) - Number(a.cupPct || 0))[0];
+      const topWar = allPlayers.slice().sort((a, b) => Number(b.war || 0) - Number(a.war || 0))[0];
+      const pgGames = (typeof getPgIndexGames === "function" ? getPgIndexGames() : []);
+      const lastDate = pgGames.length ? pgGames[0].date : "";
+      const lastNight = lastDate ? pgGames.filter(g => g.date === lastDate) : [];
+      const topTheft = lastNight.slice().sort((a, b) => Number(b.theftScore || 0) - Number(a.theftScore || 0))[0];
+
+      const execRibbon = `<div class="meta-ribbon">
+        <div class="mr-cell">
+          <span class="mr-lbl">LAST NIGHT (${esc(lastDate || "RECENT")})</span>
+          <div class="mr-val">${topTheft
+            ? `<span class="mr-pill blue">${lastNight.length} FINALS</span>${miniLogo(topTheft.away)}<span>${esc(topTheft.away)} ${topTheft.aScore}-${topTheft.hScore} ${esc(topTheft.home)}</span>`
+            : `<span class="mr-pill blue">${stories.length} STORIES</span><span style="font-size:9px;color:#6B7280;font-weight:700;">32-Team Scan</span>`}</div>
+        </div>
+        <div class="mr-cell">
+          <span class="mr-lbl">TONIGHT'S MARQUEE SLATE</span>
+          <div class="mr-val">${topLev
+            ? `${miniLogo(topLev.away)}<span>${esc(topLev.away)} @</span>${miniLogo(topLev.home)}<span>${esc(topLev.home)}</span><span class="mr-pill gold">${Number(topLev.totalLeverage || 0).toFixed(1)}% SWING</span>`
+            : `<span style="font-size:9.5px;color:#6B7280;font-weight:700;">Off Day / No Slate</span>`}</div>
+        </div>
+        <div class="mr-cell">
+          <span class="mr-lbl">STANLEY CUP FAVORITE</span>
+          <div class="mr-val">${cupFav
+            ? `${miniLogo(cupFav.t)}<span>${esc(cupFav.t)}</span><span class="mr-pill green">${Number(cupFav.cupPct || 0).toFixed(1)}%</span><span style="font-size:9px;color:#6B7280;font-weight:700;">${Number(cupFav.projPts || 0).toFixed(0)} proj pts</span>`
+            : "—"}</div>
+        </div>
+        <div class="mr-cell">
+          <span class="mr-lbl">#1 WAR / 84 LEADER</span>
+          <div class="mr-val">${topWar
+            ? `${miniLogo(topWar.t)}<span>${esc(topWar.n)}</span><span class="mr-pill green">+${Number(topWar.war || 0).toFixed(2)}</span>`
+            : "—"}</div>
+        </div>
+      </div>`;
+
+      // --- SUB-VIEW 2 : SPOTLIGHT SINGLE-STORY CARD (4:3 BROADCAST EXPORT) ---
+      if (brSub === "spotlight" && stories.length) {
+        const curIdx = Math.max(0, Math.min(stories.length - 1, Number(window.BRIEF_IDX || 0)));
+        const s = stories[curIdx];
+        const col = storyCatColor(s.cat);
+        const tms = extractTeamsFromStory(s);
+        const mainTm = tms.length === 1 ? tms[0] : null;
+        const theme = mainTm ? { mode: "team", team: mainTm } : { mode: "league" };
+        const tmCol = mainTm && TEAMS[mainTm] ? TEAMS[mainTm].bg : col;
+        const wmTeam = tms.length === 2 ? tms[1] : tms[0];
+
+        const heroLogos = tms.length === 2
+          ? `<div style="display:flex;align-items:center;gap:10px;">${tmChip(tms[0], 38, false)}<span style="font-size:13px;font-weight:900;color:#9CA3AF;">${(s.title||"").includes("@")?"@":"VS"}</span>${tmChip(tms[1], 38, false)}</div>`
+          : (tms.length === 1 ? `<div style="display:flex;align-items:center;gap:8px;">${tmChip(tms[0], 42, false)}<span style="font-size:11px;font-weight:900;color:#4B5563;">${esc((mcByTm[tms[0]] && mcByTm[tms[0]].name) || tms[0])}</span></div>` : "");
+
+        const spotHero = `<div class="br-spot-hero" style="border-top:4px solid ${tmCol};">
+          ${wmTeam ? `<img class="br-spot-wm" src="assets/logos/${esc(wmTeam)}.svg" width="180" height="180" alt="" onerror="this.remove();"/>` : ""}
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div style="display:flex;align-items:center;gap:7px;">
+              <span class="br-num" style="font-size:9px;padding:2px 7px;">STORY 0${curIdx + 1} / 0${stories.length}</span>
+              <span class="br-cat" style="background:${col};font-size:8.6px;padding:2.5px 8px;">${esc(s.cat)}</span>
+            </div>
+            ${heroLogos}
+          </div>
+          <div class="br-spot-title">${esc(s.title)}</div>
+          <div class="br-spot-metric" style="background:${hexToRgba(col, 0.11)};color:${col};border-color:${hexToRgba(col, 0.30)};">
+            <span>KEY SIGNAL:</span>
+            <span style="color:#111317;">${esc(s.metric)}</span>
+          </div>
+          <div class="br-spot-copy" style="border-left-color:${tmCol};">${esc(s.xDraft)}</div>
+        </div>`;
+
+        const teamStatGrid = (ab) => {
+          const t = mcByTm[ab];
+          if (!t) return `<div style="color:#6B7280;font-size:10px;font-weight:700;">Team metrics unavailable.</div>`;
+          const poCol = t.poPct >= 75 ? "#059669" : (t.poPct >= 35 ? "#2563EB" : "#DC2626");
+          const xgCol = t.xgfPct >= 51 ? "#059669" : (t.xgfPct <= 48 ? "#DC2626" : "#111317");
+          return `<div class="br-spot-stat-grid">
+            <div class="br-spot-stat"><span class="br-spot-stat-l">RECORD · PTS</span><span class="br-spot-stat-v">${esc(t.rec)}</span><span class="br-spot-stat-s">${t.pts} pts (${t.gp} GP)</span></div>
+            <div class="br-spot-stat"><span class="br-spot-stat-l">PROJECTED PTS</span><span class="br-spot-stat-v">${t.projPts.toFixed(1)}</span><span class="br-spot-stat-s">P10–90: ${t.ptsP10}–${t.ptsP90}</span></div>
+            <div class="br-spot-stat"><span class="br-spot-stat-l">5v5 xGF%</span><span class="br-spot-stat-v" style="color:${xgCol};">${t.xgfPct.toFixed(1)}%</span><span class="br-spot-stat-s">Even-strength share</span></div>
+            <div class="br-spot-stat"><span class="br-spot-stat-l">PLAYOFF ODDS</span><span class="br-spot-stat-v" style="color:${poCol};">${t.poPct.toFixed(0)}%</span><span class="br-spot-stat-s">10,000 MC sims</span></div>
+            <div class="br-spot-stat"><span class="br-spot-stat-l">STANLEY CUP %</span><span class="br-spot-stat-v" style="color:${t.cupPct>=6?"#D97706":"#111317"};">${t.cupPct.toFixed(1)}%</span><span class="br-spot-stat-s">Conf Final ${t.cfPct.toFixed(0)}%</span></div>
+            <div class="br-spot-stat"><span class="br-spot-stat-l">REMAINING SOS</span><span class="br-spot-stat-v" style="color:${t.sosRank<=10?"#DC2626":(t.sosRank>=23?"#059669":"#111317")};">#${t.sosRank}</span><span class="br-spot-stat-s">${t.sosRank<=10?"Hardest third":(t.sosRank>=23?"Easiest third":"Mid-tier")}</span></div>
+          </div>`;
+        };
+
+        let spotBottom = "";
+        if (tms.length === 2) {
+          const cA = (TEAMS[tms[0]] && TEAMS[tms[0]].bg) || "#111317";
+          const cB = (TEAMS[tms[1]] && TEAMS[tms[1]].bg) || "#111317";
+          spotBottom = `<div class="grid-2" style="flex:0.92;min-height:0;">
+            <div class="panel fill" style="border-top:3px solid ${cA};"><div class="ph"><span class="ph-l"><i class="dot" style="background:${cA};"></i>${esc((mcByTm[tms[0]]&&mcByTm[tms[0]].name)||tms[0])} PROFILE</span><span>2026–27 SNAPSHOT</span></div>${teamStatGrid(tms[0])}</div>
+            <div class="panel fill" style="border-top:3px solid ${cB};"><div class="ph"><span class="ph-l"><i class="dot" style="background:${cB};"></i>${esc((mcByTm[tms[1]]&&mcByTm[tms[1]].name)||tms[1])} PROFILE</span><span>2026–27 SNAPSHOT</span></div>${teamStatGrid(tms[1])}</div>
+          </div>`;
+        } else if (tms.length === 1) {
+          const tmLeaders = allPlayers.filter(p => p.t === tms[0]).sort((a, b) => Number(b.war || 0) - Number(a.war || 0)).slice(0, 4);
+          const leadersRows = tmLeaders.map((p, k) => {
+            const w7 = p.w7 || { evo: 0, evd: 0 };
+            return `<div style="display:grid;grid-template-columns:24px 1fr 62px 86px 44px;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid #ECEEF2;font-size:10px;">
+              <span style="color:#6B7280;font-weight:800;">#${k + 1}</span>
+              <span style="font-weight:900;color:#111317;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.n)} <span style="font-size:8.5px;color:#6B7280;font-weight:700;">(${esc(p.pos)})</span></span>
+              <span class="num" style="color:${p.war>=0?"#059669":"#DC2626"};font-weight:900;">${p.war>=0?"+":""}${p.war.toFixed(2)}</span>
+              <span class="num" style="font-size:9px;color:#4B5563;">${p.g===1?`GSAx ${p.gsax84>=0?"+":""}${Number(p.gsax84||0).toFixed(1)}`:`+${w7.evo.toFixed(1)} / ${w7.evd>=0?"+":""}${w7.evd.toFixed(1)}`}</span>
+              <span class="ctr"><span style="${ovrStyle(p.ovr)}padding:1px 5px;border-radius:4px;font-size:9px;font-weight:900;">${p.ovr}</span></span>
+            </div>`;
+          }).join("");
+          spotBottom = `<div class="grid-2" style="flex:0.92;min-height:0;">
+            <div class="panel fill" style="border-top:3px solid ${tmCol};"><div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>${esc(tms[0])} SEASON CONTEXT</span><span>MONTE CARLO &amp; 5v5</span></div>${teamStatGrid(tms[0])}</div>
+            <div class="panel fill" style="border-top:3px solid ${tmCol};"><div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>${esc(tms[0])} TOP IMPACT PLAYERS</span><span>WAR/84 · SPLIT · OVR</span></div><div style="display:flex;flex-direction:column;flex:1;justify-content:space-around;">${leadersRows}</div></div>
+          </div>`;
+        } else {
+          const otherRows = stories.map((os, oi) => oi === curIdx ? "" : `
+            <div onclick="openBriefSpotlight(${oi})" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #ECEEF2;cursor:pointer;font-size:9.8px;">
+              <span style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="br-cat" style="background:${storyCatColor(os.cat)};">${esc(os.cat)}</span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(os.title)}</b></span>
+              <span style="font-size:8.8px;color:#4B5563;font-weight:800;white-space:nowrap;">${esc(os.metric)}</span>
+            </div>`).join("");
+          spotBottom = `<div class="panel" style="flex:0.92;min-height:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>ALSO ON TODAY'S RADAR</span><span>CLICK ANY HEADLINE TO SWITCH SPOTLIGHT</span></div><div style="display:flex;flex-direction:column;flex:1;justify-content:space-around;">${otherRows}</div></div>`;
+        }
+
+        return headerHtml(`MORNING BRIEFING SPOTLIGHT · ${s.cat.toUpperCase()}`,
+          `Automated 32-Team Radar · Daily Edition (${slateDate}) · Single-Story Broadcast Graphic`,
+          `#${curIdx + 1} / ${stories.length}`, slateDate, mainTm ? [mainTm] : [], theme)
+          + `<div class="body">${spotHero}${spotBottom}</div>`
+          + footerHtml("", theme);
+      }
+
+      // --- SUB-VIEW 3 : X THREAD STUDIO (CHAR-AUDITED 7-TWEET BUILDER) ---
+      if (brSub === "thread") {
+        const theme = { mode: "league" };
+        const hookTxt = `🏒 NHL Morning Analytics Briefing (${slateDate}) — 32-Team Radar 🧵 ${stories.slice(0, 3).map(s => `• ${s.title}`).join(" ")} — Full data breakdown below 👇 @HockeyIndex`;
+        const charPill = (n) => {
+          const st = n <= 240 ? "background:#ECFDF5;color:#059669;" : (n <= 280 ? "background:#FEF3C7;color:#B45309;" : "background:#FEF2F2;color:#DC2626;");
+          return `<span class="br-char-pill" style="${st}">${n}/280</span>`;
+        };
+
+        const rowsHtml = `
+          <div class="br-tweet-row" style="border-left-color:#111317;background:#FFFFFF;">
+            <div class="br-tweet-idx">1/${stories.length + 1}</div>
+            <div class="br-tweet-txt"><b style="color:#111317;">HOOK:</b> ${esc(hookTxt)}</div>
+            <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;">
+              ${charPill(hookTxt.length)}
+              <button class="br-mini-btn" data-html2canvas-ignore="true" onclick="copyBriefHook()">Copy</button>
+            </div>
+          </div>`
+          + stories.map((s, idx) => {
+            const col = storyCatColor(s.cat);
+            const txt = s.xDraft || "";
+            return `<div class="br-tweet-row" style="border-left-color:${col};">
+              <div class="br-tweet-idx" style="background:${col};">${idx + 2}/${stories.length + 1}</div>
+              <div class="br-tweet-txt">
+                <div style="font-size:8.4px;font-weight:900;color:${col};margin-bottom:2px;">${esc(s.cat)} · ${esc(s.title)}</div>
+                <div>${esc(txt)}</div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;">
+                ${charPill(txt.length)}
+                <button class="br-mini-btn" data-html2canvas-ignore="true" onclick="copyStory(${idx})">Copy</button>
+                <button class="br-mini-btn" data-html2canvas-ignore="true" onclick="openBriefSpotlight(${idx})" title="Open Spotlight Card">Card</button>
+              </div>
+            </div>`;
+          }).join("");
+
+        return headerHtml("MORNING BRIEFING — X THREAD STUDIO",
+          "Ready-to-publish daily thread · Character limits audited automatically against 280-char X standard",
+          `${stories.length + 1} TWEETS`, slateDate, [], theme)
+          + `<div class="body">${execRibbon}
+              <div class="panel fill">
+                <div class="ph"><span class="ph-l"><i class="dot" style="background:#2563EB;"></i>DAILY THREAD QUEUE (HOOK + ${stories.length} ANALYTICS STORIES)</span><span>GREEN ≤ 240 · AMBER ≤ 280 · RED &gt; 280</span></div>
+                <div class="br-thread-list">${rowsHtml}</div>
+              </div>
+            </div>`
+          + footerHtml("", theme);
+      }
+
+      // --- SUB-VIEW 1 : DAILY RADAR (6-CARD EDITORIAL BOARD) ---
       const theme = { mode: "league" };
       const cards = stories.map((s, idx) => {
         const col = storyCatColor(s.cat);
         const tms = extractTeamsFromStory(s);
         const wmTeam = tms.length === 2 ? tms[1] : tms[0];
-        const wmHtml = wmTeam ? `<img class="story-wm" src="assets/logos/${esc(wmTeam)}.svg" width="94" height="94" alt="" onerror="this.remove();"/>` : "";
+        const wmHtml = wmTeam ? `<img class="br-wm" src="assets/logos/${esc(wmTeam)}.svg" width="96" height="96" alt="" onerror="this.remove();"/>` : "";
         const logosHtml = tms.length === 2
-          ? `<div class="story-logos">${tmChip(tms[0], 30, false)}<span style="font-size:10px;font-weight:900;color:#9CA3AF;">${(s.title||"").includes("@")?"@":"·"}</span>${tmChip(tms[1], 30, false)}</div>`
-          : (tms.length === 1 ? `<div class="story-logos">${tmChip(tms[0], 34, false)}</div>` : "");
-        return `<div class="story-card" style="border-left-color:${col};">
+          ? `<div class="br-logos">${tmChip(tms[0], 28, false)}<span style="font-size:9.5px;font-weight:900;color:#9CA3AF;">${(s.title||"").includes("@")?"@":"·"}</span>${tmChip(tms[1], 28, false)}</div>`
+          : (tms.length === 1 ? `<div class="br-logos">${tmChip(tms[0], 32, false)}</div>` : "");
+        return `<div class="br-card" style="border-left-color:${col};" onclick="openBriefSpotlight(${idx})" title="Open Story #${idx + 1} Spotlight Card">
           ${wmHtml}
-          <div class="story-top">
-            <span class="story-cat" style="background:${col};">${esc(s.cat)}</span>
-            <button class="btn-lt" data-html2canvas-ignore="true" onclick="copyStory(${idx})">Copy Tweet</button>
+          <div class="br-top">
+            <div class="br-top-l">
+              <span class="br-num">0${idx + 1}</span>
+              <span class="br-cat" style="background:${col};">${esc(s.cat)}</span>
+            </div>
+            <div class="br-actions" data-html2canvas-ignore="true" onclick="event.stopPropagation();">
+              <button class="br-mini-btn" onclick="openBriefSpotlight(${idx})">Spotlight</button>
+              <button class="br-mini-btn" onclick="copyStory(${idx})">Copy</button>
+            </div>
           </div>
-          <div class="story-head">
+          <div class="br-head">
             ${logosHtml}
-            <div class="story-t">${esc(s.title)}</div>
+            <div class="br-title">${esc(s.title)}</div>
           </div>
-          <div class="story-m">${esc(s.metric)}</div>
-          <div class="story-x">${esc(s.xDraft)}</div>
+          <div class="br-metric" style="border-left:3px solid ${col};">${esc(s.metric)}</div>
+          <div class="br-draft">${esc(s.xDraft)}</div>
         </div>`;
       }).join("");
 
       return headerHtml("NHL MORNING ANALYTICS BRIEFING — 32-TEAM RADAR",
         "Automated daily storylines across Monte Carlo simulations, 5v5 RAPM, Capology & Post-Game xG",
-        (DB.meta && DB.meta.slate_date) || "DAILY", "DAILY EDITION", [], theme)
-        + `<div class="body"><div class="grid-2x3">${cards}</div></div>`
-        + footerHtml("32-Team League Storyline Detector", theme);
+        slateDate, "DAILY EDITION", [], theme)
+        + `<div class="body">${execRibbon}<div class="br-grid">${cards || '<div style="color:#6B7280;font-weight:700;">No storylines generated yet.</div>'}</div></div>`
+        + footerHtml("", theme);
     }
 
     /* ================= EPURATED HEADER & FOOTER ================= */
