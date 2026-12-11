@@ -4,6 +4,8 @@ FULL-ROSTER POST-GAME ARCHIVE V3 (BOXSCORE, GOALIE BATTLE, TOP 5v5 UNITS) & HEAT
 """
 
 import concurrent.futures
+import html
+import re
 import json
 import math
 import os
@@ -146,6 +148,51 @@ def infer_attack_directions(plays, home_id: int):
 
     return get_dir
 
+def _parse_html_shift_report(url: str, team_id: int, is_home: int, goalie_ids: set, jersey_map: dict, lname_map: dict, shifts_by_per: dict) -> int:
+    """Parse un rapport officiel NHL TOI (TH02xxxx.HTM ou TV02xxxx.HTM) en repli du JSON shiftcharts."""
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        if r.status_code != 200 or not r.text:
+            return 0
+    except Exception:
+        return 0
+
+    blocks = re.split(r'(?=<td[^>]*class="[^"]*playerHeading[^"]*"[^>]*>)', r.text, flags=re.I)
+    added = 0
+    for blk in blocks[1:]:
+        m_hdr = re.search(r'<td[^>]*class="[^"]*playerHeading[^"]*"[^>]*>(.*?)</td>', blk, flags=re.I | re.S)
+        if not m_hdr:
+            continue
+        hdr_txt = html.unescape(re.sub(r"<[^>]+>", " ", m_hdr.group(1))).strip()
+        m_pl = re.match(r"^\s*(\d+)\s+([^,]+)", hdr_txt)
+        if not m_pl:
+            continue
+        sweater = int(m_pl.group(1))
+        lname = m_pl.group(2).strip().upper()
+        pid = jersey_map.get((team_id, sweater)) or lname_map.get((team_id, lname))
+        if not pid or pid in goalie_ids:
+            continue
+
+        for m_tr in re.finditer(r'<tr[^>]*class="[^"]*(?:evenColor|oddColor)[^"]*"[^>]*>(.*?)</tr>', blk, flags=re.I | re.S):
+            tds = [
+                html.unescape(re.sub(r"<[^>]+>", " ", td)).replace("\xa0", " ").strip()
+                for td in re.findall(r"<td[^>]*>(.*?)</td>", m_tr.group(1), flags=re.I | re.S)
+            ]
+            if len(tds) < 5 or not tds[0].isdigit():
+                continue
+            per_s = tds[1].strip().upper()
+            if per_s not in ("1", "2", "3"):
+                continue
+            per = int(per_s)
+            st_s = parse_mmss(tds[2].split("/")[0].strip())
+            en_s = parse_mmss(tds[3].split("/")[0].strip())
+            if en_s <= st_s:
+                continue
+            base = (per - 1) * 1200
+            shifts_by_per[per].append((base + st_s, base + en_s, pid, is_home))
+            added += 1
+    return added
+
 
 def parse_single_game(gid: int, pbp_override=None):
     pbp = pbp_override if pbp_override is not None else get_json(f"https://api-web.nhle.com/v1/gamecenter/{gid}/play-by-play")
@@ -161,6 +208,8 @@ def parse_single_game(gid: int, pbp_override=None):
 
     roster_map = {}
     goalie_ids = set()
+    jersey_map = {}
+    lname_map = {}
     for sp in pbp.get("rosterSpots") or []:
         pid = int(sp.get("playerId") or 0)
         if not pid:
@@ -170,6 +219,14 @@ def parse_single_game(gid: int, pbp_override=None):
         roster_map[pid] = {"pos": pos, "tid": tid}
         if pos == "G":
             goalie_ids.add(pid)
+        if sp.get("sweaterNumber") is not None:
+            try:
+                jersey_map[(tid, int(sp["sweaterNumber"]))] = pid
+            except Exception:
+                pass
+        ln = ((sp.get("lastName") or {}).get("default") or "").strip().upper()
+        if ln:
+            lname_map[(tid, ln)] = pid
 
     get_dir = infer_attack_directions(plays, home_id)
     shots, faceoffs, goals_times, corsi_events = [], [], [], []
@@ -263,10 +320,10 @@ def parse_single_game(gid: int, pbp_override=None):
         }
 
     stints = []
-    sc_json = get_json(f"https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId={gid}", retries=2, timeout=15)
+    shifts_by_per = defaultdict(list)
+    sc_json = get_json(f"https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId={gid}", retries=3, timeout=15)
     sc_rows = (sc_json or {}).get("data") or []
     if sc_rows and home_id and away_id:
-        shifts_by_per = defaultdict(list)
         for sh in sc_rows:
             if sh.get("typeCode") != 517:
                 continue
@@ -282,6 +339,24 @@ def parse_single_game(gid: int, pbp_override=None):
                 continue
             base = (per - 1) * 1200
             shifts_by_per[per].append((base + st_s, base + en_s, pid, 1 if tid == home_id else 0))
+
+    # Repli automatique sur les rapports HTML officiels NHL (TH / TV) si le JSON shiftcharts est vide
+    if not shifts_by_per and home_id and away_id:
+        g_str = str(gid)
+        if len(g_str) == 10:
+            yr = int(g_str[:4])
+            s_str = f"{yr}{yr + 1}"
+            g_code = g_str[4:]
+            _parse_html_shift_report(
+                f"https://www.nhl.com/scores/htmlreports/{s_str}/TH{g_code}.HTM",
+                home_id, 1, goalie_ids, jersey_map, lname_map, shifts_by_per,
+            )
+            _parse_html_shift_report(
+                f"https://www.nhl.com/scores/htmlreports/{s_str}/TV{g_code}.HTM",
+                away_id, 0, goalie_ids, jersey_map, lname_map, shifts_by_per,
+            )
+
+    if shifts_by_per and home_id and away_id:
 
         fo_by_per = defaultdict(list)
         for per, sec, hz in faceoffs:
@@ -363,11 +438,15 @@ def update_pbp_caches(completed_games):
             sh, st = parse_single_game(gid)
             return gid, sh, st
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+        stints_recovered = 0
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
             for gid, sh, st in ex.map(fetch_pair, to_fetch):
                 if gid in missing_both_set:
                     new_shots.extend(sh)
-                new_stints.extend(st)
+                if st:
+                    stints_recovered += 1
+                    new_stints.extend(st)
+        print(f"[PBP] Stints recovered in this run: {stints_recovered}/{len(to_fetch)} games ({len(new_stints):,} stints)")
 
         if new_shots:
             df_new_sh = pd.DataFrame(new_shots)
@@ -1178,7 +1257,8 @@ def build_season_postgame_archive(completed_games, df_shots: pd.DataFrame, st: p
                 with open(day_path, "r", encoding="utf-8") as f:
                     doc = json.load(f)
                 got_gids = {int(c["gid"]) for c in doc.get("games", [])}
-                if doc.get("schema_v") == POSTGAME_SCHEMA_V and expected_gids.issubset(got_gids):
+                needs_5v5 = any((not c.get("shiftsReady")) and (int(c["gid"]) in stints_by_gid) for c in doc.get("games", []))
+                if doc.get("schema_v") == POSTGAME_SCHEMA_V and expected_gids.issubset(got_gids) and not needs_5v5:
                     cached_days[d] = doc["games"]
                     continue
             except Exception:
