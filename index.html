@@ -1581,9 +1581,10 @@
     function simBo7SeriesProb(high, low) {
       const pDiff = Number(high.projPts || 90) - Number(low.projPts || 90);
       const xDiff = Number(high.xgfPct || 50) - Number(low.xgfPct || 50);
-      const base = Math.max(0.32, Math.min(0.68, 1 / (1 + Math.exp(-(0.036 * pDiff + 0.045 * xDiff)))));
-      const pH = Math.min(0.75, base + 0.035);
-      const pA = Math.max(0.25, base - 0.035);
+      // Calibration réaliste parité NHL : match neutre borné [40%, 60%] + avantage glace ±2.5%
+      const base = Math.max(0.40, Math.min(0.60, 1 / (1 + Math.exp(-(0.017 * pDiff + 0.016 * xDiff)))));
+      const pH = Math.min(0.64, base + 0.025);
+      const pA = Math.max(0.36, base - 0.025);
       // Format NHL 2-2-1-1-1 : High Seed reçoit matchs 1, 2, 5, 7
       const gameProbs = [pH, pH, pA, pA, pH, pA, pH];
       let dp = Array.from({ length: 5 }, () => Array(5).fill(0));
@@ -1724,12 +1725,12 @@
         const hi = s.high, lo = s.low;
         const pHi = simBo7SeriesProb(hi, lo);
         const pLo = 100 - pHi;
-        const sp = Math.max(32, Math.min(68, pHi));
+        const sp = Math.max(38, Math.min(62, pHi));
         const { bgA: bgL, txtA: txtL, bgH: bgR, txtH: txtR } = resolveTileTheme(hi.t, lo.t);
         const darkL = relLum(txtL) < 0.35 ? " lev-dark-txt" : "";
         const darkR = relLum(txtR) < 0.35 ? " lev-dark-txt" : "";
         const isTight = Math.abs(pHi - 50) <= 5.5;
-        const logoImg = (ab) => `<img src="assets/logos/${esc(ab)}_dark.svg" width="32" height="32" style="object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));flex-shrink:0;" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(ab)}.svg';}else{this.remove();}"/>`;
+        const logoImg = (ab) => `<img src="assets/logos/${esc(ab)}_dark.svg" width="34" height="34" style="object-fit:contain;filter:drop-shadow(0 0 6px rgba(255,255,255,0.22)) drop-shadow(0 2px 4px rgba(0,0,0,0.45));flex-shrink:0;" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(ab)}.svg';}else{this.remove();}"/>`;
 
         return `<div class="brk-card">
           <div class="brk-bg-l" style="width:${sp.toFixed(1)}%;background:${bgL};"></div>
@@ -1745,19 +1746,19 @@
                 <div class="brk-tm">
                   ${logoImg(hi.t)}
                   <div style="min-width:0;">
-                    <div class="brk-code${darkL}" style="color:${txtL};">${esc(hi.t)} <span style="font-size:8.5px;opacity:0.82;">(${esc(hi.seed)})</span></div>
+                    <div class="brk-code${darkL}" style="color:${txtL};">${esc(hi.t)} <span style="font-size:8.5px;opacity:0.84;">(${esc(hi.seed)})</span></div>
                     <div class="brk-rec${darkL}" style="color:${txtL};">${hi.projPts.toFixed(0)} proj pts</div>
                   </div>
                 </div>
                 <div class="brk-pct${darkL}" style="color:${txtL};">${pHi.toFixed(0)}%</div>
               </div>
-              <div class="brk-vs">VS</div>
+              <div class="brk-vs" style="left:${sp.toFixed(1)}%;">VS</div>
               <div class="brk-side right" style="width:${(100 - sp).toFixed(1)}%;">
-                <div class="brk-pct${darkR}" style="color:${txtR};opacity:0.9;">${pLo.toFixed(0)}%</div>
+                <div class="brk-pct${darkR}" style="color:${txtR};opacity:0.92;">${pLo.toFixed(0)}%</div>
                 <div class="brk-tm" style="flex-direction:row-reverse;text-align:right;">
                   ${logoImg(lo.t)}
                   <div style="min-width:0;">
-                    <div class="brk-code${darkR}" style="color:${txtR};">${esc(lo.t)} <span style="font-size:8.5px;opacity:0.82;">(${esc(lo.seed)})</span></div>
+                    <div class="brk-code${darkR}" style="color:${txtR};">${esc(lo.t)} <span style="font-size:8.5px;opacity:0.84;">(${esc(lo.seed)})</span></div>
                     <div class="brk-rec${darkR}" style="color:${txtR};">${lo.projPts.toFixed(0)} proj pts</div>
                   </div>
                 </div>
