@@ -2145,7 +2145,7 @@
               const sitTag = (gl.sit && gl.sit !== "EV") ? `<span class="sc-sit" style="background:${sitBg};">${esc(gl.sit)}</span>` : "";
               const leadTxt = gl.aSc === gl.hSc ? `${gl.aSc}-${gl.hSc} Tied` : (gl.aSc > gl.hSc ? `${gl.aSc}-${gl.hSc} ${g.away}` : `${gl.hSc}-${gl.aSc} ${g.home}`);
               const mugImg = gl.hs
-                ? `<img class="sc-mug nhl-mug" crossorigin="anonymous" src="${esc(gl.hs)}" data-fallback="assets/logos/${esc(gl.tm)}.svg" width="${mugSz}" height="${mugSz}" alt="${esc(gl.n)}" onerror="this.src='assets/logos/${esc(gl.tm)}.svg';this.style.objectFit='contain';this.style.padding='3px';"/>`
+                ? `<img class="sc-mug nhl-mug" src="${esc(gl.hs)}" data-fallback="assets/logos/${esc(gl.tm)}.svg" width="${mugSz}" height="${mugSz}" alt="${esc(gl.n)}" onerror="this.src='assets/logos/${esc(gl.tm)}.svg';this.style.objectFit='contain';this.style.padding='3px';"/>`
                 : `<img class="sc-mug" src="assets/logos/${esc(gl.tm)}.svg" width="${mugSz}" height="${mugSz}" style="object-fit:contain;padding:3px;" alt="${esc(gl.tm)}"/>`;
               scoringHtml += `<div class="sc-goal-card ${isCompact?"compact":""}" style="border-left-color:${gCol};">
                 <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
