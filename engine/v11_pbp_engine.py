@@ -31,7 +31,7 @@ POSTGAME_DIR = os.path.join("data", "postgame")
 SHOTS_CACHE = os.path.join(HISTORY_DIR, f"pbp_shots_{SEASON_YEAR}.csv.gz")
 STINTS_CACHE = os.path.join(HISTORY_DIR, f"pbp_stints_{SEASON_YEAR}.csv.gz")
 XG_MODEL_PATH = os.path.join(HISTORY_DIR, f"xg_model_{SEASON_YEAR}.pkl")
-POSTGAME_SCHEMA_V = 5
+POSTGAME_SCHEMA_V = 6
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36",
@@ -263,7 +263,7 @@ def parse_single_game(gid: int, pbp_override=None):
         }
 
     stints = []
-    sc_json = get_json(f"https://api-web.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId={gid}", retries=2, timeout=15)
+    sc_json = get_json(f"https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId={gid}", retries=2, timeout=15)
     sc_rows = (sc_json or {}).get("data") or []
     if sc_rows and home_id and away_id:
         shifts_by_per = defaultdict(list)
@@ -343,16 +343,32 @@ def update_pbp_caches(completed_games):
     df_shots = pd.read_csv(SHOTS_CACHE, compression="gzip", low_memory=False) if os.path.exists(SHOTS_CACHE) else pd.DataFrame()
     df_stints = pd.read_csv(STINTS_CACHE, compression="gzip", low_memory=False) if os.path.exists(STINTS_CACHE) else pd.DataFrame()
 
-    cached_gids = set(df_shots["gid"].astype(int).unique()) if not df_shots.empty else set()
-    missing = [g["gid"] for g in completed_games if g["gid"] not in cached_gids]
-    print(f"[PBP] Cached games: {len(cached_gids)} | New games to fetch: {len(missing)}")
+    cached_shot_gids = set(df_shots["gid"].astype(int).unique()) if not df_shots.empty else set()
+    cached_stint_gids = set(df_stints["gid"].astype(int).unique()) if not df_stints.empty else set()
 
-    if missing:
+    missing_both = [g["gid"] for g in completed_games if g["gid"] not in cached_shot_gids]
+    missing_stints_only = [g["gid"] for g in completed_games if g["gid"] in cached_shot_gids and g["gid"] not in cached_stint_gids]
+    to_fetch = missing_both + missing_stints_only
+    missing_both_set = set(missing_both)
+
+    print(
+        f"[PBP] Cached shots: {len(cached_shot_gids)} | Cached stints: {len(cached_stint_gids)} "
+        f"| New games: {len(missing_both)} | Stints backfill: {len(missing_stints_only)}"
+    )
+
+    if to_fetch:
         new_shots, new_stints = [], []
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
-            for sh, st in ex.map(parse_single_game, missing):
-                new_shots.extend(sh)
+
+        def fetch_pair(gid):
+            sh, st = parse_single_game(gid)
+            return gid, sh, st
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            for gid, sh, st in ex.map(fetch_pair, to_fetch):
+                if gid in missing_both_set:
+                    new_shots.extend(sh)
                 new_stints.extend(st)
+
         if new_shots:
             df_new_sh = pd.DataFrame(new_shots)
             df_shots = pd.concat([df_shots, df_new_sh], ignore_index=True) if not df_shots.empty else df_new_sh
@@ -717,9 +733,10 @@ def _dtw_sim(h_xgs, a_xgs, seed):
     a_sim = (rng.random((n_sim, len(a_xgs))) < a_xgs[None, :]).sum(axis=1) if len(a_xgs) else np.zeros(n_sim)
     return float(np.mean(h_sim > a_sim) + 0.5 * np.mean(h_sim == a_sim)) * 100.0
 
+
 def fetch_boxscore_player_map(gid: int):
-    """Récupère le vrai TOI total, Hits, Blocks et +/- depuis l'endpoint officiel boxscore."""
-    bx = get_json(f"[https://api-web.nhle.com/v1/gamecenter/](https://api-web.nhle.com/v1/gamecenter/){gid}/boxscore", retries=2, timeout=15)
+    """Récupère le vrai TOI total, Hits et Blocks depuis l'endpoint officiel boxscore."""
+    bx = get_json(f"https://api-web.nhle.com/v1/gamecenter/{gid}/boxscore", retries=2, timeout=15)
     out = {}
     pbg = (bx or {}).get("playerByGameStats") or {}
     for side in ("awayTeam", "homeTeam"):
@@ -738,6 +755,28 @@ def fetch_boxscore_player_map(gid: int):
                 }
     return out
 
+
+def fetch_right_rail_stats(gid: int):
+    """Récupère PP X/Y, Hits, Blocks, Giveaways, Takeaways et PIM d'équipe."""
+    rr = get_json(f"https://api-web.nhle.com/v1/gamecenter/{gid}/right-rail", retries=1, timeout=10)
+    out = {"away": {}, "home": {}}
+    for item in (rr or {}).get("teamGameStats") or []:
+        if not isinstance(item, dict):
+            continue
+        cat = str(item.get("category") or "")
+        av, hv = item.get("awayValue"), item.get("homeValue")
+        if cat == "powerPlay":
+            out["away"]["ppStr"] = str(av or "")
+            out["home"]["ppStr"] = str(hv or "")
+        elif cat in ("hits", "blockedShots", "giveaways", "takeaways", "pim"):
+            key = {"hits": "hits", "blockedShots": "blk", "giveaways": "gv", "takeaways": "tk", "pim": "pim"}[cat]
+            try:
+                out["away"][key] = int(float(av or 0))
+                out["home"][key] = int(float(hv or 0))
+            except Exception:
+                pass
+    return out
+    
 
 def compute_onice_5v5_goals(pbp, st_game: pd.DataFrame, home_id: int):
     """Attribue chaque but 5v5 aux 10 patineurs présents sur la glace au moment du but."""
@@ -791,6 +830,32 @@ def build_single_postgame_card_v3(g_meta, g_shots: pd.DataFrame, oi_game: dict, 
         return None
 
     bx_map = fetch_boxscore_player_map(gid)
+    rr_stats = fetch_right_rail_stats(gid)
+    shot_out_lookup = {}
+    for pl in pbp.get("plays") or []:
+        tk_o = pl.get("typeDescKey", "")
+        if tk_o not in ("shot-on-goal", "missed-shot"):
+            continue
+        pd_o = pl.get("periodDescriptor") or {}
+        if str(pd_o.get("periodType") or "REG") == "SO":
+            continue
+        per_o = int(pd_o.get("number") or 1)
+        sec_o = (per_o - 1) * 1200 + parse_mmss(pl.get("timeInPeriod"))
+        det_o = pl.get("details") or {}
+        sh_o = int(det_o.get("shootingPlayerId") or 0)
+        reason_o = str(det_o.get("reason") or "").lower()
+        if tk_o == "shot-on-goal":
+            lbl_o = "SAVE"
+        elif "crossbar" in reason_o:
+            lbl_o = "BAR"
+        elif "post" in reason_o:
+            lbl_o = "POST"
+        elif any(k in reason_o for k in ("wide", "over", "high", "short")):
+            lbl_o = "WIDE"
+        else:
+            lbl_o = "MISS"
+        shot_out_lookup[(per_o, sec_o, sh_o)] = lbl_o
+        shot_out_lookup[(per_o, sec_o)] = lbl_o
     h_meta = pbp.get("homeTeam") or {}
     a_meta = pbp.get("awayTeam") or {}
     h_id, a_id = int(h_meta.get("id") or 0), int(a_meta.get("id") or 0)
@@ -902,6 +967,7 @@ def build_single_postgame_card_v3(g_meta, g_shots: pd.DataFrame, oi_game: dict, 
                 "xg": round(xg_v, 3), "g": is_g, "h": is_h, "is5": is_5, "sit": sit,
                 "st": str(s.get("stype") or "wrist"), "reb": int(s.get("reb") or 0), "rush": int(s.get("rush") or 0),
                 "p": sh_info.get("n", ""), "m": minute,
+                "out": "" if is_g else shot_out_lookup.get((per_v, int(s["sec"]), sh_id), shot_out_lookup.get((per_v, int(s["sec"])), "SAVE" if is_sog else "MISS")),
             })
 
             if sh_id in gs_map:
@@ -1064,6 +1130,14 @@ def build_single_postgame_card_v3(g_meta, g_shots: pd.DataFrame, oi_game: dict, 
     home_roster = [p for p in all_impact if p["t"] == h_ab]
     for side in ("away", "home"):
         goalies_out[side].sort(key=lambda x: -x["sogA"])
+
+    for side, r_list in (("away", away_roster), ("home", home_roster)):
+        for k, v in (rr_stats.get(side) or {}).items():
+            box[side][k] = v
+        if "hits" not in box[side]:
+            box[side]["hits"] = sum(int(p.get("hits") or 0) for p in r_list if p.get("pos") != "G")
+        if "blk" not in box[side]:
+            box[side]["blk"] = sum(int(p.get("blk") or 0) for p in r_list if p.get("pos") != "G")
 
     return {
         "gid": gid, "date": str(g_meta.get("date") or pbp.get("gameDate") or ""),
