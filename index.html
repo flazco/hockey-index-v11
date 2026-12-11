@@ -864,7 +864,7 @@
       if (LIVE_TIMER) { clearInterval(LIVE_TIMER); LIVE_TIMER = null; }
       if (LIVE_AUTO) {
         refreshLiveNow(false);
-        LIVE_TIMER = setInterval(() => refreshLiveNow(true), 30000);
+        LIVE_TIMER = setInterval(() => refreshLiveNow(true), 65000);
       }
       renderControls();
     }
@@ -1097,7 +1097,7 @@
             ${sortCtrl}
           </div>
           <div class="grp">
-            <button class="btn ${LIVE_AUTO?"live-on":""}" onclick="toggleLiveAuto()">${LIVE_AUTO ? "● Auto-Refresh 30s ON" : "Auto-Refresh 30s"}</button>
+            <button class="btn ${LIVE_AUTO?"live-on":""}" onclick="toggleLiveAuto()">${LIVE_AUTO ? "● Auto-Refresh 65s ON" : "Auto-Refresh 65s"}</button>
             <button class="btn" onclick="refreshLiveNow(false)">↻ Sync Live</button>
             <button class="btn blue" onclick="exportCarousel3()">Carousel (3 PNG)</button>
           </div>`;
@@ -2232,7 +2232,7 @@
           + `<div class="body">
               <div class="grid-film">
                 <div class="panel fill">
-                  <div class="ph"><span class="ph-l"><i class="dot"></i>SCORING SUMMARY (${goals.length} GOALS)</span><span style="color:${isLive||LIVE_AUTO?W.green:"#6B7280"};">${isLive ? "LIVE · AUTO-REFRESH 30s" : "BY PERIOD · xG"}</span></div>
+                  <div class="ph"><span class="ph-l"><i class="dot"></i>SCORING SUMMARY (${goals.length} GOALS)</span><span style="color:${isLive||LIVE_AUTO?W.green:"#6B7280"};">${isLive ? "LIVE · AUTO-REFRESH 65s" : "BY PERIOD · xG"}</span></div>
                   <div class="sc-feed">${scoringHtml}</div>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:13px;min-height:0;">
