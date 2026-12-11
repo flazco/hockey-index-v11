@@ -95,26 +95,44 @@
       border: 1px solid #2D3440; box-shadow: 0 28px 70px rgba(0,0,0,0.85);
     }
 
-    /* CLEAN EPURATED HEADER (78px + 3px STRIPE = 81px) */
+    /* BROADCAST SYMMETRIC HEADER (80px + 4px STRIPE = 84px) */
     .hdr-wrap { flex-shrink: 0; display: flex; flex-direction: column; }
     .hdr {
       position: relative; overflow: hidden;
-      height: 78px; padding: 0 26px; color: #FFFFFF;
+      height: 80px; padding: 0 26px; color: #FFFFFF;
       display: flex; justify-content: space-between; align-items: center; gap: 18px;
     }
-    .hdr-stripe { height: 4px; width: 100%; flex-shrink: 0; }
-    .hdr-wm {
-      position: absolute; top: 50%; transform: translateY(-50%);
-      pointer-events: none; z-index: 0; object-fit: contain;
+    .hdr.hdr-matchup {
+      display: grid; grid-template-columns: 235px 1fr 235px; align-items: center; gap: 14px; padding: 0 22px;
     }
+    .hdr-stripe { height: 4px; width: 100%; flex-shrink: 0; }
     .hdr-left { position: relative; z-index: 2; min-width: 0; flex: 1; display: flex; align-items: center; gap: 14px; }
     .hdr-logos { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .hdr-logo-free {
       width: 54px; height: 54px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.08) 48%, rgba(255,255,255,0) 74%);
+      background: radial-gradient(circle, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 70%);
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .hdr-logo-sep { font-size: 11px; font-weight: 900; color: rgba(255,255,255,0.45); }
+    .hdr-logo-free img { filter: drop-shadow(0 2px 5px rgba(0,0,0,0.45)); }
+    .hdr-m-team { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .hdr-m-team.home { justify-content: flex-end; }
+    .hdr-m-id { display: flex; flex-direction: column; line-height: 1.05; }
+    .hdr-m-id.right { text-align: right; }
+    .hdr-m-code { font-size: 17px; font-weight: 900; letter-spacing: 0.6px; color: #FFFFFF; }
+    .hdr-m-role { font-size: 7.8px; font-weight: 800; letter-spacing: 0.8px; color: rgba(255,255,255,0.72); margin-top: 2px; }
+    .hdr-m-score {
+      font-size: 38px; font-weight: 900; line-height: 1; color: #FFFFFF;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.35); margin: 0 4px;
+    }
+    .hdr-m-center {
+      text-align: center; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .hdr-m-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(11,14,20,0.48); border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 99px; padding: 2px 10px; font-size: 8.4px; font-weight: 900;
+      letter-spacing: 0.65px; color: rgba(255,255,255,0.92);
+    }
     .live-pill {
       display: inline-block; background: var(--c-red); color: #FFFFFF;
       font-size: 8.5px; font-weight: 900; padding: 2px 7px; border-radius: 4px;
@@ -122,10 +140,12 @@
     }
     .h-title { font-size: 24px; font-weight: 900; letter-spacing: -0.4px; line-height: 1.08; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .h-title.sm { font-size: 20px; }
-    .h-sub { font-size: 10.6px; font-weight: 600; color: rgba(243,244,246,0.80); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hdr-m-center .h-title { font-size: 20px; max-width: 100%; }
+    .hdr-m-center .h-sub { margin-top: 0; max-width: 100%; }
+    .h-sub { font-size: 10.6px; font-weight: 600; color: rgba(243,244,246,0.84); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .h-kpi { position: relative; z-index: 2; text-align: right; flex-shrink: 0; }
     .h-kpi-v { font-size: 27px; font-weight: 900; color: #FFFFFF; line-height: 1; white-space: nowrap; }
-    .h-kpi-l { font-size: 8.8px; font-weight: 800; color: rgba(243,244,246,0.78); margin-top: 4px; white-space: nowrap; letter-spacing: 0.45px; }
+    .h-kpi-l { font-size: 8.8px; font-weight: 800; color: rgba(243,244,246,0.80); margin-top: 4px; white-space: nowrap; letter-spacing: 0.45px; }
 
     /* FIXED LIGHT EDITORIAL BODY (839px) */
     .body {
@@ -557,6 +577,18 @@
       padding: 7px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
       flex-shrink: 0; box-shadow: 0 1px 2px rgba(17,19,23,0.04);
     }
+    .roster-list .r-row, .roster-list .split-row { flex: 1; min-height: 0; }
+    .r-grp-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 2.5px 9px; margin-top: 3px; border-radius: 4px; flex-shrink: 0;
+      font-size: 8px; font-weight: 900; letter-spacing: 0.55px;
+      border-left: 3px solid var(--noir); background: #F1F5F9; color: var(--ink);
+    }
+    .r-grp-hdr:first-child { margin-top: 0; }
+    .r-grp-hdr.grp-f { background: #F1F5F9; border-left-color: var(--c-green); }
+    .r-grp-hdr.grp-d { background: #EFF6FF; border-left-color: var(--c-blue); }
+    .r-grp-hdr.grp-g { background: #FFFBEB; border-left-color: var(--c-yellow-orange); }
+    .r-grp-meta { font-size: 7.8px; font-weight: 800; color: var(--steel); letter-spacing: 0.25px; }
     .gk-tag {
       display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 7.4px;
       font-weight: 900; letter-spacing: 0.35px; vertical-align: middle; margin-left: 5px;
@@ -875,7 +907,7 @@
     let PG_MODE = "date";
     let PG_SUB = "overview";
     let PG_SIT = "all";
-    let PG_ROSTER_SORT = "gs";
+    let PG_ROSTER_SORT = "pos"; // pos = Grouped F / D / G (default) | gs = Flat Overall
     let PG_DATE = "";
     let PG_TEAM = "BOS";
     let PG_GID = 0;
@@ -1226,10 +1258,10 @@
           ${subCtrl}
           <select class="sel" style="min-width:260px;max-width:420px;" onchange="const p=this.value.split('|');loadPostgameCard(p[0],p[1]);">${gameOpts || "<option>No active games</option>"}</select>`;
 
-        const sortCtrl = (PG_SUB === "away" || PG_SUB === "home")
+        const sortCtrl = (PG_SUB === "away" || PG_SUB === "home" || PG_SUB === "split")
           ? `<select class="sel" onchange="PG_ROSTER_SORT=this.value;render();">
-               <option value="gs" ${PG_ROSTER_SORT==="gs"?"selected":""}>Sort: Game Score</option>
-               <option value="pos" ${PG_ROSTER_SORT==="pos"?"selected":""}>Sort: Position (F / D / G)</option>
+               <option value="pos" ${PG_ROSTER_SORT==="pos"?"selected":""}>Layout: Grouped (F / D / G)</option>
+               <option value="gs" ${PG_ROSTER_SORT==="gs"?"selected":""}>Layout: Overall Game Score</option>
              </select>`
           : (PG_SUB === "overview"
             ? `<select class="sel" onchange="PG_SIT=this.value;render();">
@@ -2553,15 +2585,15 @@
         const maxM = Math.max(60, ...flow.map(p => p.m));
         const maxXg = Math.max(2.2, hXg, aXg) * 1.15;
         const fx = m => 36 + (m / maxM) * 474;
-        const fy = v => 182 - (v / maxXg) * 158;
+        const fy = v => 176 - (v / maxXg) * 150;
         const hKey = (is5 && flow[0] && flow[0].h5 != null) ? "h5" : "h";
         const aKey = (is5 && flow[0] && flow[0].a5 != null) ? "a5" : "a";
 
         const polyH = flow.map(p => `${fx(p.m).toFixed(1)},${fy(p[hKey]).toFixed(1)}`).join(" ");
         const polyA = flow.map(p => `${fx(p.m).toFixed(1)},${fy(p[aKey]).toFixed(1)}`).join(" ");
         const lastM = flow.length ? flow[flow.length - 1].m : 60;
-        const areaH = flow.length ? `36,182 ${polyH} ${fx(lastM).toFixed(1)},182` : "";
-        const areaA = flow.length ? `36,182 ${polyA} ${fx(lastM).toFixed(1)},182` : "";
+        const areaH = flow.length ? `36,176 ${polyH} ${fx(lastM).toFixed(1)},176` : "";
+        const areaA = flow.length ? `36,176 ${polyA} ${fx(lastM).toFixed(1)},176` : "";
 
         let lastTagX = -999;
         const goalDots = flow.map((p, idx) => {
@@ -2714,7 +2746,7 @@
           ["SHOTS (SOG)", Number(ba.sog || 0), Number(bh.sog || 0), v => String(v), "max"],
           ["REB / RUSH", aRebRush, hRebRush, v => String(v), "max"],
           ["FACEOFF %", Number(ba.foPct || 50), Number(bh.foPct || 50), v => v.toFixed(0) + "%", "fo"],
-          ["FINISHING", aFin, hFin, v => (v >= 0 ? "+" : "") + v.toFixed(2), "signed"]
+          ["G − xG", aFin, hFin, v => (v >= 0 ? "+" : "") + v.toFixed(2), "signed"]
         ];
         const mboxHtml = metrics.map(([lbl, av, hv, fmt, mode]) => {
           let aw = 50, hw = 50, aCol = ac, hCol = hc;
@@ -2988,6 +3020,32 @@
           + footerHtml(`Scoring & Match Film · ${g.away} @ ${g.home} (${g.date})`, theme);
       }
 
+      const splitRosterGroups = (list) => {
+        const fwds = list.filter(p => p.pos !== "D" && p.pos !== "G").sort((a, b) => b.gs - a.gs);
+        const defs = list.filter(p => p.pos === "D").sort((a, b) => b.gs - a.gs);
+        const gks  = list.filter(p => p.pos === "G").sort((a, b) => b.gs - a.gs);
+        return [
+          { key: "F", cls: "grp-f", label: "FORWARDS", list: fwds },
+          { key: "D", cls: "grp-d", label: "DEFENSEMEN", list: defs },
+          { key: "G", cls: "grp-g", label: gks.length > 1 ? "GOALTENDERS" : "GOALTENDER", list: gks }
+        ].filter(gr => gr.list.length > 0);
+      };
+
+      const grpMetaTxt = (gr, compact = false) => {
+        const tot = gr.list.reduce((s, p) => s + Number(p.gs || 0), 0);
+        if (gr.key === "G") {
+          const g0 = gr.list[0];
+          return compact
+            ? `GSAx ${g0.gsax>=0?"+":""}${g0.gsax}`
+            : `${g0.sv}/${g0.sogA} SV (${g0.svPct ? g0.svPct.toFixed(3) : "—"}) · GSAx ${g0.gsax>=0?"+":""}${g0.gsax} · GS ${tot>=0?"+":""}${tot.toFixed(2)}`;
+        }
+        const off = gr.list.reduce((s, p) => s + Number(p.gsOff || 0), 0);
+        const def = gr.list.reduce((s, p) => s + Number(p.gsDef || 0), 0);
+        return compact
+          ? `GS ${tot>=0?"+":""}${tot.toFixed(1)}`
+          : `Off ${off>=0?"+":""}${off.toFixed(1)} · Def ${def>=0?"+":""}${def.toFixed(1)} · Total ${tot>=0?"+":""}${tot.toFixed(1)}`;
+      };
+
       // --- SUB-VIEWS 2 & 3 : FULL TEAM GAME SCORE IMPACT ---
       if (PG_SUB === "away" || PG_SUB === "home") {
         const isHome = (PG_SUB === "home");
@@ -2996,11 +3054,7 @@
         const theme = { mode: "team", team: tmAb };
         const tmCol = (TEAMS[tmAb] && TEAMS[tmAb].bg) || "#111317";
         const rawList = (isHome ? g.homeRoster : g.awayRoster) || (g.topImpact || []).filter(p => p.t === tmAb);
-
-        const posRank = pos => pos === "G" ? 2 : (pos === "D" ? 1 : 0);
-        let rosterList = rawList.slice();
-        if (PG_ROSTER_SORT === "pos") rosterList.sort((a, b) => (posRank(a.pos) - posRank(b.pos)) || (b.gs - a.gs));
-        else rosterList.sort((a, b) => b.gs - a.gs);
+        const rosterList = rawList.slice(0, 21);
 
         const has5v5 = rosterList.some(p => p.pos !== "G" && Number(p.toi5 || 0) > 0);
         const hasSkToi = rosterList.some(p => p.pos !== "G" && ((p.toiTot && p.toiTot !== "—" && p.toiTot !== "00:00") || Number(p.toi5 || 0) > 0));
@@ -3023,9 +3077,7 @@
           `<span class="gs-scale-lbl" style="left:${t.left.toFixed(1)}%;${t.v===0?"color:#111317;":""}">${t.v>0?"+"+t.v:t.v}</span>`
         ).join("")}</div>`;
 
-        const rowsHtml = rosterList.slice(0, 21).map((p, idx) => {
-          const prev = rosterList[idx - 1];
-          const sepCls = (PG_ROSTER_SORT === "pos" && prev && posRank(prev.pos) !== posRank(p.pos)) ? " pos-sep" : "";
+        const renderFullRow = (p) => {
           const gkCls = p.pos === "G" ? " gk-row" : "";
           const posCls = p.pos === "G" ? " pos-g" : (p.pos === "D" ? " pos-d" : "");
           const col = p.pos === "G" ? W.yellowOrange : (p.gs >= 0 ? W.green : W.red);
@@ -3043,7 +3095,7 @@
             : "";
           const gwgPill = (gwgInfo && gwgInfo.n === p.n) ? `<span class="gwg-tag">GWG</span>` : "";
 
-          return `<div class="r-row${rowLayoutCls}${sepCls}${gkCls}">
+          return `<div class="r-row${rowLayoutCls}${gkCls}">
             <div style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="pos-tag${posCls}">${esc(p.pos)}</span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.n)}${gkMeta}${gwgPill}</b></div>
             ${(has5v5 || hasSkToi) ? `<div class="num" style="color:#4B5563;">${esc(toiTxt)}</div>` : ""}
             <div class="num">${stat3}</div>
@@ -3052,13 +3104,25 @@
             ${renderGsBarAxis(p, zero, posScale, negScale, ticksHtml)}
             <div class="num" style="font-weight:900;color:${col};font-size:11px;">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</div>
           </div>`;
-        }).join("");
+        };
 
+        const groups = splitRosterGroups(rosterList);
+        const rowsHtml = (PG_ROSTER_SORT === "pos")
+          ? groups.map(gr => `
+              <div class="r-grp-hdr ${gr.cls}">
+                <span>${gr.label} (${gr.list.length})</span>
+                <span class="r-grp-meta">${grpMetaTxt(gr, false)}</span>
+              </div>
+              ${gr.list.map(renderFullRow).join("")}
+            `).join("")
+          : rosterList.slice().sort((a, b) => b.gs - a.gs).map(renderFullRow).join("");
+
+        const fTot = rosterList.filter(p => p.pos !== "D" && p.pos !== "G").reduce((s, p) => s + Number(p.gs || 0), 0);
+        const dTot = rosterList.filter(p => p.pos === "D").reduce((s, p) => s + Number(p.gs || 0), 0);
+        const gTot = rosterList.filter(p => p.pos === "G").reduce((s, p) => s + Number(p.gs || 0), 0);
+        const sumTot = fTot + dTot + gTot;
         const skaters = rosterList.filter(p => p.pos !== "G");
         const topSk = skaters.slice().sort((a, b) => b.gs - a.gs)[0];
-        const sumOff = skaters.reduce((s, p) => s + Number(p.gsOff || 0), 0);
-        const sumDef = skaters.reduce((s, p) => s + Number(p.gsDef || 0), 0);
-        const sumTot = rosterList.reduce((s, p) => s + Number(p.gs || 0), 0);
         const gkMain = rosterList.find(p => p.pos === "G");
 
         const units = (g.topUnits && g.topUnits[isHome ? "home" : "away"]) || {};
@@ -3069,13 +3133,16 @@
           </div>` : fallbackHtml;
 
         const fbLeft = `<div class="unit-box" style="border-left:3.5px solid ${tmCol};">
-          <div><div style="font-size:8px;font-weight:900;color:#6B7280;letter-spacing:0.5px;">TEAM IMPACT SUMMARY</div><div style="font-size:11.8px;font-weight:900;color:#111317;margin-top:2px;">Total Game Score: <span style="color:${sumTot>=0?W.green:W.red};">${sumTot>=0?"+":""}${sumTot.toFixed(1)}</span></div></div>
-          <div style="text-align:right;font-size:10.2px;font-weight:900;"><span style="color:${W.green};">Off ${sumOff>=0?"+":""}${sumOff.toFixed(1)}</span> · <span style="color:${W.blue};">Def ${sumDef>=0?"+":""}${sumDef.toFixed(1)}</span><div style="font-size:8.2px;color:#6B7280;font-weight:700;">${skaters.length} skaters + ${gkMain ? "1 goalie" : "0G"}</div></div>
+          <div><div style="font-size:8px;font-weight:900;color:#6B7280;letter-spacing:0.5px;">UNIT IMPACT BREAKDOWN</div><div style="font-size:11.8px;font-weight:900;color:#111317;margin-top:2px;">Total Game Score: <span style="color:${sumTot>=0?W.green:W.red};">${sumTot>=0?"+":""}${sumTot.toFixed(1)}</span></div></div>
+          <div style="text-align:right;font-size:10px;font-weight:900;">
+            <span style="color:${W.green};">F ${fTot>=0?"+":""}${fTot.toFixed(1)}</span> · <span style="color:${W.blue};">D ${dTot>=0?"+":""}${dTot.toFixed(1)}</span> · <span style="color:${W.yellowOrange};">G ${gTot>=0?"+":""}${gTot.toFixed(1)}</span>
+            <div style="font-size:8px;color:#6B7280;font-weight:700;">${rosterList.length} dressed players</div>
+          </div>
         </div>`;
 
         const fbRight = `<div class="unit-box" style="border-left:3.5px solid ${W.yellowOrange};">
           <div><div style="font-size:8px;font-weight:900;color:#6B7280;letter-spacing:0.5px;">TOP PERFORMERS (${tmAb})</div><div style="font-size:11.8px;font-weight:900;color:#111317;margin-top:2px;">${topSk ? `${esc(topSk.n)} (${topSk.gs>=0?"+":""}${topSk.gs.toFixed(2)})` : "—"}</div></div>
-          <div style="text-align:right;font-size:10.2px;font-weight:900;">${gkMain ? `<span style="color:${W.yellowOrange};">${esc(gkMain.n.split(" ").slice(-1)[0])} ${gkMain.gsax>=0?"+":""}${gkMain.gsax} GSAx</span><div style="font-size:8.2px;color:#6B7280;font-weight:700;">${gkMain.sv}/${gkMain.sogA} SV (${gkMain.svPct ? gkMain.svPct.toFixed(3) : "—"})</div>` : ""}</div>
+          <div style="text-align:right;font-size:10px;font-weight:900;">${gkMain ? `<span style="color:${W.yellowOrange};">${esc(gkMain.n.split(" ").slice(-1)[0])} ${gkMain.gsax>=0?"+":""}${gkMain.gsax} GSAx</span><div style="font-size:8px;color:#6B7280;font-weight:700;">${gkMain.sv}/${gkMain.sogA} SV (${gkMain.svPct ? gkMain.svPct.toFixed(3) : "—"})</div>` : ""}</div>
         </div>`;
 
         const legHtml = `<span class="gs-leg">
@@ -3093,8 +3160,8 @@
           `Score: ${g.away} ${g.aScore} — ${g.hScore} ${g.home} · ${tmAb} ${tmXg} xG (${tmDtw.toFixed(1)}% Deserve-to-Win) · ${rosterList.length} Dressed`,
           `${tmScore} — ${oppScore}`, `${tmAb} ${isHome ? "HOME" : "AWAY"} · ${g.status || "FINAL"}`, [tmAb], theme, isLive)
           + `<div class="body">
-              <div class="panel fill" style="gap:4px;border-top:3px solid ${tmCol};">
-                <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>${tmAb} COMPLETE LINEUP IMPACT (${PG_ROSTER_SORT==="pos"?"BY POSITION F/D/G":"BY GAME SCORE"})</span>${legHtml}</div>
+              <div class="panel fill" style="gap:3px;border-top:3px solid ${tmCol};">
+                <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>${tmAb} COMPLETE LINEUP IMPACT (${PG_ROSTER_SORT==="pos"?"GROUPED F / D / G":"BY GAME SCORE"})</span>${legHtml}</div>
                 <div class="r-row hdr-row${rowLayoutCls}">
                   <div>PLAYER</div>${(has5v5 || hasSkToi) ? '<div class="num">TOI</div>' : ""}<div class="num">G-A-P</div><div class="num">ixG/SV%</div>${has5v5 ? '<div class="num">5v5 xGF/A</div><div class="num">5v5 G</div>' : ""}${scaleHdrHtml}<div class="num">TOTAL</div>
                 </div>
@@ -3108,7 +3175,7 @@
           + footerHtml(`${tmAb} Full Roster Game Score · ${g.away} @ ${g.home} (${g.date})`, theme);
       }
 
-      // --- SUB-VIEW 4 : SPLIT ROSTERS (GRADUÉ + BANDEAU COMPARATIF) ---
+      // --- SUB-VIEW 4 : SPLIT ROSTERS (GROUPÉ F / D / G + AXE COMMUN) ---
       const theme = { mode: "matchup", away: g.away, home: g.home };
       const aList = (g.awayRoster || (g.topImpact || []).filter(p => p.t === g.away)).slice(0, 20);
       const hList = (g.homeRoster || (g.topImpact || []).filter(p => p.t === g.home)).slice(0, 20);
@@ -3132,25 +3199,38 @@
       const aTotGs = aList.reduce((s, p) => s + Number(p.gs || 0), 0);
       const hTotGs = hList.reduce((s, p) => s + Number(p.gs || 0), 0);
 
-      const makeSplit = (list) => `
-        <div class="split-row hdr-row${hasSplitToi?"":" no-toi"}">
-          <div>PLAYER</div>${hasSplitToi ? '<div class="num">TOI</div>' : ""}<div class="num">G-A</div>${sScaleHdr}<div class="num">GS</div>
-        </div>
-        <div class="roster-list">${list.map(p => {
-          const col = p.pos === "G" ? W.yellowOrange : (p.gs >= 0 ? W.green : W.red);
-          const posCls = p.pos === "G" ? " pos-g" : (p.pos === "D" ? " pos-d" : "");
-          const gkCls = p.pos === "G" ? " gk-row" : "";
-          const hasPts = (p.g || 0) > 0 || (p.a || 0) > 0;
-          const stat = p.pos === "G" ? `<b>${p.sv}/${p.sogA}</b>` : `<span style="color:${hasPts?"#111317":"#9CA3AF"};font-weight:${hasPts?900:600};">${p.g||0}-${p.a||0}</span>`;
-          const toiTxt = p.toiTot || (p.toi5 ? p.toi5.toFixed(0) + "m" : "—");
-          return `<div class="split-row${hasSplitToi?"":" no-toi"}${gkCls}">
-            <div style="display:flex;align-items:center;gap:5px;min-width:0;"><span class="pos-tag${posCls}">${esc(p.pos)}</span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.n)}</b></div>
-            ${hasSplitToi ? `<div class="num" style="color:#6B7280;font-size:8.8px;">${esc(toiTxt)}</div>` : ""}
-            <div class="num" style="font-size:9px;">${stat}</div>
-            ${renderGsBarAxis(p, zero, posScale, negScale, sTicksHtml)}
-            <div class="num" style="font-weight:900;color:${col};">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</div>
-          </div>`;
-        }).join("")}</div>`;
+      const renderSplitRow = (p) => {
+        const col = p.pos === "G" ? W.yellowOrange : (p.gs >= 0 ? W.green : W.red);
+        const posCls = p.pos === "G" ? " pos-g" : (p.pos === "D" ? " pos-d" : "");
+        const gkCls = p.pos === "G" ? " gk-row" : "";
+        const hasPts = (p.g || 0) > 0 || (p.a || 0) > 0;
+        const stat = p.pos === "G" ? `<b>${p.sv}/${p.sogA}</b>` : `<span style="color:${hasPts?"#111317":"#9CA3AF"};font-weight:${hasPts?900:600};">${p.g||0}-${p.a||0}</span>`;
+        const toiTxt = p.toiTot || (p.toi5 ? p.toi5.toFixed(0) + "m" : "—");
+        return `<div class="split-row${hasSplitToi?"":" no-toi"}${gkCls}">
+          <div style="display:flex;align-items:center;gap:5px;min-width:0;"><span class="pos-tag${posCls}">${esc(p.pos)}</span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.n)}</b></div>
+          ${hasSplitToi ? `<div class="num" style="color:#6B7280;font-size:8.8px;">${esc(toiTxt)}</div>` : ""}
+          <div class="num" style="font-size:9px;">${stat}</div>
+          ${renderGsBarAxis(p, zero, posScale, negScale, sTicksHtml)}
+          <div class="num" style="font-weight:900;color:${col};">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</div>
+        </div>`;
+      };
+
+      const makeSplit = (list) => {
+        const inner = (PG_ROSTER_SORT === "pos")
+          ? splitRosterGroups(list).map(gr => `
+              <div class="r-grp-hdr ${gr.cls}">
+                <span>${gr.label} (${gr.list.length})</span>
+                <span class="r-grp-meta">${grpMetaTxt(gr, true)}</span>
+              </div>
+              ${gr.list.map(renderSplitRow).join("")}
+            `).join("")
+          : list.slice().sort((a, b) => b.gs - a.gs).map(renderSplitRow).join("");
+        return `
+          <div class="split-row hdr-row${hasSplitToi?"":" no-toi"}">
+            <div>PLAYER</div>${hasSplitToi ? '<div class="num">TOI</div>' : ""}<div class="num">G-A</div>${sScaleHdr}<div class="num">GS</div>
+          </div>
+          <div class="roster-list">${inner}</div>`;
+      };
 
       const splitLegHtml = `<span class="gs-leg">
         <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.green};"></i>Off +</span>
@@ -3161,7 +3241,7 @@
       </span>`;
 
       return headerHtml(`${g.away} @ ${g.home} · FULL ROSTERS GAME SCORE`,
-        `Shared-axis On-Ice + Individual Game Score breakdown · ${g.away} ${g.aXg} xG vs ${g.home} ${g.hXg} xG`,
+        `Shared-axis On-Ice + Individual Game Score · ${g.away} ${g.aXg} xG vs ${g.home} ${g.hXg} xG`,
         `${g.aScore} — ${g.hScore}`, `${g.status || "FINAL"} · ${g.date}`, [g.away, g.home], theme, isLive)
         + `<div class="body">
             <div class="split-top-bar">
@@ -3170,8 +3250,8 @@
               <span style="font-size:10.4px;font-weight:900;color:#111317;">Total GS <b style="color:${hTotGs>=0?W.green:W.red};">${hTotGs>=0?"+":""}${hTotGs.toFixed(1)}</b> ${tmChip(g.home, 18)}</span>
             </div>
             <div class="grid-2">
-              <div class="panel fill" style="border-top:3px solid ${ac};gap:4px;"><div class="ph"><span class="ph-l">${tmChip(g.away, 18)} AWAY ROSTER (${aList.length})</span><span>${g.aXg} xG · ${g.dtwAway.toFixed(0)}% DTW</span></div>${makeSplit(aList)}</div>
-              <div class="panel fill" style="border-top:3px solid ${hc};gap:4px;"><div class="ph"><span class="ph-l">${tmChip(g.home, 18)} HOME ROSTER (${hList.length})</span><span>${g.hXg} xG · ${g.dtwHome.toFixed(0)}% DTW</span></div>${makeSplit(hList)}</div>
+              <div class="panel fill" style="border-top:3px solid ${ac};gap:3px;"><div class="ph"><span class="ph-l">${tmChip(g.away, 18)} AWAY ROSTER (${aList.length})</span><span>${g.aXg} xG · ${g.dtwAway.toFixed(0)}% DTW</span></div>${makeSplit(aList)}</div>
+              <div class="panel fill" style="border-top:3px solid ${hc};gap:3px;"><div class="ph"><span class="ph-l">${tmChip(g.home, 18)} HOME ROSTER (${hList.length})</span><span>${g.hXg} xG · ${g.dtwHome.toFixed(0)}% DTW</span></div>${makeSplit(hList)}</div>
             </div>
           </div>`
         + footerHtml(`Full Rosters Split Impact · ${g.away} @ ${g.home} (${g.date})`, theme);
@@ -3381,28 +3461,54 @@
     }
 
     /* ================= EPURATED HEADER & FOOTER ================= */
-    function headerHtml(title, sub, kpiVal, kpiLbl, logoTeams = [], theme = { mode: "league" }, isLive = false) {
+function headerHtml(title, sub, kpiVal, kpiLbl, logoTeams = [], theme = { mode: "league" }, isLive = false) {
       const sm = title.length > 44 ? " sm" : "";
       const validLogos = (logoTeams || []).filter(Boolean);
       const th = resolveCardTheme(theme);
+      const liveTag = isLive ? `<span class="live-pill">● LIVE</span>` : "";
 
-      let wmHtml = "";
-      if (th.mode === "team" && th.team) {
-        wmHtml = `<img class="hdr-wm" src="assets/logos/${esc(th.team)}_dark.svg" width="160" height="160" style="right:155px;opacity:0.13;" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(th.team)}.svg';}else{this.remove();}"/>`;
-      } else if (th.mode === "matchup" && th.away && th.home) {
-        wmHtml = `<img class="hdr-wm" src="assets/logos/${esc(th.away)}_dark.svg" width="136" height="136" style="right:285px;opacity:0.10;" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(th.away)}.svg';}else{this.remove();}"/>`
-               + `<img class="hdr-wm" src="assets/logos/${esc(th.home)}_dark.svg" width="136" height="136" style="right:140px;opacity:0.10;" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(th.home)}.svg';}else{this.remove();}"/>`;
+      if (th.mode === "matchup" && validLogos.length === 2) {
+        const [awayAb, homeAb] = validLogos;
+        const kpiStr = String(kpiVal || "");
+        const hasScore = kpiStr.includes("—");
+        const [scA, scH] = hasScore ? kpiStr.split("—").map(s => s.trim()) : ["", ""];
+        const cleanTitle = String(title || "").replace(new RegExp(`^${awayAb}\\s*@\\s*${homeAb}\\s*·\\s*`, "i"), "");
+        const metaPill = hasScore ? kpiLbl : `${kpiStr}${kpiLbl ? " · " + kpiLbl : ""}`;
+
+        return `<div class="hdr-wrap">
+          <div class="hdr hdr-matchup" style="background:${th.hdrBg};">
+            <div class="hdr-m-team away">
+              ${hdrLogoFree(awayAb, 48)}
+              <div class="hdr-m-id">
+                <span class="hdr-m-code">${esc(awayAb)}</span>
+                <span class="hdr-m-role">AWAY</span>
+              </div>
+              ${hasScore ? `<span class="hdr-m-score">${esc(scA)}</span>` : ""}
+            </div>
+            <div class="hdr-m-center">
+              <div class="h-title">${liveTag}${esc(cleanTitle)}</div>
+              <div class="h-sub">${esc(sub)}</div>
+              <span class="hdr-m-pill">${esc(metaPill)}</span>
+            </div>
+            <div class="hdr-m-team home">
+              ${hasScore ? `<span class="hdr-m-score">${esc(scH)}</span>` : ""}
+              <div class="hdr-m-id right">
+                <span class="hdr-m-code">${esc(homeAb)}</span>
+                <span class="hdr-m-role">HOME</span>
+              </div>
+              ${hdrLogoFree(homeAb, 48)}
+            </div>
+          </div>
+          <div class="hdr-stripe" style="background:${th.stripe};"></div>
+        </div>`;
       }
 
-      const logosHtml = validLogos.length === 2
-        ? `<div class="hdr-logos">${hdrLogoFree(validLogos[0], 44)}<span class="hdr-logo-sep">@</span>${hdrLogoFree(validLogos[1], 44)}</div>`
-        : (validLogos.length === 1 ? `<div class="hdr-logos">${hdrLogoFree(validLogos[0], 48)}</div>` : "");
-
-      const liveTag = isLive ? `<span class="live-pill">● LIVE</span>` : "";
+      const logosHtml = validLogos.length === 1
+        ? `<div class="hdr-logos">${hdrLogoFree(validLogos[0], 50)}</div>`
+        : "";
 
       return `<div class="hdr-wrap">
         <div class="hdr" style="background:${th.hdrBg};">
-          ${wmHtml}
           <div class="hdr-left">
             ${logosHtml}
             <div style="min-width:0;flex:1;">
@@ -3414,7 +3520,7 @@
         </div>
         <div class="hdr-stripe" style="background:${th.stripe};"></div>
       </div>`;
-    }
+    }    
 
     function footerHtml(modName, theme = { mode: "league" }) {
       const upd = (DB.meta && DB.meta.updated_utc || "").slice(0, 10);
