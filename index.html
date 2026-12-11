@@ -1456,7 +1456,7 @@
       const d1Code = isEast ? "A" : "C", d2Code = isEast ? "M" : "P";
       const d1Name = isEast ? "ATLANTIC DIVISION (TOP 3)" : "CENTRAL DIVISION (TOP 3)";
       const d2Name = isEast ? "METROPOLITAN DIVISION (TOP 3)" : "PACIFIC DIVISION (TOP 3)";
-      const byStand = (a, b) => (b.pts - a.pts) || (b.projPts - a.projPts);
+      const byStand = (a, b) => (b.pts - a.pts) || (a.gp - b.gp) || (b.projPts - a.projPts);
 
       const d1All = all.filter(x => x.div === d1Code).sort(byStand);
       const d2All = all.filter(x => x.div === d2Code).sort(byStand);
@@ -1466,29 +1466,36 @@
       const cutPts = wcPool[1] ? wcPool[1].pts : 0;
       const chasePts = wcPool[2] ? wcPool[2].pts : cutPts;
 
-      const divTbl = (rows) => `<div class="tbl-wrap"><table>
+      const poColor = (pct) => pct >= 90 ? "#059669" : (pct >= 65 ? "#0D9488" : (pct >= 30 ? "#2563EB" : "#DC2626"));
+      const sosColor = (rk) => rk <= 10 ? "#DC2626" : (rk >= 23 ? "#059669" : "#6B7280");
+      const cupHtml = (v) => v >= 8
+        ? `<span class="cup-pill">${v.toFixed(1)}%</span>`
+        : `<span style="color:${v >= 4 ? "#D97706" : "#6B7280"};font-weight:${v >= 4 ? 900 : 700};">${v.toFixed(1)}%</span>`;
+
+      const divTbl = (rows) => `<div class="tbl-wrap"><table class="po-tbl">
         <thead><tr>
-          <th>#</th><th>TEAM</th><th class="num">REC</th><th class="num">PTS</th>
+          <th>SEED</th><th>TEAM</th><th class="num">REC</th><th class="num">PTS</th>
           <th class="num">PROJ</th><th class="num">PLAYOFFS</th><th class="num">DIV %</th><th class="num">CUP %</th>
         </tr></thead>
         <tbody>
           ${rows.map((t, i) => {
-            const poCol = t.poPct >= 75 ? W.green : (t.poPct >= 40 ? W.blue : W.red);
-            return `<tr>
-              <td style="color:${W.green};font-weight:900;">${t.div}${i + 1}</td>
-              <td>${tmChip(t.t, 20)} <span style="font-size:9.5px;color:#4B5563;margin-left:3px;">${esc(t.name.split(" ").slice(-1)[0])}</span></td>
+            const col = poColor(t.poPct);
+            const seedCls = i === 0 ? "d1" : "d23";
+            return `<tr class="${(t.poPct >= 25 && t.poPct <= 75) ? "po-bubble" : ""}">
+              <td><span class="po-seed ${seedCls}">${esc(t.div)}${i + 1}</span></td>
+              <td>${tmChip(t.t, 19)} <span style="font-size:9.3px;color:#4B5563;margin-left:3px;">${esc(t.name.split(" ").slice(-1)[0])}</span></td>
               <td class="num" style="color:#374151;">${esc(t.rec)}</td>
               <td class="num"><b>${t.pts}</b></td>
-              <td class="num">${t.projPts.toFixed(1)}</td>
-              <td class="num" style="color:${poCol};font-weight:900;">${t.poPct.toFixed(0)}%</td>
+              <td class="num" style="color:#374151;">${t.projPts.toFixed(1)}</td>
+              <td class="num" style="color:${col};font-weight:900;">${t.poPct.toFixed(0)}%</td>
               <td class="num" style="color:#4B5563;">${t.divPct.toFixed(0)}%</td>
-              <td class="num" style="color:${t.cupPct>=6?W.yellowOrange:"#6B7280"};font-weight:900;">${t.cupPct.toFixed(1)}%</td>
+              <td class="num">${cupHtml(t.cupPct)}</td>
             </tr>`;
           }).join("")}
         </tbody>
       </table></div>`;
 
-      const wcTbl = `<div class="tbl-wrap"><table class="spacious">
+      const wcTbl = `<div class="tbl-wrap"><table class="spacious po-tbl">
         <thead><tr>
           <th>SLOT</th><th>FRANCHISE</th><th>DIV</th><th class="num">GP</th><th class="num">REC</th>
           <th class="num">PTS</th><th class="num">VS CUT</th><th class="num">PROJ (P10-90)</th>
@@ -1496,41 +1503,42 @@
         </tr></thead>
         <tbody>
           ${wcPool.map((t, i) => {
-            const isCut = (i === 1);
-            const poCol = t.poPct >= 75 ? W.green : (t.poPct >= 40 ? W.blue : W.red);
+            const cls = [i === 1 ? "po-cut" : "", (t.poPct >= 25 && t.poPct <= 75) ? "po-bubble" : ""].filter(Boolean).join(" ");
+            const col = poColor(t.poPct);
+            const bw = t.poPct > 0 ? Math.max(3, t.poPct) : 0;
             const slotLbl = i === 0 ? "WC1" : (i === 1 ? "WC2" : `#${i + 1}`);
-            const slotCol = i < 2 ? W.green : "#6B7280";
+            const slotCls = i < 2 ? "wc" : "out";
             const diff = i < 2 ? (t.pts - chasePts) : (t.pts - cutPts);
             const diffTxt = diff > 0 ? `+${diff}` : (diff === 0 ? "EVEN" : `${diff}`);
-            const diffCol = i < 2 ? W.green : (diff >= -3 ? W.yellowOrange : W.red);
-            return `<tr ${isCut ? `style="border-bottom:2.5px dashed ${W.green};"` : ""}>
-              <td style="color:${slotCol};font-weight:900;">${slotLbl}</td>
-              <td>${tmChip(t.t, 21, false)} <b style="margin-left:5px;">${esc(t.name)}</b></td>
-              <td style="color:#6B7280;">${esc(t.div)}</td>
+            const diffCol = i < 2 ? (diff > 0 ? "#059669" : "#2563EB") : (diff >= -3 ? "#D97706" : "#DC2626");
+            return `<tr class="${cls}">
+              <td><span class="po-seed ${slotCls}">${slotLbl}</span></td>
+              <td>${tmChip(t.t, 20, false)} <b style="margin-left:5px;">${esc(t.name)}</b></td>
+              <td><span class="po-seed out" style="min-width:19px;">${esc(t.div)}</span></td>
               <td class="num" style="color:#4B5563;">${t.gp}</td>
               <td class="num" style="color:#374151;">${esc(t.rec)}</td>
               <td class="num"><b>${t.pts}</b></td>
               <td class="num" style="color:${diffCol};font-weight:900;">${diffTxt}</td>
               <td class="num"><b>${t.projPts.toFixed(1)}</b> <span style="font-size:9px;color:#6B7280;">(${t.ptsP10}-${t.ptsP90})</span></td>
-              <td class="num" style="width:136px;">
+              <td class="num" style="width:142px;">
                 <div style="display:flex;align-items:center;gap:7px;justify-content:flex-end;">
-                  <div class="bar-tr" style="width:66px;"><div class="bar-fl" style="width:${t.poPct}%;background:${poCol};"></div></div>
-                  <span style="color:${poCol};min-width:36px;font-weight:900;">${t.poPct.toFixed(0)}%</span>
+                  <div class="po-bar-tr" style="width:70px;"><div class="po-bar-mid"></div><div class="po-bar-fl" style="width:${bw}%;background:${col};"></div></div>
+                  <span style="color:${col};min-width:36px;font-weight:900;">${t.poPct.toFixed(0)}%</span>
                 </div>
               </td>
-              <td class="num" style="color:${t.cupPct>=6?W.yellowOrange:"#6B7280"};font-weight:900;">${t.cupPct.toFixed(1)}%</td>
-              <td class="num" style="color:${t.sosRank<=8?W.redOrange:(t.sosRank>=25?W.green:"#6B7280")};font-weight:800;">#${t.sosRank}</td>
+              <td class="num">${cupHtml(t.cupPct)}</td>
+              <td class="num"><span class="sos-badge" style="color:${sosColor(t.sosRank)};">#${t.sosRank}</span></td>
             </tr>`;
           }).join("")}
         </tbody>
       </table></div>`;
 
-      return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;flex:0.56;min-height:0;">
-          <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>${d1Name}</span><span>AUTO-QUALIFIERS</span></div>${divTbl(d1Top3)}</div>
-          <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>${d2Name}</span><span>AUTO-QUALIFIERS</span></div>${divTbl(d2Top3)}</div>
+      return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:0.54;min-height:0;">
+          <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot" style="background:#059669;"></i>${d1Name}</span><span>CURRENT TOP 3 · TODAY</span></div>${divTbl(d1Top3)}</div>
+          <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot" style="background:#2563EB;"></i>${d2Name}</span><span>CURRENT TOP 3 · TODAY</span></div>${divTbl(d2Top3)}</div>
         </div>
-        <div class="panel" style="flex:1.44;min-height:0;">
-          <div class="ph"><span class="ph-l"><i class="dot"></i>${isEast?"EASTERN":"WESTERN"} WILD CARD RACE (10 TEAMS)</span><span>TOP 2 QUALIFY · DASHED = PLAYOFF CUT</span></div>
+        <div class="panel" style="flex:1.46;min-height:0;">
+          <div class="ph"><span class="ph-l"><i class="dot"></i>${isEast?"EASTERN":"WESTERN"} WILD CARD RACE (10 TEAMS)</span><span>CURRENT STANDINGS · TOP 2 QUALIFY · SOS <b style="color:#DC2626;">HARD</b>/<b style="color:#059669;">EASY</b></span></div>
           ${wcTbl}
         </div>`;
     }
@@ -1805,9 +1813,9 @@
       } else if (isWc) {
         const isE = (PO_FILTER === "WC_E");
         title = `${isE ? "EASTERN" : "WESTERN"} CONFERENCE — WILD CARD STANDINGS & ODDS`;
-        sub = "Official NHL Playoff format (Top 3 per Division + 2 Wild Cards) · 10,000 Monte Carlo Simulations";
+        sub = "Current NHL Standings Today (Top 3 per Division + 2 Wild Cards) vs 10,000 Monte Carlo Projections";
         kpiV = isE ? "EAST WC" : "WEST WC";
-        kpiL = "8 PLAYOFF SPOTS · 84 GP";
+        kpiL = "TODAY'S STANDINGS · 8 SPOTS";
         body = execRibbon + renderWildCardConf(all, isE ? "E" : "W");
       } else {
         let rows = all.slice();
