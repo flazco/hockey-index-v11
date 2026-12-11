@@ -1093,37 +1093,62 @@
 
     async function loadPostgameCard(gid, dateStr) {
       PG_GID = Number(gid);
-      const liveHit = ((DB.live && DB.live.games) || []).find(c => Number(c.gid) === PG_GID);
-      if (PG_MODE === "live" || liveHit) {
-        PG_CURRENT_CARD = liveHit || ((DB.live && DB.live.games) || [])[0] || null;
-        if (PG_CURRENT_CARD) {
-          if (TAB === "pg") { renderControls(); render(); }
-          return;
-        }
+      const liveGames = (DB.live && DB.live.games) || [];
+      const liveHit = liveGames.find(c => Number(c.gid) === PG_GID) || null;
+      const isActivelyLive = liveHit && (liveHit.state === "LIVE" || liveHit.state === "CRIT");
+
+      // 1. Match réellement en direct -> priorité absolue au flux temps réel
+      if (isActivelyLive) {
+        PG_CURRENT_CARD = liveHit;
+        if (TAB === "pg") { renderControls(); render(); }
+        return;
       }
+
+      // 2. Déterminer la date du match
+      if (!dateStr && liveHit && liveHit.date) dateStr = liveHit.date;
       if (!dateStr) {
-        const hit = getPgIndexGames().find(x => x.gid === PG_GID);
+        const hit = getPgIndexGames().find(x => Number(x.gid) === PG_GID);
         dateStr = hit ? hit.date : "";
       }
-      if (!dateStr) return;
 
-      if (!PG_DATE_CACHE[dateStr] && DB.postgame && DB.postgame.date === dateStr) {
-        PG_DATE_CACHE[dateStr] = DB.postgame.games || [];
+      // 3. Charger l'archive officielle (contient les stints 5v5 complets + Top 5v5 Line/Pair)
+      let archHit = null;
+      if (dateStr) {
+        if (!PG_DATE_CACHE[dateStr] && DB.postgame && DB.postgame.date === dateStr) {
+          PG_DATE_CACHE[dateStr] = DB.postgame.games || [];
+        }
+        if (!PG_DATE_CACHE[dateStr]) {
+          setSt(`Loading archive ${dateStr}...`);
+          try {
+            const r = await fetch(`data/postgame/${dateStr}.json?v=${Date.now()}`);
+            if (r.ok) {
+              const d = await r.json();
+              PG_DATE_CACHE[dateStr] = d.games || [];
+            }
+          } catch (e) {}
+        }
+        const list = PG_DATE_CACHE[dateStr] || [];
+        archHit = list.find(c => Number(c.gid) === PG_GID) || null;
       }
-      if (!PG_DATE_CACHE[dateStr]) {
-        setSt(`Loading archive ${dateStr}...`);
-        try {
-          const r = await fetch(`data/postgame/${dateStr}.json?v=${Date.now()}`);
-          if (r.ok) {
-            const d = await r.json();
-            PG_DATE_CACHE[dateStr] = d.games || [];
-          }
-        } catch (e) {}
+
+      // 4. Priorité à l'archive complète, sinon repli sur liveHit (match fini ce soir avant le run matinal)
+      if (archHit && (archHit.shiftsReady || !liveHit || !liveHit.shiftsReady)) {
+        PG_CURRENT_CARD = archHit;
+      } else if (liveHit) {
+        PG_CURRENT_CARD = liveHit;
+      } else if (PG_MODE === "live" && liveGames.length) {
+        PG_CURRENT_CARD = liveGames[0];
+      } else if (dateStr && PG_DATE_CACHE[dateStr] && PG_DATE_CACHE[dateStr].length) {
+        PG_CURRENT_CARD = PG_DATE_CACHE[dateStr][0];
+      } else {
+        PG_CURRENT_CARD = null;
       }
-      const list = PG_DATE_CACHE[dateStr] || [];
-      PG_CURRENT_CARD = list.find(c => Number(c.gid) === PG_GID) || list[0] || null;
+
       if (TAB === "pg") { renderControls(); render(); }
-      if (PG_CURRENT_CARD) setSt(`Loaded ${PG_CURRENT_CARD.away} @ ${PG_CURRENT_CARD.home} (${dateStr}) ✓`);
+      if (PG_CURRENT_CARD) {
+        const tag = PG_CURRENT_CARD.shiftsReady ? "5v5 Full" : "Live/Box";
+        setSt(`Loaded ${PG_CURRENT_CARD.away} @ ${PG_CURRENT_CARD.home} (${PG_CURRENT_CARD.date || dateStr}) · ${tag} ✓`);
+      }
     }
 
     function onPgFilterChange() {
@@ -1693,8 +1718,9 @@
                 ${tagHtml}
                 <span class="lev-swing">${isMarquee ? "★ " : ""}${g.totalLeverage.toFixed(1)}% SWING</span>
               </div>
-            </div>
-            <div class="lev-side away" style="width:${sp.toFixed(1)}%;">
+           </div>
+            <div class="lev-hero">
+              <div class="lev-side away" style="width:${sp.toFixed(1)}%;">
                 <div class="lev-tm-code${darkA}" style="color:${txtA};">${esc(g.away)}</div>
                 <div class="lev-pct${aFav ? "" : " underdog"}${darkA}" style="color:${txtA};">${formatOdd(g.aWinPct, LEV_ODDS)}</div>
               </div>
