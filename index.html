@@ -513,39 +513,41 @@
     /* FULL ROSTER IMPACT ROWS */
     .roster-list { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
     .r-row {
-      display: grid; grid-template-columns: 205px 50px 56px 52px 76px 46px 1fr 56px;
-      align-items: center; gap: 7px; padding: 2px 8px; border-bottom: 1px solid #ECEEF2; font-size: 10.4px;
-      border-radius: 4px;
+      display: grid; grid-template-columns: 205px 50px 56px 52px 76px 46px 1fr 58px;
+      align-items: center; gap: 7px; padding: 0 8px; border-bottom: 1px solid #ECEEF2; font-size: 10.4px;
     }
-    .r-row.no5 { grid-template-columns: 225px 56px 64px 60px 1fr 58px; }
-    .r-row:nth-child(even):not(.hdr-row):not(.gk-row) { background: #FAFAFB; }
+    .r-row.no5 { grid-template-columns: 224px 54px 62px 58px 1fr 60px; }
+    .r-row.no-toi { grid-template-columns: 242px 66px 62px 1fr 60px; }
+    .r-row:nth-child(even):not(.hdr-row):not(.gk-row) { background: #FAFAFC; }
     .r-row.gk-row { background: linear-gradient(90deg, #FFFBEB 0%, #FFFFFF 70%); border-bottom: 1.5px solid #FDE68A; }
     .r-row.hdr-row {
       background: var(--sub-bg); border-bottom: 1.5px solid #D1D5DB; font-size: 8.2px; font-weight: 900;
       color: var(--mut); padding: 5px 8px; letter-spacing: 0.45px; flex-shrink: 0; border-radius: 5px 5px 0 0;
     }
     .r-row:last-child { border-bottom: none; }
-    .r-row.pos-sep { border-top: 1.5px dashed #9CA3AF; padding-top: 4px; }
-    .pos-tag.pos-d { background: #EFF6FF; color: var(--c-blue); }
+    .pos-tag.pos-d { background: #EFF6FF; color: #2563EB; }
     .pos-tag.pos-g { background: #FEF3C7; color: #92400E; }
-    .gs-leg { display: inline-flex; align-items: center; gap: 9px; font-size: 8.2px; font-weight: 800; color: var(--steel); }
+    .gs-leg { display: inline-flex; align-items: center; gap: 10px; font-size: 8.2px; font-weight: 800; color: var(--steel); }
     .gs-leg-i { display: inline-flex; align-items: center; gap: 4px; }
     .gs-leg-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+    .gs-leg-net { width: 7px; height: 7px; border-radius: 50%; background: #111317; border: 1.5px solid #FFFFFF; box-shadow: 0 0 0 1px #111317; display: inline-block; }
     .gs-scale-hdr { position: relative; height: 14px; }
     .gs-scale-lbl {
       position: absolute; top: 1px; transform: translateX(-50%);
       font-size: 7.8px; font-weight: 900; color: var(--mut);
     }
-    .split-row {
-      display: grid; grid-template-columns: 158px 46px 40px 1fr 46px;
-      align-items: center; gap: 6px; padding: 2px 3px; border-bottom: 1px solid #ECEEF2; font-size: 9.8px;
+    .gs-axis { position: relative; align-self: stretch; min-height: 20px; background: transparent; overflow: hidden; }
+    .gs-neg-zone { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(220,38,38,0.08); z-index: 0; }
+    .gs-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: #E5E7EB; z-index: 1; }
+    .gs-zero { position: absolute; top: 0; bottom: 0; width: 1.5px; background: #374151; z-index: 3; }
+    .gs-bar { position: absolute; top: 50%; margin-top: -5px; height: 10px; border-radius: 2px; z-index: 2; }
+    .gs-net-dot {
+      position: absolute; top: 50%; width: 8px; height: 8px; margin-top: -4px; margin-left: -4px;
+      border-radius: 50%; border: 1.5px solid #FFFFFF; box-shadow: 0 0 0 1px rgba(17,19,23,0.42); z-index: 4;
     }
-    .split-row:last-child { border-bottom: none; }
-    .gs-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(156,163,175,0.42); z-index: 1; }
-    .gs-axis { position: relative; height: 14px; background: #F3F4F6; border-radius: 4px; overflow: hidden; border: 1px solid #E5E7EB; }
-    .gs-neg-zone { position: absolute; left: 0; top: 0; bottom: 0; background: #FCEEEE; z-index: 0; }
-    .gs-zero { position: absolute; top: 0; bottom: 0; width: 1.5px; background: #1F2937; z-index: 3; }
-    .gs-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; z-index: 2; }
+    .gs-tot { display: inline-block; padding: 1px 5px; border-radius: 4px; font-weight: 900; line-height: 1.25; }
+    .gs-tot.hi { background: #ECFDF5; }
+    .gs-tot.lo { background: #FEF2F2; }
 
     .unit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex-shrink: 0; }
     .unit-box {
@@ -566,12 +568,17 @@
       align-items: center; gap: 6px; padding: 2px 5px; border-bottom: 1px solid #ECEEF2; font-size: 9.8px;
       border-radius: 3px;
     }
-    .split-row.no-toi { grid-template-columns: 170px 44px 1fr 48px; }
-    .split-row:nth-child(even):not(.hdr-row):not(.gk-row) { background: #FAFAFB; }
+    .split-row {
+      display: grid; grid-template-columns: 164px 38px 36px 1fr 46px;
+      align-items: center; gap: 5px; padding: 0 5px; border-bottom: 1px solid #ECEEF2; font-size: 9.5px;
+      line-height: 1.2;
+    }
+    .split-row.no-toi { grid-template-columns: 176px 40px 1fr 48px; }
+    .split-row:nth-child(even):not(.hdr-row):not(.gk-row) { background: #FAFAFC; }
     .split-row.gk-row { background: linear-gradient(90deg, #FFFBEB 0%, #FFFFFF 75%); border-bottom: 1.5px solid #FDE68A; }
     .split-row.hdr-row {
-      background: var(--sub-bg); border-bottom: 1.5px solid #D1D5DB; font-size: 7.8px; font-weight: 900;
-      color: var(--mut); padding: 4px 5px; letter-spacing: 0.4px; flex-shrink: 0;
+      background: var(--sub-bg); border-bottom: 1.5px solid #D1D5DB; font-size: 7.7px; font-weight: 900;
+      color: var(--mut); padding: 4px 5px; letter-spacing: 0.35px; flex-shrink: 0;
     }
     .split-top-bar {
       background: var(--white); border: 1px solid var(--bd); border-radius: 9px;
@@ -586,9 +593,9 @@
       border-left: 3px solid var(--noir); background: #F1F5F9; color: var(--ink);
     }
     .r-grp-hdr:first-child { margin-top: 0; }
-    .r-grp-hdr.grp-f { background: #F1F5F9; border-left-color: var(--c-blue-green); }
-    .r-grp-hdr.grp-d { background: #EFF6FF; border-left-color: var(--c-blue-violet); }
-    .r-grp-hdr.grp-g { background: #FFFBEB; border-left-color: var(--c-yellow-orange); }
+    .r-grp-hdr.grp-f { background: #F1F5F9; border-left-color: #059669; }
+    .r-grp-hdr.grp-d { background: #EFF6FF; border-left-color: #2563EB; }
+    .r-grp-hdr.grp-g { background: #FFFBEB; border-left-color: #D97706; }
     .r-grp-meta { font-size: 7.8px; font-weight: 800; color: var(--steel); letter-spacing: 0.25px; }
     .gk-tag {
       display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 7.4px;
@@ -2465,23 +2472,34 @@
     }
 
     /* ================= 3. POST-GAME & LIVE MODULE (5 SUB-VIEWS) ================= */
-    function renderGsBarAxis(p, zero, posScale, negScale, ticksHtml = "") {
+    function renderGsBarAxis(p, zero, unitScale, ticksHtml = "") {
+      const C_OFF = "#059669", C_OFF_N = "rgba(5,150,105,0.55)";
+      const C_DEF = "#2563EB", C_DEF_N = "rgba(37,99,235,0.55)";
+      const C_GK  = "#D97706", C_GK_N  = "rgba(217,119,6,0.60)";
       let bars = "";
+
       if (p.pos === "G") {
-        const w = p.gs >= 0 ? Math.min(96 - zero, p.gs * posScale) : Math.min(zero - 2, -p.gs * negScale);
+        const w = p.gs >= 0 ? Math.min(97 - zero, p.gs * unitScale) : Math.min(zero - 3, -p.gs * unitScale);
         const l = p.gs >= 0 ? zero : (zero - w);
-        bars = `<div class="gs-bar" style="left:${l}%;width:${w}%;background:${W.yellowOrange};"></div>`;
+        bars = `<div class="gs-bar" style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%;background:${p.gs>=0?C_GK:C_GK_N};"></div>`;
       } else {
-        const wOffPos = p.gsOff > 0 ? Math.min(96 - zero, p.gsOff * posScale) : 0;
-        const wOffNeg = p.gsOff < 0 ? Math.min(zero - 2, -p.gsOff * negScale) : 0;
-        const wDefPos = p.gsDef > 0 ? Math.min(96 - zero - wOffPos, p.gsDef * posScale) : 0;
-        const wDefNeg = p.gsDef < 0 ? Math.min(zero - 2 - wOffNeg, -p.gsDef * negScale) : 0;
-        if (wOffPos > 0) bars += `<div class="gs-bar" style="left:${zero}%;width:${wOffPos}%;background:${W.blueGreen};"></div>`;
-        if (wDefPos > 0) bars += `<div class="gs-bar" style="left:${zero + wOffPos}%;width:${wDefPos}%;background:${W.blueViolet};"></div>`;
-        if (wOffNeg > 0) bars += `<div class="gs-bar" style="left:${zero - wOffNeg}%;width:${wOffNeg}%;background:${W.blueGreen};"></div>`;
-        if (wDefNeg > 0) bars += `<div class="gs-bar" style="left:${zero - wOffNeg - wDefNeg}%;width:${wDefNeg}%;background:${W.blueViolet};"></div>`;
+        const wOffPos = p.gsOff > 0 ? Math.min(97 - zero, p.gsOff * unitScale) : 0;
+        const wDefPos = p.gsDef > 0 ? Math.min(97 - zero - wOffPos, p.gsDef * unitScale) : 0;
+        const wOffNeg = p.gsOff < 0 ? Math.min(zero - 3, -p.gsOff * unitScale) : 0;
+        const wDefNeg = p.gsDef < 0 ? Math.min(zero - 3 - wOffNeg, -p.gsDef * unitScale) : 0;
+        if (wOffPos > 0) bars += `<div class="gs-bar" style="left:${zero.toFixed(2)}%;width:${wOffPos.toFixed(2)}%;background:${C_OFF};"></div>`;
+        if (wDefPos > 0) bars += `<div class="gs-bar" style="left:${(zero + wOffPos).toFixed(2)}%;width:${wDefPos.toFixed(2)}%;background:${C_DEF};${wOffPos>0?"box-shadow:inset 1px 0 0 #FFFFFF;":""}"></div>`;
+        if (wOffNeg > 0) bars += `<div class="gs-bar" style="left:${(zero - wOffNeg).toFixed(2)}%;width:${wOffNeg.toFixed(2)}%;background:${C_OFF_N};"></div>`;
+        if (wDefNeg > 0) bars += `<div class="gs-bar" style="left:${(zero - wOffNeg - wDefNeg).toFixed(2)}%;width:${wDefNeg.toFixed(2)}%;background:${C_DEF_N};${wOffNeg>0?"box-shadow:inset -1px 0 0 #FFFFFF;":""}"></div>`;
       }
-      return `<div class="gs-axis"><div class="gs-neg-zone" style="width:${zero}%;"></div>${ticksHtml}<div class="gs-zero" style="left:${zero}%;"></div>${bars}</div>`;
+
+      const netLeft = Math.max(3, Math.min(97, zero + p.gs * unitScale));
+      const dotCol = p.gs < 0 ? "#DC2626" : (p.pos === "G" ? C_GK : C_OFF);
+      const netDot = Math.abs(p.gs) >= 0.04
+        ? `<div class="gs-net-dot" style="left:${netLeft.toFixed(2)}%;background:${dotCol};"></div>`
+        : "";
+
+      return `<div class="gs-axis"><div class="gs-neg-zone" style="width:${zero.toFixed(2)}%;"></div>${ticksHtml}<div class="gs-zero" style="left:${zero.toFixed(2)}%;"></div>${bars}${netDot}</div>`;
     }
 
     function fmtGameClock(m) {
@@ -3047,6 +3065,36 @@
           : `Off ${off>=0?"+":""}${off.toFixed(1)} · Def ${def>=0?"+":""}${def.toFixed(1)} · Total ${tot>=0?"+":""}${tot.toFixed(1)}`;
       };
 
+     const calcUniformAxis = (list) => {
+        const posExt = list.map(p => p.pos === "G"
+          ? Math.max(0, Number(p.gs || 0))
+          : Math.max(0, Number(p.gs || 0), (p.gsOff > 0 ? p.gsOff : 0) + (p.gsDef > 0 ? p.gsDef : 0)));
+        const negExt = list.map(p => p.pos === "G"
+          ? Math.max(0, -Number(p.gs || 0))
+          : Math.max(0, -Number(p.gs || 0), (p.gsOff < 0 ? -p.gsOff : 0) + (p.gsDef < 0 ? -p.gsDef : 0)));
+        const maxPos = Math.max(2.1, ...posExt) * 1.07;
+        const maxNeg = Math.max(1.12, ...negExt) * 1.12;
+        const unitScale = 92 / (maxPos + maxNeg);
+        const zero = 4 + maxNeg * unitScale;
+        const ticks = [-3, -2, -1, 0, 1, 2, 3, 4, 5]
+          .map(v => ({ v, left: zero + v * unitScale }))
+          .filter(t => t.left >= 4 && t.left <= 96);
+        const ticksHtml = ticks.filter(t => t.v !== 0)
+          .map(t => `<div class="gs-tick" style="left:${t.left.toFixed(2)}%;"></div>`).join("");
+        const scaleHdrHtml = `<div class="gs-scale-hdr">${ticks.map(t =>
+          `<span class="gs-scale-lbl" style="left:${t.left.toFixed(2)}%;${t.v===0?"color:#111317;":""}">${t.v>0?"+"+t.v:t.v}</span>`
+        ).join("")}</div>`;
+        return { zero, unitScale, ticksHtml, scaleHdrHtml };
+      };
+
+      const rosterLegHtml = `<span class="gs-leg">
+        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:#059669;"></i>Offense</span>
+        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:#2563EB;"></i>Defense</span>
+        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:#D97706;"></i>Goalie</span>
+        <span class="gs-leg-i"><i class="gs-leg-net"></i>Net GS</span>
+        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:rgba(220,38,38,0.14);border:1px solid #FCA5A5;"></i>Negative</span>
+      </span>`;
+
       // --- SUB-VIEWS 2 & 3 : FULL TEAM GAME SCORE IMPACT ---
       if (PG_SUB === "away" || PG_SUB === "home") {
         const isHome = (PG_SUB === "home");
@@ -3060,28 +3108,13 @@
         const has5v5 = rosterList.some(p => p.pos !== "G" && Number(p.toi5 || 0) > 0);
         const hasSkToi = rosterList.some(p => p.pos !== "G" && ((p.toiTot && p.toiTot !== "—" && p.toiTot !== "00:00") || Number(p.toi5 || 0) > 0));
         const rowLayoutCls = has5v5 ? "" : (hasSkToi ? " no5" : " no-toi");
-
-        const maxPos = Math.max(2.2, ...rosterList.map(p => Math.max(p.gs, p.gsOff, 0)));
-        const maxNeg = Math.max(0.8, ...rosterList.map(p => Math.max(-p.gs, -p.gsDef, 0)));
-        const zero = Math.round(Math.max(16, Math.min(34, (maxNeg / (maxPos + maxNeg)) * 88)));
-        const posScale = (95 - zero) / maxPos;
-        const negScale = (zero - 4) / maxNeg;
-
-        const tickVals = [-3, -2, -1, 0, 1, 2, 3, 4, 5].map(v => ({
-          v,
-          left: v >= 0 ? (zero + v * posScale) : (zero + v * negScale)
-        })).filter(t => t.left >= 4 && t.left <= 96);
-
-        const ticksHtml = tickVals.filter(t => t.v !== 0)
-          .map(t => `<div class="gs-tick" style="left:${t.left.toFixed(1)}%;"></div>`).join("");
-        const scaleHdrHtml = `<div class="gs-scale-hdr">${tickVals.map(t =>
-          `<span class="gs-scale-lbl" style="left:${t.left.toFixed(1)}%;${t.v===0?"color:#111317;":""}">${t.v>0?"+"+t.v:t.v}</span>`
-        ).join("")}</div>`;
+        const { zero, unitScale, ticksHtml, scaleHdrHtml } = calcUniformAxis(rosterList);
 
         const renderFullRow = (p) => {
           const gkCls = p.pos === "G" ? " gk-row" : "";
           const posCls = p.pos === "G" ? " pos-g" : (p.pos === "D" ? " pos-d" : "");
-          const col = p.pos === "G" ? W.yellowOrange : (p.gs >= 0 ? W.green : W.red);
+          const col = p.gs < 0 ? "#DC2626" : (p.pos === "G" ? "#D97706" : "#059669");
+          const totPill = p.gs >= 1.5 ? " hi" : (p.gs <= -0.5 ? " lo" : "");
           const toiTxt = p.toiTot || (p.toi5 ? p.toi5.toFixed(1) + "m" : "—");
           const hasPts = (p.pts || 0) > 0 || (p.g || 0) > 0 || (p.a || 0) > 0;
           const stat3 = p.pos === "G"
@@ -3090,9 +3123,9 @@
           const stat4 = p.pos === "G" ? `${p.svPct ? p.svPct.toFixed(3) : "—"}` : `${(p.ixg||0).toFixed(2)}`;
           const stat5 = p.pos === "G" ? `GSAx ${p.gsax>=0?"+":""}${p.gsax}` : (p.toi5 > 0 ? `${p.oiXgf.toFixed(1)} / ${p.oiXga.toFixed(1)}` : "—");
           const stat6 = p.pos === "G" ? "—" : (p.oiGf != null ? `${p.oiGf}-${p.oiGa}` : "—");
-          const gfCol = (p.oiGf || 0) > (p.oiGa || 0) ? W.green : ((p.oiGf || 0) < (p.oiGa || 0) ? W.red : "#6B7280");
+          const gfCol = (p.oiGf || 0) > (p.oiGa || 0) ? "#059669" : ((p.oiGf || 0) < (p.oiGa || 0) ? "#DC2626" : "#6B7280");
           const gkMeta = p.pos === "G" && !has5v5
-            ? ` <span style="font-size:8.2px;color:${W.yellowOrange};font-weight:800;">(${!hasSkToi && p.toiTot ? p.toiTot + " · " : ""}${p.gsax>=0?"+":""}${p.gsax} GSAx)</span>`
+            ? ` <span style="font-size:8.2px;color:${p.gsax>=0?"#D97706":"#DC2626"};font-weight:800;">(${!hasSkToi && p.toiTot ? p.toiTot + " · " : ""}${p.gsax>=0?"+":""}${p.gsax} GSAx)</span>`
             : "";
           const gwgPill = (gwgInfo && gwgInfo.n === p.n) ? `<span class="gwg-tag">GWG</span>` : "";
 
@@ -3102,8 +3135,8 @@
             <div class="num">${stat3}</div>
             <div class="num" style="color:#374151;">${stat4}</div>
             ${has5v5 ? `<div class="num" style="font-size:9.5px;color:#4B5563;">${stat5}</div><div class="num" style="font-size:9.5px;color:${gfCol};font-weight:800;">${stat6}</div>` : ""}
-            ${renderGsBarAxis(p, zero, posScale, negScale, ticksHtml)}
-            <div class="num" style="font-weight:900;color:${col};font-size:11px;">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</div>
+            ${renderGsBarAxis(p, zero, unitScale, ticksHtml)}
+            <div class="num"><span class="gs-tot${totPill}" style="color:${col};font-size:10.8px;">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</span></div>
           </div>`;
         };
 
@@ -3130,28 +3163,21 @@
         const unitBox = (title, u, fallbackHtml) => u ? `
           <div class="unit-box" style="border-left:3.5px solid ${tmCol};">
             <div><div style="font-size:8px;font-weight:900;color:#6B7280;letter-spacing:0.5px;">${title}</div><div style="font-size:12px;font-weight:900;color:#111317;margin-top:2px;">${esc(u.names)}</div></div>
-            <div style="text-align:right;font-size:10.5px;font-weight:900;"><span style="color:${W.green};">${u.xgf} xGF</span> / <span style="color:${W.red};">${u.xga} xGA</span><div style="font-size:8.5px;color:#6B7280;font-weight:700;">${u.toi} min 5v5</div></div>
+            <div style="text-align:right;font-size:10.5px;font-weight:900;"><span style="color:#059669;">${u.xgf} xGF</span> / <span style="color:#DC2626;">${u.xga} xGA</span><div style="font-size:8.5px;color:#6B7280;font-weight:700;">${u.toi} min 5v5</div></div>
           </div>` : fallbackHtml;
 
         const fbLeft = `<div class="unit-box" style="border-left:3.5px solid ${tmCol};">
-          <div><div style="font-size:8px;font-weight:900;color:#6B7280;letter-spacing:0.5px;">UNIT IMPACT BREAKDOWN</div><div style="font-size:11.8px;font-weight:900;color:#111317;margin-top:2px;">Total Game Score: <span style="color:${sumTot>=0?W.green:W.red};">${sumTot>=0?"+":""}${sumTot.toFixed(1)}</span></div></div>
+          <div><div style="font-size:8px;font-weight:900;color:#6B7280;letter-spacing:0.5px;">UNIT IMPACT BREAKDOWN</div><div style="font-size:11.8px;font-weight:900;color:#111317;margin-top:2px;">Total Game Score: <span style="color:${sumTot>=0?"#059669":"#DC2626"};">${sumTot>=0?"+":""}${sumTot.toFixed(1)}</span></div></div>
           <div style="text-align:right;font-size:10px;font-weight:900;">
-            <span style="color:${W.green};">F ${fTot>=0?"+":""}${fTot.toFixed(1)}</span> · <span style="color:${W.blue};">D ${dTot>=0?"+":""}${dTot.toFixed(1)}</span> · <span style="color:${W.yellowOrange};">G ${gTot>=0?"+":""}${gTot.toFixed(1)}</span>
+            <span style="color:#059669;">F ${fTot>=0?"+":""}${fTot.toFixed(1)}</span> · <span style="color:#2563EB;">D ${dTot>=0?"+":""}${dTot.toFixed(1)}</span> · <span style="color:${gTot>=0?"#D97706":"#DC2626"};">G ${gTot>=0?"+":""}${gTot.toFixed(1)}</span>
             <div style="font-size:8px;color:#6B7280;font-weight:700;">${rosterList.length} dressed players</div>
           </div>
         </div>`;
 
-        const fbRight = `<div class="unit-box" style="border-left:3.5px solid ${W.yellowOrange};">
-          <div><div style="font-size:8px;font-weight:900;color:#6B7280;letter-spacing:0.5px;">TOP PERFORMERS (${tmAb})</div><div style="font-size:11.8px;font-weight:900;color:#111317;margin-top:2px;">${topSk ? `${esc(topSk.n)} (${topSk.gs>=0?"+":""}${topSk.gs.toFixed(2)})` : "—"}</div></div>
-          <div style="text-align:right;font-size:10px;font-weight:900;">${gkMain ? `<span style="color:${W.yellowOrange};">${esc(gkMain.n.split(" ").slice(-1)[0])} ${gkMain.gsax>=0?"+":""}${gkMain.gsax} GSAx</span><div style="font-size:8px;color:#6B7280;font-weight:700;">${gkMain.sv}/${gkMain.sogA} SV (${gkMain.svPct ? gkMain.svPct.toFixed(3) : "—"})</div>` : ""}</div>
+        const fbRight = `<div class="unit-box" style="border-left:3.5px solid #D97706;">
+          <div><div style="font-size:8px;font-weight:900;color:#6B7280;letter-spacing:0.5px;">TOP SKATER &amp; GOALIE (${tmAb})</div><div style="font-size:11.8px;font-weight:900;color:#111317;margin-top:2px;">${topSk ? `${esc(topSk.n)} (${topSk.gs>=0?"+":""}${topSk.gs.toFixed(2)})` : "—"}</div></div>
+          <div style="text-align:right;font-size:10px;font-weight:900;">${gkMain ? `<span style="color:${gkMain.gsax>=0?"#D97706":"#DC2626"};">${esc(gkMain.n.split(" ").slice(-1)[0])} ${gkMain.gsax>=0?"+":""}${gkMain.gsax} GSAx</span><div style="font-size:8px;color:#6B7280;font-weight:700;">${gkMain.sv}/${gkMain.sogA} SV (${gkMain.svPct ? gkMain.svPct.toFixed(3) : "—"})</div>` : ""}</div>
         </div>`;
-
-        const legHtml = `<span class="gs-leg">
-          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.blueGreen};"></i>Offense</span>
-          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.blueViolet};"></i>Defense</span>
-          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.yellowOrange};"></i>Goalie</span>
-          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:#FCEEEE;border:1px solid #FCA5A5;"></i>Negative Zone</span>
-        </span>`;
 
         const tmScore = isHome ? g.hScore : g.aScore, oppScore = isHome ? g.aScore : g.hScore;
         const tmXg = isHome ? g.hXg : g.aXg, tmDtw = isHome ? g.dtwHome : g.dtwAway;
@@ -3161,7 +3187,7 @@
           `${tmScore} — ${oppScore}`, `${tmAb} ${isHome ? "HOME" : "AWAY"} · ${g.status || "FINAL"}`, [tmAb], theme, isLive)
           + `<div class="body">
               <div class="panel fill" style="gap:3px;border-top:3px solid ${tmCol};">
-                <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>${tmAb} COMPLETE LINEUP IMPACT (${PG_ROSTER_SORT==="pos"?"GROUPED F / D / G":"BY GAME SCORE"})</span>${legHtml}</div>
+                <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>${tmAb} COMPLETE LINEUP IMPACT (${PG_ROSTER_SORT==="pos"?"GROUPED F / D / G":"BY GAME SCORE"})</span>${rosterLegHtml}</div>
                 <div class="r-row hdr-row${rowLayoutCls}">
                   <div>PLAYER</div>${(has5v5 || hasSkToi) ? '<div class="num">TOI</div>' : ""}<div class="num">G-A-P</div><div class="num">ixG/SV%</div>${has5v5 ? '<div class="num">5v5 xGF/A</div><div class="num">5v5 G</div>' : ""}${scaleHdrHtml}<div class="num">TOTAL</div>
                 </div>
@@ -3175,32 +3201,22 @@
           + footerHtml(`${tmAb} Full Roster Game Score · ${g.away} @ ${g.home} (${g.date})`, theme);
       }
 
-      // --- SUB-VIEW 4 : SPLIT ROSTERS (GROUPÉ F / D / G + AXE COMMUN) ---
+      // --- SUB-VIEW 4 : SPLIT ROSTERS (GROUPÉ F / D / G + AXE UNIFORME) ---
       const theme = { mode: "matchup", away: g.away, home: g.home };
       const aList = (g.awayRoster || (g.topImpact || []).filter(p => p.t === g.away)).slice(0, 20);
       const hList = (g.homeRoster || (g.topImpact || []).filter(p => p.t === g.home)).slice(0, 20);
       const both = aList.concat(hList);
       const hasSplitToi = both.some(p => p.pos !== "G" && ((p.toiTot && p.toiTot !== "—" && p.toiTot !== "00:00") || Number(p.toi5 || 0) > 0));
-      const maxPos = Math.max(2.2, ...both.map(p => Math.max(p.gs, p.gsOff, 0)));
-      const maxNeg = Math.max(0.8, ...both.map(p => Math.max(-p.gs, -p.gsDef, 0)));
-      const zero = Math.round(Math.max(18, Math.min(34, (maxNeg / (maxPos + maxNeg)) * 88)));
-      const posScale = (95 - zero) / maxPos;
-      const negScale = (zero - 4) / maxNeg;
+      const { zero, unitScale, ticksHtml: sTicksHtml, scaleHdrHtml: sScaleHdr } = calcUniformAxis(both);
 
-      const sTicks = [-2, -1, 0, 1, 2, 3, 4].map(v => ({
-        v,
-        left: v >= 0 ? (zero + v * posScale) : (zero + v * negScale)
-      })).filter(t => t.left >= 5 && t.left <= 95);
-      const sTicksHtml = sTicks.filter(t => t.v !== 0).map(t => `<div class="gs-tick" style="left:${t.left.toFixed(1)}%;"></div>`).join("");
-      const sScaleHdr = `<div class="gs-scale-hdr">${sTicks.map(t =>
-        `<span class="gs-scale-lbl" style="left:${t.left.toFixed(1)}%;${t.v===0?"color:#111317;":""}">${t.v>0?"+"+t.v:t.v}</span>`
-      ).join("")}</div>`;
-
-      const aTotGs = aList.reduce((s, p) => s + Number(p.gs || 0), 0);
-      const hTotGs = hList.reduce((s, p) => s + Number(p.gs || 0), 0);
+      const unitSum = (lst, fn) => lst.filter(fn).reduce((s, p) => s + Number(p.gs || 0), 0);
+      const aF = unitSum(aList, p => p.pos !== "D" && p.pos !== "G"), aD = unitSum(aList, p => p.pos === "D"), aG = unitSum(aList, p => p.pos === "G");
+      const hF = unitSum(hList, p => p.pos !== "D" && p.pos !== "G"), hD = unitSum(hList, p => p.pos === "D"), hG = unitSum(hList, p => p.pos === "G");
+      const aTotGs = aF + aD + aG, hTotGs = hF + hD + hG;
 
       const renderSplitRow = (p) => {
-        const col = p.pos === "G" ? W.yellowOrange : (p.gs >= 0 ? W.green : W.red);
+        const col = p.gs < 0 ? "#DC2626" : (p.pos === "G" ? "#D97706" : "#059669");
+        const totPill = p.gs >= 1.5 ? " hi" : (p.gs <= -0.5 ? " lo" : "");
         const posCls = p.pos === "G" ? " pos-g" : (p.pos === "D" ? " pos-d" : "");
         const gkCls = p.pos === "G" ? " gk-row" : "";
         const hasPts = (p.g || 0) > 0 || (p.a || 0) > 0;
@@ -3208,10 +3224,10 @@
         const toiTxt = p.toiTot || (p.toi5 ? p.toi5.toFixed(0) + "m" : "—");
         return `<div class="split-row${hasSplitToi?"":" no-toi"}${gkCls}">
           <div style="display:flex;align-items:center;gap:5px;min-width:0;"><span class="pos-tag${posCls}">${esc(p.pos)}</span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.n)}</b></div>
-          ${hasSplitToi ? `<div class="num" style="color:#6B7280;font-size:8.8px;">${esc(toiTxt)}</div>` : ""}
-          <div class="num" style="font-size:9px;">${stat}</div>
-          ${renderGsBarAxis(p, zero, posScale, negScale, sTicksHtml)}
-          <div class="num" style="font-weight:900;color:${col};">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</div>
+          ${hasSplitToi ? `<div class="num" style="color:#6B7280;font-size:8.6px;">${esc(toiTxt)}</div>` : ""}
+          <div class="num" style="font-size:8.8px;">${stat}</div>
+          ${renderGsBarAxis(p, zero, unitScale, sTicksHtml)}
+          <div class="num"><span class="gs-tot${totPill}" style="color:${col};font-size:9.6px;">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</span></div>
         </div>`;
       };
 
@@ -3227,26 +3243,25 @@
           : list.slice().sort((a, b) => b.gs - a.gs).map(renderSplitRow).join("");
         return `
           <div class="split-row hdr-row${hasSplitToi?"":" no-toi"}">
-            <div>PLAYER</div>${hasSplitToi ? '<div class="num">TOI</div>' : ""}<div class="num">G-A</div>${sScaleHdr}<div class="num">GS</div>
+            <div>PLAYER</div>${hasSplitToi ? '<div class="num">TOI</div>' : ""}<div class="num">STAT</div>${sScaleHdr}<div class="num">GS</div>
           </div>
           <div class="roster-list">${inner}</div>`;
       };
 
-      const splitLegHtml = `<span class="gs-leg">
-          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.blueGreen};"></i>Offense</span>
-          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.blueViolet};"></i>Defense</span>
-          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.yellowOrange};"></i>Goalie</span>
-          <span class="gs-leg-i"><i class="gs-leg-dot" style="background:#FCEEEE;border:1px solid #FCA5A5;"></i>Negative Zone</span>
-        </span>`;
-
       return headerHtml(`${g.away} @ ${g.home} · FULL ROSTERS GAME SCORE`,
-        `Shared-axis On-Ice + Individual Game Score · ${g.away} ${g.aXg} xG vs ${g.home} ${g.hXg} xG`,
+        `Shared uniform-axis Game Score · ${g.away} ${g.aXg} xG vs ${g.home} ${g.hXg} xG`,
         `${g.aScore} — ${g.hScore}`, `${g.status || "FINAL"} · ${g.date}`, [g.away, g.home], theme, isLive)
         + `<div class="body">
             <div class="split-top-bar">
-              <span style="font-size:10.4px;font-weight:900;color:#111317;">${tmChip(g.away, 18)} Total GS <b style="color:${aTotGs>=0?W.green:W.red};">${aTotGs>=0?"+":""}${aTotGs.toFixed(1)}</b></span>
-              ${splitLegHtml}
-              <span style="font-size:10.4px;font-weight:900;color:#111317;">Total GS <b style="color:${hTotGs>=0?W.green:W.red};">${hTotGs>=0?"+":""}${hTotGs.toFixed(1)}</b> ${tmChip(g.home, 18)}</span>
+              <div style="display:flex;flex-direction:column;gap:1px;">
+                <span style="font-size:10.4px;font-weight:900;color:#111317;">${tmChip(g.away, 17)} Total GS <b style="color:${aTotGs>=0?"#059669":"#DC2626"};">${aTotGs>=0?"+":""}${aTotGs.toFixed(1)}</b></span>
+                <span style="font-size:7.8px;font-weight:800;color:#6B7280;">F ${aF>=0?"+":""}${aF.toFixed(1)} · D ${aD>=0?"+":""}${aD.toFixed(1)} · G ${aG>=0?"+":""}${aG.toFixed(1)}</span>
+              </div>
+              ${rosterLegHtml}
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:1px;">
+                <span style="font-size:10.4px;font-weight:900;color:#111317;">Total GS <b style="color:${hTotGs>=0?"#059669":"#DC2626"};">${hTotGs>=0?"+":""}${hTotGs.toFixed(1)}</b> ${tmChip(g.home, 17)}</span>
+                <span style="font-size:7.8px;font-weight:800;color:#6B7280;">F ${hF>=0?"+":""}${hF.toFixed(1)} · D ${hD>=0?"+":""}${hD.toFixed(1)} · G ${hG>=0?"+":""}${hG.toFixed(1)}</span>
+              </div>
             </div>
             <div class="grid-2">
               <div class="panel fill" style="border-top:3px solid ${ac};gap:3px;"><div class="ph"><span class="ph-l">${tmChip(g.away, 18)} AWAY ROSTER (${aList.length})</span><span>${g.aXg} xG · ${g.dtwAway.toFixed(0)}% DTW</span></div>${makeSplit(aList)}</div>
