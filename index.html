@@ -575,6 +575,10 @@
     }
     .ch-tag.reb { background: #FFF7ED; color: var(--c-red-orange); }
     .ch-tag.rush { background: #ECFDF5; color: var(--c-green); }
+    .ch-tag.post { background: #FEF2F2; color: var(--c-red); }
+    .ch-tag.save { background: #F3F4F6; color: var(--steel); }
+    .ch-tag.wide { background: #FEFCE8; color: #A16207; }
+    .split-row { line-height: 1.25; }
     .dna-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .dna-box {
       background: var(--sub-bg); border: 1px solid var(--bd-soft); border-radius: 7px;
@@ -2734,7 +2738,7 @@
               </div>
               <div class="grid-pg">
                 <div style="display:flex;flex-direction:column;gap:12px;min-height:0;">
-                  <div class="panel" style="flex:1.28;min-height:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>SHOT MAP (WHITE ICE)</span><span>${is5?"5v5 ONLY":"ALL SITUATIONS · HOVER FOR DETAIL"}</span></div>${rinkSvg}</div>
+                  <div class="panel" style="flex:1.28;min-height:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>SHOT MAP (WHITE ICE)</span><span>${is5?"5v5 ONLY":"ALL SITUATIONS"} · ${filtShots.length} SHOTS</span></div>${rinkSvg}</div>
                   <div class="panel" style="flex:1;min-height:0;">
                     <div class="ph"><span class="ph-l"><i class="dot"></i>CUMULATIVE xG GAME FLOW</span><span style="display:flex;gap:4px;">${pPills}</span></div>
                     <div style="flex:1;min-height:0;">${flowSvg}</div>
@@ -2899,7 +2903,7 @@
             s.reb ? `<span class="ch-tag reb">REB</span>` : "",
             s.rush ? `<span class="ch-tag rush">RUSH</span>` : "",
             s.sit === "PP" ? `<span class="ch-tag">PP</span>` : "",
-            s.out ? `<span class="ch-tag">${esc(s.out)}</span>` : ""
+            s.out ? `<span class="ch-tag ${s.out==="POST"||s.out==="BAR"?"post":(s.out==="SAVE"?"save":"wide")}">${esc(s.out)}</span>` : ""
           ].join("");
           return `<div class="chance-row">
             ${tmChip(tm, 17, false)}
@@ -2928,7 +2932,7 @@
           : `PP xG: ${Number(bx.away.xgPp||0).toFixed(2)} vs ${Number(bx.home.xgPp||0).toFixed(2)}`;
         const physHtml = (bx.away.hits != null || bx.away.blk != null)
           ? `<div class="dna-box"><span class="dna-lbl">PHYSICAL &amp; BLOCKS</span><div class="dna-val"><span style="color:${ac};">${bx.away.hits||0}H / ${bx.away.blk||0}B</span><span style="color:${hc};">${bx.home.hits||0}H / ${bx.home.blk||0}B</span></div><span class="dna-sub">Hits &amp; Blocked Shots</span></div>`
-          : `<div class="dna-box"><span class="dna-lbl">REBOUND &amp; RUSH SHOTS</span><div class="dna-val"><span style="color:${ac};">${aReb}R / ${aRush}Ru</span><span style="color:${hc};">${hReb}R / ${hRush}Ru</span></div><span class="dna-sub">High-leverage transition chances</span></div>`;
+          : `<div class="dna-box"><span class="dna-lbl">REBOUND &amp; RUSH SHOTS</span><div class="dna-val"><span style="color:${ac};">${aReb} Reb · ${aRush} Rush</span><span style="color:${hc};">${hReb} Reb · ${hRush} Rush</span></div><span class="dna-sub">High-leverage transition chances</span></div>`;
 
         return headerHtml(`${g.away} @ ${g.home} · SCORING & MATCH FILM`,
           `Goal-by-goal scoring ledger, period splits, unconverted chances & Game DNA`,
