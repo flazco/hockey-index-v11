@@ -397,6 +397,44 @@
       border-radius: 6px; padding: 5px 8px;
     }
     .mp-edge-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    
+    /* PALIER 3 — MODEL LEDGER & CALIBRATION */
+    .mr-cell.clickable { cursor: pointer; transition: background 0.14s ease; }
+    .mr-cell.clickable:hover { background: #F3F4F6; }
+    .cal-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; flex-shrink: 0; }
+    .cal-kpi {
+      background: var(--white); border: 1px solid var(--bd); border-top-width: 3px;
+      border-radius: 9px; padding: 9px 13px; display: flex; flex-direction: column; gap: 2px;
+      box-shadow: 0 1px 2px rgba(17,19,23,0.04);
+    }
+    .cal-kpi-l { font-size: 7.8px; font-weight: 900; letter-spacing: 0.6px; color: var(--mut); }
+    .cal-kpi-v { font-size: 20px; font-weight: 900; color: var(--ink); line-height: 1.1; }
+    .cal-kpi-s { font-size: 8.4px; font-weight: 700; color: var(--steel); }
+    .cal-grid { display: grid; grid-template-columns: 1.04fr 1fr; gap: 14px; flex: 1; min-height: 0; }
+    .cal-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+    .cal-pill {
+      display: inline-block; padding: 1.5px 6px; border-radius: 4px; font-size: 8px;
+      font-weight: 900; letter-spacing: 0.35px; white-space: nowrap;
+    }
+    .cal-pill.hit { background: #ECFDF5; color: var(--c-green); border: 1px solid #A7F3D0; }
+    .cal-pill.miss { background: #FEF2F2; color: var(--c-red); border: 1px solid #FECACA; }
+    .cal-pill.live { background: #FEF2F2; color: var(--c-red); border: 1px solid var(--c-red); }
+    .cal-pill.pend { background: #EFF6FF; color: var(--c-blue); border: 1px solid #BFDBFE; }
+    .cal-tbl { width: 100%; border-collapse: collapse; font-size: 10px; height: auto; }
+    .cal-tbl th { height: 24px; padding: 4px 6px; font-size: 7.8px; }
+    .cal-tbl td { padding: 4.5px 6px; }
+    .cal-diag {
+      margin-top: auto; background: var(--sub-bg); border: 1px solid var(--bd-soft);
+      border-left: 3.5px solid var(--c-blue); border-radius: 6px; padding: 6px 10px;
+      font-size: 9px; font-weight: 700; color: var(--ink-2); line-height: 1.35;
+    }
+    .cal-spec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; flex: 1; }
+    .cal-spec-box {
+      background: var(--sub-bg); border: 1px solid var(--bd-soft); border-radius: 7px;
+      padding: 7px 9px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    }
+    .cal-spec-v { font-size: 13px; font-weight: 900; color: var(--ink); }
+    .cal-spec-l { font-size: 7.6px; font-weight: 800; color: var(--mut); letter-spacing: 0.35px; }
 
     /* TOP 3 STARS, GOALIE BATTLE & MIRROR BOXSCORE */
     .star-row {
@@ -734,6 +772,7 @@
     let LEV_SUB = "slate";      // slate | preview
     let LEV_GID = 0;            // match sélectionné pour la Preview 1v1
     let LEV_HM_MODE = "a_off";  // a_off | h_off | off_off | def_def
+    let LEV_LEDGER_FILTER = "all"; // all | graded | pending
     let PG_MODE = "date";
     let PG_SUB = "overview";
     let PG_SIT = "all";
@@ -1005,6 +1044,19 @@
               <option value="us" ${LEV_ODDS==="us"?"selected":""}>US (-135)</option>
               <option value="dec" ${LEV_ODDS==="dec"?"selected":""}>Dec (1.74)</option>
             </select>`;
+        } else if (LEV_SUB === "ledger") {
+          box.innerHTML = `
+            <span style="font-size:10px;color:#9CA3AF;font-weight:800;">Ledger Filter:</span>
+            <select class="sel" onchange="LEV_LEDGER_FILTER=this.value;render();">
+              <option value="all" ${LEV_LEDGER_FILTER==="all"?"selected":""}>All Picks (Graded + Live + Pending)</option>
+              <option value="graded" ${LEV_LEDGER_FILTER==="graded"?"selected":""}>Graded Results Only</option>
+              <option value="pending" ${LEV_LEDGER_FILTER==="pending"?"selected":""}>Tonight's Pending &amp; Live Only</option>
+            </select>
+            <select class="sel" onchange="LEV_ODDS=this.value;render();">
+              <option value="pct" ${LEV_ODDS==="pct"?"selected":""}>Odds: Win %</option>
+              <option value="us" ${LEV_ODDS==="us"?"selected":""}>Odds: American (-135)</option>
+              <option value="dec" ${LEV_ODDS==="dec"?"selected":""}>Odds: Decimal (1.74)</option>
+            </select>`;
         } else {
           box.innerHTML = `
             <span style="font-size:10px;color:#9CA3AF;font-weight:800;">Sort:</span>
@@ -1030,13 +1082,15 @@
             <div class="subnav">
               <button class="sub-btn ${LEV_SUB==="slate"?"act":""}" onclick="LEV_SUB='slate';renderControls();render();">1. Full Slate Board (${levGames.length})</button>
               <button class="sub-btn ${LEV_SUB==="preview"?"act":""}" onclick="LEV_SUB='preview';renderControls();render();">2. Matchup Preview (1v1 · ${esc(curLbl)})</button>
+              <button class="sub-btn ${LEV_SUB==="ledger"?"act":""}" onclick="LEV_SUB='ledger';renderControls();render();">3. Model Ledger &amp; Calibration</button>
             </div>
-            ${LEV_SUB==="slate" ? `<span style="font-size:9.5px;color:#9CA3AF;font-weight:700;">Tip: click any game tile to open its 1v1 Preview</span>` : ""}
+            ${LEV_SUB==="slate" ? `<span style="font-size:9.5px;color:#9CA3AF;font-weight:700;">Tip: click any game tile for 1v1 Preview</span>` : ""}
           </div>
           <div class="grp">
-            ${LEV_SUB==="preview"
-              ? `<button class="btn" onclick="LEV_SUB='slate';renderControls();render();">← Back to Full Slate</button>`
-              : `<button class="btn blue" onclick="copySlateThread()">Copy Slate Thread</button>`}
+            ${LEV_SUB==="slate"
+              ? `<button class="btn blue" onclick="copySlateThread()">Copy Slate Thread</button>`
+              : `<button class="btn" onclick="LEV_SUB='slate';renderControls();render();">← Back to Full Slate</button>`}
+            ${LEV_SUB==="ledger" ? `<button class="btn" onclick="refreshLiveNow(false).then(()=>render())">↻ Grade Live Finals</button>` : ""}
           </div>`;
       } else if (TAB === "pg") {
         const all = getPgIndexGames();
@@ -1400,6 +1454,7 @@
       const tmMap = Object.fromEntries(((DB.teamsMc && DB.teamsMc.teams) || []).map(t => [t.t, t]));
       const rawGames = (lev.games || []).slice(0, 16).map(g => enrichSlateGame(g, tmMap));
       if (LEV_SUB === "preview") return renderMatchupPreview(rawGames, tmMap, lev);
+      if (LEV_SUB === "ledger") return renderModelLedger(rawGames, cal, lev);
 
       let games = rawGames.slice();
       if (LEV_SORT === "time") {
@@ -1585,6 +1640,7 @@
                 <div class="mr-val">${restPill}<span style="color:#4B5563;font-size:9.3px;font-weight:800;">${esc(activeFlags)}</span></div>
               </div>
               <div class="mr-cell">
+              <div class="mr-cell clickable" onclick="LEV_SUB='ledger';renderControls();render();" title="Open Model Ledger & Calibration Audit">
                 <span class="mr-lbl">MODEL LEDGER</span>
                 <div class="mr-val">${ledgerHtml}</div>
               </div>
@@ -1880,6 +1936,383 @@
             </div>
           </div>`
         + footerHtml(`Pre-Game Matchup Preview · ${g.away} @ ${g.home} (${g.date})`, theme);
+    }
+
+    /* ================= PALIER 3 — MODEL LEDGER & CALIBRATION ================= */
+    function normProbPct(v) {
+      const n = Number(v);
+      if (!isFinite(n)) return 50;
+      return n <= 1.0 ? n * 100 : n;
+    }
+
+    function buildCalibrationData(rawGames, cal) {
+      const c = cal || {};
+      const finalByGid = new Map();
+      const liveByGid = new Map();
+
+      ((DB.pgIndex && DB.pgIndex.games) || []).forEach(gm => {
+        if (gm.gid != null && gm.aScore != null && gm.hScore != null && gm.aScore !== gm.hScore) {
+          finalByGid.set(String(gm.gid), gm);
+        }
+      });
+      ((DB.live && DB.live.games) || []).forEach(gm => {
+        const st = String(gm.state || "").toUpperCase();
+        if (st === "OFF" || st === "FINAL") {
+          if (gm.aScore != null && gm.hScore != null && gm.aScore !== gm.hScore) {
+            finalByGid.set(String(gm.gid), gm);
+          }
+        } else if (st === "LIVE" || st === "CRIT") {
+          liveByGid.set(String(gm.gid), gm);
+        }
+      });
+
+      const gradedMap = new Map();
+      const makeGraded = (gid, date, away, home, hWinPct, aScore, hScore, source, explicitHit) => {
+        const pH = Math.max(0.01, Math.min(0.99, hWinPct / 100));
+        const pickHome = pH >= 0.5;
+        const pick = pickHome ? home : away;
+        const conf = Math.max(pH, 1 - pH) * 100;
+        let yHome = null;
+        if (aScore != null && hScore != null && aScore !== hScore) {
+          yHome = hScore > aScore ? 1 : 0;
+        } else if (explicitHit != null) {
+          yHome = pickHome ? (explicitHit ? 1 : 0) : (explicitHit ? 0 : 1);
+        }
+        if (yHome == null) return null;
+        const hit = pickHome ? (yHome === 1) : (yHome === 0);
+        const brier = Math.pow(pH - yHome, 2);
+        const logLoss = -(yHome * Math.log(pH) + (1 - yHome) * Math.log(1 - pH));
+        return {
+          gid: String(gid), date: date || "", away, home,
+          hWinPct: Number((pH * 100).toFixed(1)),
+          aWinPct: Number(((1 - pH) * 100).toFixed(1)),
+          pick, conf: Number(conf.toFixed(1)),
+          aScore, hScore, hit, brier, logLoss, source, status: "GRADED"
+        };
+      };
+
+      // 1. Historique déjà gradé par le backend Python
+      const histRaw = Array.isArray(c.history) ? c.history
+        : (Array.isArray(c.graded) ? c.graded : (Array.isArray(c.resolved) ? c.resolved : []));
+      histRaw.forEach((it, idx) => {
+        const gid = String(it.gid || it.game_id || `h_${idx}`);
+        const away = it.away || it.a || "";
+        const home = it.home || it.h || "";
+        if (!away || !home) return;
+        const hPct = normProbPct(it.hWinPct ?? it.pHome ?? it.p_home ?? it.home_prob ?? (it.aWinPct != null ? 100 - it.aWinPct : 50));
+        const aSc = it.aScore ?? it.a_score ?? null;
+        const hSc = it.hScore ?? it.h_score ?? null;
+        const expHit = it.correct ?? it.hit ?? null;
+        const row = makeGraded(gid, it.date || it.game_date || "", away, home, hPct, aSc, hSc, "archive", expHit);
+        if (row) gradedMap.set(gid, row);
+      });
+
+      // 2. Picks en attente (v11_calibration.pending + slate du soir) -> auto-gradés si terminés en Live/Archives
+      const pendMap = new Map();
+      const rawPend = Array.isArray(c.pending)
+        ? c.pending
+        : Object.entries(c.pending || {}).map(([k, v]) => ({ gid: k, ...(v || {}) }));
+      rawPend.forEach(it => {
+        const gid = String(it.gid || it.game_id || "");
+        if (!gid || !(it.away || it.a) || !(it.home || it.h)) return;
+        pendMap.set(gid, {
+          gid,
+          date: it.date || it.game_date || (DB.leverage && DB.leverage.slate_date) || "",
+          away: it.away || it.a,
+          home: it.home || it.h,
+          hWinPct: normProbPct(it.hWinPct ?? it.pHome ?? it.p_home ?? it.home_prob ?? (it.aWinPct != null ? 100 - it.aWinPct : 50)),
+          startUTC: it.startUTC || ""
+        });
+      });
+      (rawGames || []).forEach(g => {
+        const gid = String(g.gid || "");
+        if (gid && !pendMap.has(gid) && !gradedMap.has(gid)) {
+          pendMap.set(gid, {
+            gid, date: g.date || "", away: g.away, home: g.home,
+            hWinPct: Number(g.hWinPct || 50), startUTC: g.startUTC || ""
+          });
+        }
+      });
+
+      const pendingList = [];
+      let liveGradedCount = 0;
+      for (const [gid, it] of pendMap.entries()) {
+        if (gradedMap.has(gid)) continue;
+        const fin = finalByGid.get(gid);
+        if (fin) {
+          const row = makeGraded(gid, it.date || fin.date || "", it.away, it.home, it.hWinPct, fin.aScore, fin.hScore, "live-graded", null);
+          if (row) {
+            gradedMap.set(gid, row);
+            liveGradedCount++;
+            continue;
+          }
+        }
+        const lv = liveByGid.get(gid);
+        const pickHome = it.hWinPct >= 50;
+        pendingList.push({
+          gid, date: it.date, away: it.away, home: it.home,
+          hWinPct: Number(it.hWinPct.toFixed(1)),
+          aWinPct: Number((100 - it.hWinPct).toFixed(1)),
+          pick: pickHome ? it.home : it.away,
+          conf: Number(Math.max(it.hWinPct, 100 - it.hWinPct).toFixed(1)),
+          status: lv ? "LIVE" : "PENDING",
+          liveTxt: lv ? `${lv.aScore}-${lv.hScore} · ${lv.status || "LIVE"}` : formatGameTime(it.startUTC, LEV_TZ) || "PRE-GAME"
+        });
+      }
+
+      const graded = Array.from(gradedMap.values()).sort((a, b) => (b.date || "").localeCompare(a.date || "") || Number(b.gid) - Number(a.gid));
+      pendingList.sort((a, b) => (a.status === "LIVE" ? 0 : 1) - (b.status === "LIVE" ? 0 : 1) || b.conf - a.conf);
+
+      const nGraded = graded.length > 0 ? graded.length : Number(c.graded_games || 0);
+      const hits = graded.filter(x => x.hit).length;
+      const accPct = graded.length > 0 ? (hits / graded.length) * 100 : (c.accuracy_pct != null ? Number(c.accuracy_pct) : null);
+      const avgBrier = graded.length > 0
+        ? graded.reduce((s, x) => s + x.brier, 0) / graded.length
+        : (c.brier != null ? Number(c.brier) : (c.brier_score != null ? Number(c.brier_score) : null));
+      const avgLogLoss = graded.length > 0
+        ? graded.reduce((s, x) => s + x.logLoss, 0) / graded.length
+        : (c.log_loss != null ? Number(c.log_loss) : null);
+      const bss = avgBrier != null ? (1 - avgBrier / 0.25) * 100 : null;
+
+      // 4 Paliers de confiance (Favorite Win Probability)
+      const tierDefs = [
+        { lbl: "50–54% Toss-Up", lo: 50, hi: 54 },
+        { lbl: "54–58% Slight Edge", lo: 54, hi: 58 },
+        { lbl: "58–63% Clear Fav", lo: 58, hi: 63 },
+        { lbl: "63%+ Heavy Fav", lo: 63, hi: 101 }
+      ];
+      const tiers = tierDefs.map(td => {
+        const sub = graded.filter(x => x.conf >= td.lo && x.conf < td.hi);
+        const pendSub = pendingList.filter(x => x.conf >= td.lo && x.conf < td.hi);
+        const n = sub.length;
+        const predAvg = n ? sub.reduce((s, x) => s + x.conf, 0) / n : null;
+        const actAvg = n ? (sub.filter(x => x.hit).length / n) * 100 : null;
+        const brier = n ? sub.reduce((s, x) => s + x.brier, 0) / n : null;
+        return { ...td, n, pendN: pendSub.length, predAvg, actAvg, delta: (actAvg != null && predAvg != null) ? actAvg - predAvg : null, brier };
+      });
+
+      return { graded, pendingList, liveGradedCount, nGraded, hits, accPct, avgBrier, avgLogLoss, bss, tiers };
+    }
+
+    function renderModelLedger(rawGames, cal, lev) {
+      const theme = { mode: "league" };
+      const m = buildCalibrationData(rawGames, cal);
+      const liveCount = m.pendingList.filter(x => x.status === "LIVE").length;
+      const pendCount = m.pendingList.filter(x => x.status === "PENDING").length;
+      const allConf = m.graded.concat(m.pendingList);
+      const avgConf = allConf.length ? allConf.reduce((s, x) => s + x.conf, 0) / allConf.length : 55.0;
+
+      // --- 1. COURBE DE CALIBRATION SVG (50% -> 75% vs 35% -> 85%) ---
+      const cx = v => 48 + ((Math.max(50, Math.min(75, v)) - 50) / 25) * 484;
+      const cy = v => 206 - ((Math.max(35, Math.min(85, v)) - 35) / 50) * 176;
+      const bandPts = `${cx(50)},${cy(55)} ${cx(75)},${cy(80)} ${cx(75)},${cy(70)} ${cx(50)},${cy(45)}`;
+
+      // Distribution des picks actifs en bas du graphe
+      const histBins = [50, 52.5, 55, 57.5, 60, 62.5, 65, 67.5, 70, 72.5];
+      const binCounts = histBins.map(b => m.pendingList.filter(x => x.conf >= b && x.conf < b + 2.5).length);
+      const maxBin = Math.max(1, ...binCounts);
+      const histBars = histBins.map((b, i) => {
+        if (!binCounts[i]) return "";
+        const h = (binCounts[i] / maxBin) * 26;
+        const x1 = cx(b) + 2, x2 = cx(b + 2.5) - 2;
+        return `<rect x="${x1.toFixed(1)}" y="${(206 - h).toFixed(1)}" width="${Math.max(4, x2 - x1).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${W.blue}" fill-opacity="0.18" stroke="${W.blue}" stroke-opacity="0.38" stroke-width="0.8"/>`;
+      }).join("");
+
+      const activeTiers = m.tiers.filter(t => t.n > 0);
+      const curvePoly = activeTiers.length >= 2
+        ? `<polyline fill="none" stroke="${W.blue}" stroke-width="2.6" points="${activeTiers.map(t => `${cx(t.predAvg).toFixed(1)},${cy(t.actAvg).toFixed(1)}`).join(" ")}"/>`
+        : "";
+      const curveDots = activeTiers.map(t => {
+        const x = cx(t.predAvg), y = cy(t.actAvg);
+        const r = Math.max(5.5, Math.min(13, 4.5 + Math.sqrt(t.n) * 2.2));
+        const col = Math.abs(t.delta) <= 5 ? W.green : (t.delta > 5 ? W.blue : W.redOrange);
+        const lblY = y < 58 ? y + r + 11 : y - r - 5;
+        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="0.88" stroke="#111317" stroke-width="1.5"/>
+          <text x="${x.toFixed(1)}" y="${lblY.toFixed(1)}" fill="#111317" font-size="8.6" font-weight="900" text-anchor="middle">${t.actAvg.toFixed(0)}% (n=${t.n})</text>`;
+      }).join("");
+
+      const earlyBanner = m.graded.length < 4
+        ? `<rect x="130" y="96" width="320" height="36" rx="7" fill="#FFFFFF" fill-opacity="0.94" stroke="#D1D5DB" stroke-width="1.2"/>
+           <text x="290" y="111" fill="#111317" font-size="9.5" font-weight="900" text-anchor="middle">${m.graded.length ? `EARLY SAMPLE (${m.graded.length} GRADED)` : "AWAITING FIRST FINAL SCORES"}</text>
+           <text x="290" y="124" fill="#6B7280" font-size="8.1" font-weight="700" text-anchor="middle">Blue bars = tonight's ${m.pendingList.length} logged picks · Auto-grades live at Final</text>`
+        : "";
+
+      const calSvg = `<svg viewBox="0 0 560 236" style="width:100%;height:100%;background:#FFFFFF;border-radius:8px;border:1px solid #D1D5DB;display:block;">
+        ${[40, 50, 60, 70, 80].map(v => `
+          <line x1="48" y1="${cy(v).toFixed(1)}" x2="532" y2="${cy(v).toFixed(1)}" stroke="${v===50?"#CBD5E1":"#F1F5F9"}" stroke-width="${v===50?1.3:1}"/>
+          <text x="40" y="${(cy(v)+3).toFixed(1)}" fill="#6B7280" font-size="8.4" font-weight="800" text-anchor="end">${v}%</text>
+        `).join("")}
+        ${[50, 55, 60, 65, 70, 75].map(v => `
+          <line x1="${cx(v).toFixed(1)}" y1="30" x2="${cx(v).toFixed(1)}" y2="206" stroke="#F1F5F9" stroke-width="1"/>
+          <text x="${cx(v).toFixed(1)}" y="220" fill="#6B7280" font-size="8.4" font-weight="800" text-anchor="middle">${v}%</text>
+        `).join("")}
+        <polygon points="${bandPts}" fill="#E5E7EB" fill-opacity="0.46"/>
+        <line x1="${cx(50)}" y1="${cy(50)}" x2="${cx(75)}" y2="${cy(75)}" stroke="#4B5563" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <text x="${cx(71.5)}" y="${cy(74.5)}" fill="#4B5563" font-size="7.8" font-weight="900" text-anchor="end">PERFECT CALIBRATION (y = x · ±5%)</text>
+        ${histBars}
+        <line x1="48" y1="206" x2="532" y2="206" stroke="#9CA3AF" stroke-width="1.3"/>
+        <line x1="48" y1="30" x2="48" y2="206" stroke="#9CA3AF" stroke-width="1.3"/>
+        ${curvePoly}
+        ${curveDots}
+        ${earlyBanner}
+        <text x="290" y="232" fill="#4B5563" font-size="7.8" font-weight="900" text-anchor="middle">PREDICTED FAVORITE WIN PROBABILITY</text>
+      </svg>`;
+
+      // --- 2. TABLEAU PAR PALIER DE CONFIANCE ---
+      const tierRows = m.tiers.map(t => {
+        const dCol = t.delta == null ? "#9CA3AF" : (Math.abs(t.delta) <= 5 ? W.green : (t.delta > 5 ? W.blue : W.redOrange));
+        return `<tr>
+          <td style="font-weight:900;color:#111317;">${esc(t.lbl)}</td>
+          <td class="num"><b>${t.n}</b>${t.pendN ? ` <span style="color:#6B7280;font-size:8.5px;">(+${t.pendN})</span>` : ""}</td>
+          <td class="num" style="color:#4B5563;">${t.predAvg != null ? t.predAvg.toFixed(1) + "%" : "—"}</td>
+          <td class="num" style="font-weight:900;color:${t.actAvg!=null?W.ink:"#9CA3AF"};">${t.actAvg != null ? t.actAvg.toFixed(1) + "%" : "—"}</td>
+          <td class="num" style="font-weight:900;color:${dCol};">${t.delta != null ? (t.delta >= 0 ? "+" : "") + t.delta.toFixed(1) + "%" : "—"}</td>
+          <td class="num" style="color:${t.brier!=null?(t.brier<0.24?W.green:W.yellowOrange):"#9CA3AF"};font-weight:800;">${t.brier != null ? t.brier.toFixed(3) : "—"}</td>
+        </tr>`;
+      }).join("");
+
+      let diagTxt = "Engine armed & logging pre-game probabilities daily before puck drop. As games go final, Brier Score (<0.240 target) and reliability buckets populate automatically.";
+      if (m.graded.length >= 4 && m.avgBrier != null) {
+        const bQual = m.avgBrier < 0.225 ? "elite sharpness" : (m.avgBrier < 0.242 ? "strong positive skill" : "early variance");
+        diagTxt = `Calibration Check (${m.graded.length} GP): ${m.accPct.toFixed(1)}% hit rate with ${m.avgBrier.toFixed(3)} Brier (${m.bss >= 0 ? "+" : ""}${m.bss.toFixed(1)}% vs 0.250 coin-flip) — ${bQual}.`;
+      } else if (m.liveGradedCount > 0) {
+        diagTxt = `Live Auto-Grading active: ${m.liveGradedCount} finished game${m.liveGradedCount > 1 ? "s" : ""} from tonight already graded (${m.hits}-${m.graded.length - m.hits} · Brier ${m.avgBrier.toFixed(3)}).`;
+      }
+
+      // --- 3. JOURNAL DES PICKS (GRADED + LIVE + PENDING) ---
+      let feed = [];
+      if (LEV_LEDGER_FILTER === "graded") feed = m.graded.slice(0, 11);
+      else if (LEV_LEDGER_FILTER === "pending") feed = m.pendingList.slice(0, 11);
+      else feed = m.graded.slice(0, 7).concat(m.pendingList).slice(0, 11);
+
+      const feedRows = feed.length ? feed.map(r => {
+        const isGraded = r.status === "GRADED";
+        const isLive = r.status === "LIVE";
+        const scoreTxt = isGraded
+          ? (r.aScore != null && r.hScore != null ? `${r.aScore} – ${r.hScore}` : "FINAL")
+          : r.liveTxt;
+        const badge = isGraded
+          ? (r.hit ? `<span class="cal-pill hit">HIT ✓</span>` : `<span class="cal-pill miss">MISS ✗</span>`)
+          : (isLive ? `<span class="cal-pill live">● LIVE</span>` : `<span class="cal-pill pend">PENDING</span>`);
+        const brierCell = isGraded
+          ? `<span style="color:${r.brier<=0.20?W.green:(r.brier<=0.26?"#4B5563":W.red)};font-weight:900;">${r.brier.toFixed(3)}</span>`
+          : `<span style="color:#9CA3AF;">—</span>`;
+        return `<tr>
+          <td style="color:#6B7280;font-size:8.8px;white-space:nowrap;">${esc((r.date || "").slice(5) || "LIVE")}</td>
+          <td style="white-space:nowrap;">${tmChip(r.away, 16)} <span style="color:#9CA3AF;font-size:8.5px;">@</span> ${tmChip(r.home, 16)}</td>
+          <td style="font-weight:900;color:#111317;">${esc(r.pick)}</td>
+          <td class="num" style="font-weight:900;color:${W.blue};">${formatOdd(r.conf, LEV_ODDS)}</td>
+          <td class="ctr" style="font-size:9px;color:${isLive?W.red:"#374151"};font-weight:800;white-space:nowrap;">${esc(scoreTxt)}</td>
+          <td class="ctr">${badge}</td>
+          <td class="num">${brierCell}</td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="7" class="ctr" style="color:#6B7280;padding:18px;">No picks matching filter.</td></tr>`;
+
+      // --- 4. PANNEAU BAS DROIT : COURBE CUMULATIVE OU SPÉCIFICATION MOTEUR ---
+      let bottomRightHtml = "";
+      if (m.graded.length >= 4) {
+        const chrono = m.graded.slice().reverse();
+        let runHits = 0;
+        const pts = chrono.map((g, idx) => {
+          if (g.hit) runHits++;
+          return { x: idx + 1, acc: (runHits / (idx + 1)) * 100 };
+        });
+        const tx = i => 42 + ((i - 1) / Math.max(1, pts.length - 1)) * 468;
+        const ty = v => 104 - ((Math.max(30, Math.min(85, v)) - 30) / 55) * 86;
+        const poly = pts.map(p => `${tx(p.x).toFixed(1)},${ty(p.acc).toFixed(1)}`).join(" ");
+        const last = pts[pts.length - 1];
+        bottomRightHtml = `<div class="panel" style="flex:0.64;min-height:0;">
+          <div class="ph"><span class="ph-l"><i class="dot" style="background:${W.green};"></i>CUMULATIVE HIT RATE TREND</span><span>${pts.length} GRADED GAMES</span></div>
+          <div style="flex:1;min-height:0;">
+            <svg viewBox="0 0 540 120" style="width:100%;height:100%;background:#FFFFFF;border-radius:7px;border:1px solid #D1D5DB;display:block;">
+              <line x1="42" y1="${ty(50).toFixed(1)}" x2="510" y2="${ty(50).toFixed(1)}" stroke="#CBD5E1" stroke-dasharray="4 3"/>
+              <line x1="42" y1="${ty(60).toFixed(1)}" x2="510" y2="${ty(60).toFixed(1)}" stroke="#E5E7EB" stroke-dasharray="3 3"/>
+              <text x="35" y="${(ty(50)+3).toFixed(1)}" fill="#6B7280" font-size="8" font-weight="800" text-anchor="end">50%</text>
+              <text x="35" y="${(ty(60)+3).toFixed(1)}" fill="#6B7280" font-size="8" font-weight="800" text-anchor="end">60%</text>
+              <text x="35" y="${(ty(75)+3).toFixed(1)}" fill="#6B7280" font-size="8" font-weight="800" text-anchor="end">75%</text>
+              <polyline fill="none" stroke="${W.green}" stroke-width="2.5" points="${poly}"/>
+              <circle cx="${tx(last.x).toFixed(1)}" cy="${ty(last.acc).toFixed(1)}" r="4.5" fill="${W.green}" stroke="#111317" stroke-width="1.4"/>
+              <text x="${Math.min(504, tx(last.x) - 6).toFixed(1)}" y="${Math.max(16, ty(last.acc) - 8).toFixed(1)}" fill="${W.green}" font-size="9.5" font-weight="900" text-anchor="end">${last.acc.toFixed(1)}%</text>
+            </svg>
+          </div>
+        </div>`;
+      } else {
+        bottomRightHtml = `<div class="panel" style="flex:0.64;min-height:0;">
+          <div class="ph"><span class="ph-l"><i class="dot" style="background:${W.blue};"></i>PRE-GAME MODEL SPECIFICATION</span><span>LOGISTIC MONTE CARLO ENGINE</span></div>
+          <div class="cal-spec-grid">
+            <div class="cal-spec-box"><div class="cal-spec-v" style="color:${W.green};">50% WAR</div><div class="cal-spec-l">5-YR BAYESIAN ROSTER</div></div>
+            <div class="cal-spec-box"><div class="cal-spec-v" style="color:${W.blue};">32% xGF%</div><div class="cal-spec-l">5v5 SHOT QUALITY</div></div>
+            <div class="cal-spec-box"><div class="cal-spec-v" style="color:${W.blueViolet};">18% GD/GP</div><div class="cal-spec-l">GOAL DIFFERENTIAL</div></div>
+            <div class="cal-spec-box"><div class="cal-spec-v">+0.18</div><div class="cal-spec-l">HOME ICE LOG-ODDS</div></div>
+            <div class="cal-spec-box"><div class="cal-spec-v" style="color:${W.redOrange};">±0.12</div><div class="cal-spec-l">BACK-TO-BACK PENALTY</div></div>
+            <div class="cal-spec-box"><div class="cal-spec-v">10,000</div><div class="cal-spec-l">SIMULATIONS / NIGHT</div></div>
+          </div>
+        </div>`;
+      }
+
+      const hdrKpiV = m.accPct != null ? `${m.accPct.toFixed(1)}%` : `${m.pendingList.length} PICKS`;
+      const hdrKpiL = m.nGraded > 0
+        ? `${m.hits}-${m.nGraded - m.hits} · BRIER ${m.avgBrier != null ? m.avgBrier.toFixed(3) : "—"}`
+        : `TRACKING LIVE · ${lev.slate_date || "2026-27"}`;
+
+      const accCol = m.accPct == null ? W.blue : (m.accPct >= 56 ? W.green : (m.accPct >= 52 ? W.yellowOrange : W.red));
+      const brCol = m.avgBrier == null ? W.blue : (m.avgBrier <= 0.238 ? W.green : (m.avgBrier <= 0.248 ? W.yellowOrange : W.red));
+      const llCol = m.avgLogLoss == null ? W.blue : (m.avgLogLoss <= 0.675 ? W.green : (m.avgLogLoss <= 0.690 ? W.yellowOrange : W.red));
+
+      return headerHtml("MODEL LEDGER & CALIBRATION AUDIT",
+        "Transparent pre-game win probability verification · Brier Score, Log-Loss, Reliability Curve & Live Grading",
+        hdrKpiV, hdrKpiL, [], theme)
+        + `<div class="body">
+            <div class="cal-kpi-grid">
+              <div class="cal-kpi" style="border-top-color:${accCol};">
+                <span class="cal-kpi-l">MODEL ACCURACY</span>
+                <div class="cal-kpi-v" style="color:${accCol};">${m.accPct != null ? m.accPct.toFixed(1) + "%" : "PENDING"}</div>
+                <div class="cal-kpi-s">${m.nGraded > 0 ? `${m.hits}-${m.nGraded - m.hits} (${m.nGraded} GP) · NHL Home Avg 54.0%` : `${m.pendingList.length} pre-game picks logged`}</div>
+              </div>
+              <div class="cal-kpi" style="border-top-color:${brCol};">
+                <span class="cal-kpi-l">BRIER SCORE (LOWER = BETTER)</span>
+                <div class="cal-kpi-v" style="color:${brCol};">${m.avgBrier != null ? m.avgBrier.toFixed(3) : "—"}</div>
+                <div class="cal-kpi-s">${m.bss != null ? `Skill ${m.bss >= 0 ? "+" : ""}${m.bss.toFixed(1)}% vs 0.250 Coin-Flip` : "Benchmark: 0.250 Coin-Flip · <0.235 Strong"}</div>
+              </div>
+              <div class="cal-kpi" style="border-top-color:${llCol};">
+                <span class="cal-kpi-l">LOG-LOSS (SHARPNESS)</span>
+                <div class="cal-kpi-v" style="color:${llCol};">${m.avgLogLoss != null ? m.avgLogLoss.toFixed(3) : "—"}</div>
+                <div class="cal-kpi-s">Benchmark: 0.693 Coin-Flip · &lt;0.675 Elite</div>
+              </div>
+              <div class="cal-kpi" style="border-top-color:${W.yellowOrange};">
+                <span class="cal-kpi-l">ACTIVE SLATE TRACKER</span>
+                <div class="cal-kpi-v">${m.nGraded + m.pendingList.length} <span style="font-size:11px;color:#6B7280;font-weight:800;">TOTAL</span></div>
+                <div class="cal-kpi-s">${liveCount ? `${liveCount} LIVE · ` : ""}${pendCount} Pending · Avg Conf ${avgConf.toFixed(1)}%</div>
+              </div>
+            </div>
+            <div class="cal-grid">
+              <div class="cal-col">
+                <div class="panel" style="flex:1.18;min-height:0;">
+                  <div class="ph"><span class="ph-l"><i class="dot" style="background:${W.blue};"></i>CALIBRATION RELIABILITY CURVE</span><span>PREDICTED vs ACTUAL WIN %</span></div>
+                  <div style="flex:1;min-height:0;">${calSvg}</div>
+                </div>
+                <div class="panel" style="flex:0.86;min-height:0;">
+                  <div class="ph"><span class="ph-l"><i class="dot"></i>PERFORMANCE BY CONFIDENCE TIER</span><span>GRADED (+PENDING)</span></div>
+                  <table class="cal-tbl">
+                    <thead><tr><th>CONFIDENCE TIER</th><th class="num">GP</th><th class="num">PRED</th><th class="num">ACTUAL</th><th class="num">DELTA</th><th class="num">BRIER</th></tr></thead>
+                    <tbody>${tierRows}</tbody>
+                  </table>
+                  <div class="cal-diag">${esc(diagTxt)}</div>
+                </div>
+              </div>
+              <div class="cal-col">
+                <div class="panel" style="flex:1.36;min-height:0;">
+                  <div class="ph"><span class="ph-l"><i class="dot" style="background:${W.yellowOrange};"></i>PICK LEDGER (${LEV_LEDGER_FILTER.toUpperCase()})</span><span>${m.liveGradedCount ? `${m.liveGradedCount} LIVE-GRADED TONIGHT` : "VERIFIED PRE-GAME LOCKS"}</span></div>
+                  <table class="cal-tbl">
+                    <thead><tr><th>DATE</th><th>MATCHUP</th><th>PICK</th><th class="num">MODEL</th><th class="ctr">SCORE / TIME</th><th class="ctr">RESULT</th><th class="num">BRIER</th></tr></thead>
+                    <tbody>${feedRows}</tbody>
+                  </table>
+                </div>
+                ${bottomRightHtml}
+              </div>
+            </div>
+          </div>`
+        + footerHtml("Model Ledger & Calibration Audit", theme);
     }
 
     /* ================= 3. POST-GAME & LIVE MODULE (5 SUB-VIEWS) ================= */
@@ -2758,6 +3191,9 @@
           const gm = ((DB.leverage && DB.leverage.games) || []).find(x => Number(x.gid) === Number(LEV_GID)) || ((DB.leverage && DB.leverage.games) || [])[0];
           if (gm) autoName = `HockeyIndex_Preview_${gm.away}_at_${gm.home}_4x3.png`;
         }
+        if (TAB === "lev" && LEV_SUB === "ledger") {
+          autoName = `HockeyIndex_Model_Ledger_4x3.png`;
+        }
         a.download = customName || autoName;
         a.href = cv.toDataURL("image/png");
         a.click();
@@ -2836,6 +3272,12 @@
       } else if (TAB === "lev") {
         const list = (DB.leverage && DB.leverage.games) || [];
         const g = (LEV_SUB === "preview" ? list.find(x => Number(x.gid) === Number(LEV_GID)) : null) || list[0];
+        if (LEV_SUB === "ledger") {
+          const m = buildCalibrationData(list, DB.calibration || {});
+          txt = m.nGraded > 0
+            ? `Hockey Index Model Ledger Audit: ${m.hits}-${m.nGraded - m.hits} (${m.accPct.toFixed(1)}%) | Brier Score: ${m.avgBrier != null ? m.avgBrier.toFixed(3) : "—"} | Log-Loss: ${m.avgLogLoss != null ? m.avgLogLoss.toFixed(3) : "—"} | ${m.pendingList.length} picks active tonight. #NHL @HockeyIndex`
+            : `Hockey Index Model Ledger: ${m.pendingList.length} pre-game picks locked for tonight's NHL slate (10,000 Monte Carlo sims). Live auto-grading active. #NHL @HockeyIndex`;
+        } else
         if (g && LEV_SUB === "preview") {
           txt = `Matchup Preview (${g.date}): ${g.away} (${g.aWinPct}%) @ ${g.home} (${g.hWinPct}%) | 5v5 xGF%: ${g.aXgf}% vs ${g.hXgf}% | Playoff Swing: ${g.totalLeverage.toFixed(1)}% (${g.away} ${g.aPoNow}%→${g.aPoWin}% / ${g.home} ${g.hPoNow}%→${g.hPoWin}% if W). #NHL @HockeyIndex`;
         } else {
