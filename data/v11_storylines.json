@@ -1,24 +1,24 @@
 {
-  "updated_utc": "2026-12-10T22:28:22Z",
+  "updated_utc": "2026-12-11T07:08:18Z",
   "count": 6,
   "stories": [
     {
       "cat": "POST-GAME THEFT",
-      "title": "TOR 0 @ DAL 3 — DAL won with 28.9% Deserve-to-Win",
-      "metric": "xG 2.76-1.66 · MVP: Jake Oettinger (2.93 GS)",
-      "xDraft": "Last night's biggest analytical swing: TOR 0 @ DAL 3. Expected goals favored the other side (2.76-1.66, 28.9% Deserve-to-Win for DAL). Game Score #1: Jake Oettinger (2.93). #NHL @HockeyIndex"
+      "title": "CGY 3 @ NYI 2 — CGY won with 17.0% Deserve-to-Win",
+      "metric": "xG 2.31-4.68 · MVP: Bo Horvat (2.56 GS)",
+      "xDraft": "Last night's biggest analytical swing: CGY 3 @ NYI 2. Expected goals favored the other side (2.31-4.68, 17.0% Deserve-to-Win for CGY). Game Score #1: Bo Horvat (2.56). #NHL @HockeyIndex"
     },
     {
       "cat": "PLAYOFF LEVERAGE",
-      "title": "Tonight's biggest 4-point game: STL @ UTA (20.5% total swing)",
-      "metric": "Win Prob: STL 42.2% vs UTA 57.8%",
-      "xDraft": "Biggest Playoff Leverage game tonight (2026-12-10): STL @ UTA. A 20.5% combined playoff-odds swing on the line (UTA 57.8% favorite in 10,000 V11 sims). #NHL @HockeyIndex"
+      "title": "Tonight's biggest 4-point game: LAK @ SJS (12.8% total swing)",
+      "metric": "Win Prob: LAK 48.4% vs SJS 51.6%",
+      "xDraft": "Biggest Playoff Leverage game tonight (2026-12-11): LAK @ SJS. A 12.8% combined playoff-odds swing on the line (SJS 51.6% favorite in 10,000 V11 sims). #NHL @HockeyIndex"
     },
     {
       "cat": "5v5 RAPM LEADER",
       "title": "Cale Makar (COL) leads the NHL in isolated 5v5 impact",
-      "metric": "RAPM Net +0.279 xG/60 (Off 99th · Def 93th)",
-      "xDraft": "Controlling for all 10 skaters on the ice, score state, zone starts & team system, Cale Makar (COL) tops V11 5v5 RAPM at +0.279 net xG/60 (99th Off / 93th Def). #NHL @HockeyIndex"
+      "metric": "RAPM Net +0.268 xG/60 (Off 99th · Def 92th)",
+      "xDraft": "Controlling for all 10 skaters on the ice, score state, zone starts & team system, Cale Makar (COL) tops V11 5v5 RAPM at +0.268 net xG/60 (99th Off / 92th Def). #NHL @HockeyIndex"
     },
     {
       "cat": "CAPOLOGY BARGAIN",
@@ -34,9 +34,9 @@
     },
     {
       "cat": "CUP & SCHEDULE",
-      "title": "CAR leads Cup odds (14.0%) · NYI faces the #1 toughest remaining SOS",
-      "metric": "CAR 117.2 proj pts | NYI 22.1% playoffs (54 GP left)",
-      "xDraft": "V11 10,000-Sim Update: CAR tops Stanley Cup odds at 14.0% (117.2 proj pts), while NYI faces the NHL's #1 toughest remaining schedule (22.1% playoff odds). #NHL @HockeyIndex"
+      "title": "CAR leads Cup odds (15.2%) · NYI faces the #1 toughest remaining SOS",
+      "metric": "CAR 117.1 proj pts | NYI 19.3% playoffs (53 GP left)",
+      "xDraft": "V11 10,000-Sim Update: CAR tops Stanley Cup odds at 15.2% (117.1 proj pts), while NYI faces the NHL's #1 toughest remaining schedule (19.3% playoff odds). #NHL @HockeyIndex"
     }
   ]
 }
