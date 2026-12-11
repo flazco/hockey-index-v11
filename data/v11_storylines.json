@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-11T12:58:28Z",
+  "updated_utc": "2026-12-11T13:54:22Z",
   "count": 6,
   "stories": [
     {
@@ -16,21 +16,21 @@
     },
     {
       "cat": "5v5 RAPM LEADER",
-      "title": "Cale Makar (COL) leads the NHL in isolated 5v5 impact",
-      "metric": "RAPM Net +0.267 xG/60 (Off 99th · Def 91th)",
-      "xDraft": "Controlling for all 10 skaters on the ice, score state, zone starts & team system, Cale Makar (COL) tops V11 5v5 RAPM at +0.267 net xG/60 (99th Off / 91th Def). #NHL @HockeyIndex"
+      "title": "Lane Hutson (MTL) leads the NHL in isolated 5v5 impact",
+      "metric": "RAPM Net +0.295 xG/60 (Off 95th · Def 99th)",
+      "xDraft": "Controlling for all 10 skaters on the ice, score state, zone starts & team system, Lane Hutson (MTL) tops V11 5v5 RAPM at +0.295 net xG/60 (95th Off / 99th Def). #NHL @HockeyIndex"
     },
     {
       "cat": "CAPOLOGY BARGAIN",
-      "title": "Luke Evangelista (NJD) is delivering +$3.6M in surplus value",
-      "metric": "Cap $3.0M vs V11 Market Value $6.6M (WAR +2.13)",
-      "xDraft": "Non-ELC Contract Bargain of the Day: Luke Evangelista (NJD) carries a $3.0M cap hit while playing at a $6.6M V11 Market Value (+$3.6M surplus, +2.13 WAR/84). #NHL @HockeyIndex"
+      "title": "Brandon Hagel (TBL) is delivering +$3.9M in surplus value",
+      "metric": "Cap $6.5M vs V11 Market Value $10.4M (WAR +3.58)",
+      "xDraft": "Non-ELC Contract Bargain of the Day: Brandon Hagel (TBL) carries a $6.5M cap hit while playing at a $10.4M V11 Market Value (+$3.9M surplus, +3.58 WAR/84). #NHL @HockeyIndex"
     },
     {
       "cat": "SHUTDOWN RADAR",
-      "title": "Erik Cernak (TBL) is locking down 5v5 opponents",
-      "metric": "RAPM Def +0.166 xGA/60 (99th pct) in 249.2 min",
-      "xDraft": "5v5 Shutdown Radar: Erik Cernak (TBL) leads the NHL in isolated 5v5 chance suppression (+0.166 xGA/60, 99th percentile across 249.2 5v5 mins). #NHL @HockeyIndex"
+      "title": "Alex Iafallo (WPG) is locking down 5v5 opponents",
+      "metric": "RAPM Def +0.207 xGA/60 (99th pct) in 343.9 min",
+      "xDraft": "5v5 Shutdown Radar: Alex Iafallo (WPG) leads the NHL in isolated 5v5 chance suppression (+0.207 xGA/60, 99th percentile across 343.9 5v5 mins). #NHL @HockeyIndex"
     },
     {
       "cat": "CUP & SCHEDULE",

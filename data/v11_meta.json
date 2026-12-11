@@ -8,7 +8,7 @@
     2023,
     2022
   ],
-  "updated_utc": "2026-12-11T12:58:20Z",
+  "updated_utc": "2026-12-11T13:54:11Z",
   "players_count": 904,
   "teams_count": 32,
   "simulations": 10000,
@@ -65,55 +65,55 @@
       "t": "EDM",
       "pos": "C",
       "age": 29,
-      "war": 5.09,
-      "mv": 14.4,
+      "war": 5.21,
+      "mv": 14.7,
       "ovr": 99,
       "ci": 2.2,
-      "rapmNet": 0.111
+      "rapmNet": 0.149
     },
     {
       "n": "Leon Draisaitl",
       "t": "EDM",
       "pos": "C",
       "age": 31,
-      "war": 4.2,
-      "mv": 12.0,
+      "war": 4.15,
+      "mv": 11.9,
       "ovr": 99,
       "ci": 2.2,
-      "rapmNet": 0.118
+      "rapmNet": 0.103
     },
     {
       "n": "Cale Makar",
       "t": "COL",
       "pos": "D",
       "age": 28,
-      "war": 3.97,
-      "mv": 11.4,
+      "war": 3.99,
+      "mv": 11.5,
       "ovr": 99,
       "ci": 2.2,
-      "rapmNet": 0.267
+      "rapmNet": 0.273
+    },
+    {
+      "n": "Lane Hutson",
+      "t": "MTL",
+      "pos": "D",
+      "age": 22,
+      "war": 3.6,
+      "mv": 10.4,
+      "ovr": 99,
+      "ci": 2.6,
+      "rapmNet": 0.295
     },
     {
       "n": "Brandon Hagel",
       "t": "TBL",
       "pos": "LW",
       "age": 28,
-      "war": 3.42,
-      "mv": 10.0,
+      "war": 3.58,
+      "mv": 10.4,
       "ovr": 99,
       "ci": 2.2,
-      "rapmNet": 0.143
-    },
-    {
-      "n": "Quinn Hughes",
-      "t": "MIN",
-      "pos": "D",
-      "age": 27,
-      "war": 3.4,
-      "mv": 9.9,
-      "ovr": 99,
-      "ci": 2.2,
-      "rapmNet": 0.191
+      "rapmNet": 0.225
     }
   ],
   "edge_teams": 32,
