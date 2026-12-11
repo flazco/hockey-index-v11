@@ -533,6 +533,66 @@
       box-shadow: 0 1px 2px rgba(17,19,23,0.04);
     }
 
+    /* POST-GAME ENRICHMENT — VERDICT, SPLIT, GAME DNA & CHANCES */
+    .verdict-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 5px; font-size: 8.2px;
+      font-weight: 900; letter-spacing: 0.45px; border: 1px solid transparent; white-space: nowrap;
+    }
+    .r-row.no-toi { grid-template-columns: 242px 68px 64px 1fr 60px; }
+    .split-row {
+      display: grid; grid-template-columns: 152px 44px 40px 1fr 46px;
+      align-items: center; gap: 6px; padding: 2px 5px; border-bottom: 1px solid #ECEEF2; font-size: 9.8px;
+      border-radius: 3px;
+    }
+    .split-row.no-toi { grid-template-columns: 170px 44px 1fr 48px; }
+    .split-row:nth-child(even):not(.hdr-row):not(.gk-row) { background: #FAFAFB; }
+    .split-row.gk-row { background: linear-gradient(90deg, #FFFBEB 0%, #FFFFFF 75%); border-bottom: 1.5px solid #FDE68A; }
+    .split-row.hdr-row {
+      background: var(--sub-bg); border-bottom: 1.5px solid #D1D5DB; font-size: 7.8px; font-weight: 900;
+      color: var(--mut); padding: 4px 5px; letter-spacing: 0.4px; flex-shrink: 0;
+    }
+    .split-top-bar {
+      background: var(--white); border: 1px solid var(--bd); border-radius: 9px;
+      padding: 7px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      flex-shrink: 0; box-shadow: 0 1px 2px rgba(17,19,23,0.04);
+    }
+    .gk-tag {
+      display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 7.4px;
+      font-weight: 900; letter-spacing: 0.35px; vertical-align: middle; margin-left: 5px;
+    }
+    .gk-sv-track { height: 5px; background: #E5E7EB; border-radius: 99px; overflow: hidden; margin-top: 2px; }
+    .gk-sv-fill { height: 100%; border-radius: 99px; }
+    .gwg-tag {
+      display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 7.4px;
+      font-weight: 900; background: var(--c-yellow-orange); color: #FFFFFF; margin-left: 4px; vertical-align: middle;
+    }
+    .chance-bar { width: 46px; height: 6px; background: #E5E7EB; border-radius: 99px; overflow: hidden; flex-shrink: 0; }
+    .chance-bar > div { height: 100%; border-radius: 99px; background: var(--c-blue-violet); }
+    .ch-tag {
+      display: inline-block; padding: 0.5px 4px; border-radius: 3px; font-size: 7.2px;
+      font-weight: 900; margin-left: 4px; background: #EFF6FF; color: var(--c-blue);
+    }
+    .ch-tag.reb { background: #FFF7ED; color: var(--c-red-orange); }
+    .ch-tag.rush { background: #ECFDF5; color: var(--c-green); }
+    .dna-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .dna-box {
+      background: var(--sub-bg); border: 1px solid var(--bd-soft); border-radius: 7px;
+      padding: 6px 9px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .dna-lbl { font-size: 7.4px; font-weight: 900; letter-spacing: 0.45px; color: var(--mut); }
+    .dna-val { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.6px; font-weight: 900; color: var(--ink); }
+    .dna-sub { font-size: 8px; font-weight: 700; color: var(--steel); }
+    .per-mom-box {
+      margin-top: auto; background: var(--sub-bg); border: 1px solid var(--bd-soft);
+      border-radius: 8px; padding: 9px 12px; display: flex; flex-direction: column; gap: 7px; flex-shrink: 0;
+    }
+    .per-mom-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .per-mom-card {
+      background: var(--white); border: 1px solid var(--bd); border-radius: 6px;
+      padding: 6px 8px; display: flex; flex-direction: column; gap: 4px;
+    }
+
     /* KPI BOXES & MORNING BRIEFING */
     .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; flex-shrink: 0; }
     .kpi-box {
@@ -1169,7 +1229,8 @@
           <div class="grp">
             <button class="btn ${LIVE_AUTO?"live-on":""}" onclick="toggleLiveAuto()">${LIVE_AUTO ? "● Auto-Refresh 65s ON" : "Auto-Refresh 65s"}</button>
             <button class="btn" onclick="refreshLiveNow(false)">↻ Sync Live</button>
-            <button class="btn blue" onclick="exportCarousel3()">Carousel (3 PNG)</button>
+            <button class="btn" onclick="copyGameThread()">Copy 3-Tweet Thread</button>
+            <button class="btn blue" onclick="exportCarousel4()">Carousel (4 PNG)</button>
           </div>`;
       } else if (TAB === "hm") {
         const tms = Object.keys((DB.heatmaps && DB.heatmaps.teams) || {}).sort();
@@ -2365,6 +2426,79 @@
       return `<div class="gs-axis">${ticksHtml}<div class="gs-zero" style="left:${zero}%;"></div>${bars}</div>`;
     }
 
+    function fmtGameClock(m) {
+      const mNum = Number(m || 0);
+      const per = mNum <= 20 ? 1 : (mNum <= 40 ? 2 : (mNum <= 60 ? 3 : 4));
+      const rem = Math.max(0, mNum - (per - 1) * 20);
+      const mm = Math.floor(rem);
+      const ss = Math.min(59, Math.round((rem - mm) * 60));
+      return `${per > 3 ? "OT" : "P" + per} · ${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+    }
+
+    function detectGameVerdict(g, dtwA, dtwH, aXg, hXg, isLive) {
+      if (isLive) {
+        const edge = hXg - aXg;
+        if (Math.abs(edge) < 0.25) {
+          return { label: "LIVE · EVEN BATTLE", color: W.blue, bg: "#EFF6FF", bd: "#BFDBFE", detail: `${g.status || "LIVE"} · ${aXg.toFixed(2)} vs ${hXg.toFixed(2)} xG` };
+        }
+        const lead = edge > 0 ? g.home : g.away;
+        return { label: `LIVE · ${lead} xG EDGE`, color: W.red, bg: "#FEF2F2", bd: "#FECACA", detail: `${g.status || "LIVE"} · ${lead} +${Math.abs(edge).toFixed(2)} xG` };
+      }
+      if (g.aScore === g.hScore) {
+        return { label: "FINAL", color: "#4B5563", bg: "#F3F4F6", bd: "#D1D5DB", detail: `${aXg.toFixed(2)} vs ${hXg.toFixed(2)} xG` };
+      }
+      const winHome = g.hScore > g.aScore;
+      const winAb = winHome ? g.home : g.away;
+      const winDtw = winHome ? dtwH : dtwA;
+      const winG = winHome ? g.hScore : g.aScore;
+      const winXg = winHome ? hXg : aXg;
+      const finDiff = winG - winXg;
+      const winGks = (g.goalies && g.goalies[winHome ? "home" : "away"]) || [];
+      const winGsax = winGks[0] ? Number(winGks[0].gsax || 0) : 0;
+
+      if (winDtw <= 44.0 || (winDtw <= 47.0 && winGsax >= 1.5)) {
+        return { label: "GOALIE THEFT", color: W.redViolet, bg: "#FDF2F8", bd: "#FBCFE8", detail: `${winAb} won w/ ${winDtw.toFixed(1)}% DTW${winGsax > 0 ? ` · +${winGsax.toFixed(2)} GSAx` : ""}` };
+      }
+      if (winDtw >= 62.0) {
+        return { label: "DOMINANT WIN", color: W.green, bg: "#ECFDF5", bd: "#A7F3D0", detail: `${winAb} ${winDtw.toFixed(1)}% DTW (${winXg.toFixed(2)} xG)` };
+      }
+      if (finDiff >= 1.8) {
+        return { label: "CLINICAL FINISHING", color: W.yellowOrange, bg: "#FFFBEB", bd: "#FDE68A", detail: `${winAb} +${finDiff.toFixed(2)} G−xG` };
+      }
+      if (Math.abs(g.hScore - g.aScore) === 1 && Math.abs(dtwH - 50) <= 6) {
+        return { label: "COIN-FLIP THRILLER", color: W.blue, bg: "#EFF6FF", bd: "#BFDBFE", detail: `${dtwA.toFixed(0)}% vs ${dtwH.toFixed(0)}% DTW` };
+      }
+      return { label: "EARNED VICTORY", color: W.blueGreen, bg: "#F0FDFA", bd: "#99F6E4", detail: `${winAb} ${winDtw.toFixed(1)}% DTW` };
+    }
+
+    function findGwgScorer(g) {
+      if (!g || g.aScore === g.hScore || g.state === "LIVE" || g.state === "CRIT") return null;
+      const winHome = g.hScore > g.aScore;
+      const target = Math.min(g.aScore, g.hScore) + 1;
+      const goals = Array.isArray(g.scoring) ? g.scoring : [];
+      const hit = goals.find(gl => (winHome ? (gl.h === 1 && gl.hSc === target) : (gl.h === 0 && gl.aSc === target)));
+      return hit ? { n: hit.n, m: hit.m, t: hit.t, tm: hit.tm } : null;
+    }
+
+    function copyGameThread() {
+      const g = PG_CURRENT_CARD;
+      if (!g) return;
+      const isLive = (g.state === "LIVE" || g.state === "CRIT");
+      const v = detectGameVerdict(g, g.dtwAway, g.dtwHome, g.aXg, g.hXg, isLive);
+      const top3 = (g.top3 || (g.topImpact || []).slice(0, 3)).slice(0, 3);
+      const gkA = ((g.goalies && g.goalies.away) || [])[0];
+      const gkH = ((g.goalies && g.goalies.home) || [])[0];
+      const bx = g.box || { away: {}, home: {} };
+
+      const t1 = `1/3 ${isLive ? `LIVE (${g.status})` : `FINAL (${g.date})`}: ${g.away} ${g.aScore} — ${g.hScore} ${g.home} [${v.label}]\n• Expected Goals: ${g.away} ${g.aXg} vs ${g.home} ${g.hXg}\n• Deserve-to-Win: ${g.away} ${g.dtwAway.toFixed(1)}% / ${g.home} ${g.dtwHome.toFixed(1)}%\n• HD Shots: ${bx.away.hd || 0}–${bx.home.hd || 0} · SOG: ${bx.away.sog || 0}–${bx.home.sog || 0} #NHL @HockeyIndex`;
+      const t2 = `2/3 Top 3 Game Score Impact (${g.away} @ ${g.home}):\n` + top3.map((p, i) => `${i + 1}. ${p.n} (${p.t}): ${p.gs >= 0 ? "+" : ""}${p.gs.toFixed(2)} GS · ${p.line}`).join("\n");
+      const gLineA = gkA ? `${gkA.n} (${g.away}): ${gkA.sv}/${gkA.sogA} SV (${gkA.svPct.toFixed(3)}), ${gkA.gsax >= 0 ? "+" : ""}${gkA.gsax.toFixed(2)} GSAx, HD ${gkA.hdSv}/${gkA.hdSog}` : `${g.away}: —`;
+      const gLineH = gkH ? `${gkH.n} (${g.home}): ${gkH.sv}/${gkH.sogA} SV (${gkH.svPct.toFixed(3)}), ${gkH.gsax >= 0 ? "+" : ""}${gkH.gsax.toFixed(2)} GSAx, HD ${gkH.hdSv}/${gkH.hdSog}` : `${g.home}: —`;
+      const t3 = `3/3 Goalie Battle & Finishing:\n• ${gLineA}\n• ${gLineH}\n• Finishing (G−xG): ${g.away} ${(g.aScore - g.aXg) >= 0 ? "+" : ""}${(g.aScore - g.aXg).toFixed(2)} vs ${g.home} ${(g.hScore - g.hXg) >= 0 ? "+" : ""}${(g.hScore - g.hXg).toFixed(2)} #NHL @HockeyIndex`;
+
+      navigator.clipboard.writeText(`${t1}\n\n${t2}\n\n${t3}`).then(() => setSt("3-Tweet Post-Game Thread copied ✓"));
+    }
+
     function renderPostgame() {
       const g = PG_CURRENT_CARD;
       if (!g) {
@@ -2383,20 +2517,27 @@
       const hXg = is5 && g.hXg5 != null ? g.hXg5 : g.hXg;
       const dtwH = is5 && g.dtwHome5 != null ? g.dtwHome5 : g.dtwHome;
       const dtwA = is5 && g.dtwAway5 != null ? g.dtwAway5 : g.dtwAway;
+      const allShots = g.shots || [];
+      const gwgInfo = findGwgScorer(g);
 
       // --- SUB-VIEW 1 : MATCH OVERVIEW ---
       if (PG_SUB === "overview") {
         const theme = { mode: "matchup", away: g.away, home: g.home };
+        const verdict = detectGameVerdict(g, dtwA, dtwH, aXg, hXg, isLive);
         const flow = g.flow || [];
         const maxM = Math.max(60, ...flow.map(p => p.m));
         const maxXg = Math.max(2.2, hXg, aXg) * 1.15;
-        const fx = m => 38 + (m / maxM) * 496;
+        const fx = m => 36 + (m / maxM) * 474;
         const fy = v => 182 - (v / maxXg) * 158;
         const hKey = (is5 && flow[0] && flow[0].h5 != null) ? "h5" : "h";
         const aKey = (is5 && flow[0] && flow[0].a5 != null) ? "a5" : "a";
 
         const polyH = flow.map(p => `${fx(p.m).toFixed(1)},${fy(p[hKey]).toFixed(1)}`).join(" ");
         const polyA = flow.map(p => `${fx(p.m).toFixed(1)},${fy(p[aKey]).toFixed(1)}`).join(" ");
+        const lastM = flow.length ? flow[flow.length - 1].m : 60;
+        const areaH = flow.length ? `36,182 ${polyH} ${fx(lastM).toFixed(1)},182` : "";
+        const areaA = flow.length ? `36,182 ${polyA} ${fx(lastM).toFixed(1)},182` : "";
+
         let lastTagX = -999;
         const goalDots = flow.map((p, idx) => {
           if (p.g !== 1) return "";
@@ -2408,46 +2549,49 @@
           const gFill = isHG ? W.yellowOrange : W.blue;
           let tag = "";
           if (p.sit && p.sit !== "5v5" && p.sit !== "EV") {
-            const dy = (Math.abs(xPos - lastTagX) < 18) ? -14 : -8;
+            const dy = (Math.abs(xPos - lastTagX) < 22) ? -17 : -9;
             lastTagX = xPos;
-            tag = `<text x="${xPos.toFixed(1)}" y="${(yPos + dy).toFixed(1)}" fill="#111317" font-size="7.6" font-weight="900" text-anchor="middle">${esc(p.sit)}</text>`;
+            tag = `<text x="${xPos.toFixed(1)}" y="${Math.max(14, yPos + dy).toFixed(1)}" fill="#111317" stroke="#FFFFFF" stroke-width="3" paint-order="stroke" font-size="7.8" font-weight="900" text-anchor="middle">${esc(p.sit)}</text>`;
           }
-          return `<circle cx="${xPos.toFixed(1)}" cy="${yPos.toFixed(1)}" r="4.6" fill="${gFill}" stroke="#111317" stroke-width="1.6"/>${tag}`;
+          return `<circle cx="${xPos.toFixed(1)}" cy="${yPos.toFixed(1)}" r="4.8" fill="${gFill}" stroke="#111317" stroke-width="1.6"/>${tag}`;
         }).join("");
 
-        let yLblH = Math.max(20, Math.min(178, fy(hXg) + 3));
-        let yLblA = Math.max(20, Math.min(178, fy(aXg) + 3));
-        if (Math.abs(yLblH - yLblA) < 16) {
-          if (hXg >= aXg) { yLblH = Math.max(18, yLblH - 8); yLblA = Math.min(180, yLblA + 9); }
-          else { yLblA = Math.max(18, yLblA - 8); yLblH = Math.min(180, yLblH + 9); }
+        let yLblH = Math.max(20, Math.min(176, fy(hXg) + 3));
+        let yLblA = Math.max(20, Math.min(176, fy(aXg) + 3));
+        if (Math.abs(yLblH - yLblA) < 18) {
+          if (hXg >= aXg) { yLblH = Math.max(18, yLblH - 9); yLblA = Math.min(178, yLblA + 10); }
+          else { yLblA = Math.max(18, yLblA - 9); yLblH = Math.min(178, yLblH + 10); }
         }
 
         const pBox = g.box || { away: { pXg: [0,0,0] }, home: { pXg: [0,0,0] } };
         const pPills = [0, 1, 2].map(i =>
-          `<span style="background:#F9FAFB;border:1px solid #D1D5DB;border-radius:5px;padding:2px 7px;font-size:8.6px;font-weight:800;color:#374151;">P${i+1}: <b style="color:${ac};">${(pBox.away.pXg||[0,0,0])[i]}</b> – <b style="color:${hc};">${(pBox.home.pXg||[0,0,0])[i]}</b></span>`
+          `<span style="background:#F9FAFB;border:1px solid #D1D5DB;border-radius:5px;padding:2px 7px;font-size:8.4px;font-weight:800;color:#374151;">P${i+1}: <b style="color:${ac};">${(pBox.away.pXg||[0,0,0])[i]}</b>–<b style="color:${hc};">${(pBox.home.pXg||[0,0,0])[i]}</b></span>`
         ).join("");
 
         const flowSvg = `<svg viewBox="0 0 620 206" style="width:100%;height:100%;background:#FFFFFF;border-radius:8px;border:1px solid #D1D5DB;display:block;">
-          <line x1="38" y1="24" x2="534" y2="24" stroke="#F3F4F6" stroke-width="1"/>
-          <line x1="38" y1="103" x2="534" y2="103" stroke="#E5E7EB" stroke-dasharray="3 3"/>
-          <line x1="38" y1="182" x2="534" y2="182" stroke="#9CA3AF" stroke-width="1.2"/>
+          <line x1="36" y1="24" x2="510" y2="24" stroke="#F3F4F6" stroke-width="1"/>
+          <line x1="36" y1="103" x2="510" y2="103" stroke="#E5E7EB" stroke-dasharray="3 3"/>
+          <line x1="36" y1="182" x2="510" y2="182" stroke="#9CA3AF" stroke-width="1.2"/>
           <line x1="${fx(20)}" y1="18" x2="${fx(20)}" y2="182" stroke="#D1D5DB" stroke-dasharray="4 3"/>
           <line x1="${fx(40)}" y1="18" x2="${fx(40)}" y2="182" stroke="#D1D5DB" stroke-dasharray="4 3"/>
+          ${maxM > 60 ? `<line x1="${fx(60)}" y1="18" x2="${fx(60)}" y2="182" stroke="#D1D5DB" stroke-dasharray="4 3"/>` : ""}
           <text x="${fx(10)}" y="198" fill="#6B7280" font-size="9.5" text-anchor="middle" font-weight="800">P1</text>
           <text x="${fx(30)}" y="198" fill="#6B7280" font-size="9.5" text-anchor="middle" font-weight="800">P2</text>
           <text x="${fx(50)}" y="198" fill="#6B7280" font-size="9.5" text-anchor="middle" font-weight="800">P3</text>
-          <text x="30" y="28" fill="#6B7280" font-size="9" text-anchor="end" font-weight="700">${maxXg.toFixed(1)}</text>
-          <text x="30" y="106" fill="#6B7280" font-size="9" text-anchor="end" font-weight="700">${(maxXg/2).toFixed(1)}</text>
-          <text x="30" y="185" fill="#6B7280" font-size="9" text-anchor="end" font-weight="700">0.0</text>
-          <polyline fill="none" stroke="${ac}" stroke-width="3" points="${polyA}"/>
-          <polyline fill="none" stroke="${hc}" stroke-width="3" points="${polyH}"/>
+          <text x="29" y="28" fill="#6B7280" font-size="9" text-anchor="end" font-weight="700">${maxXg.toFixed(1)}</text>
+          <text x="29" y="106" fill="#6B7280" font-size="9" text-anchor="end" font-weight="700">${(maxXg/2).toFixed(1)}</text>
+          <text x="29" y="185" fill="#6B7280" font-size="9" text-anchor="end" font-weight="700">0.0</text>
+          ${areaA ? `<polygon points="${areaA}" fill="${ac}" fill-opacity="0.06"/>` : ""}
+          ${areaH ? `<polygon points="${areaH}" fill="${hc}" fill-opacity="0.06"/>` : ""}
+          <polyline fill="none" stroke="${ac}" stroke-width="2.9" points="${polyA}"/>
+          <polyline fill="none" stroke="${hc}" stroke-width="2.9" points="${polyH}"/>
           ${goalDots}
-          <text x="542" y="${yLblH.toFixed(1)}" fill="${hc}" font-size="11" font-weight="900">${esc(g.home)} ${hXg}</text>
-          <text x="542" y="${yLblA.toFixed(1)}" fill="${ac}" font-size="11" font-weight="900">${esc(g.away)} ${aXg}</text>
+          <text x="518" y="${yLblH.toFixed(1)}" fill="${hc}" font-size="10.2" font-weight="900">${esc(g.home)} ${hXg} (${g.hScore}G)</text>
+          <text x="518" y="${yLblA.toFixed(1)}" fill="${ac}" font-size="10.2" font-weight="900">${esc(g.away)} ${aXg} (${g.aScore}G)</text>
         </svg>`;
 
         const sx = x => 310 + x * 2.90, sy = y => 136 - y * 2.86;
-        const filtShots = (g.shots || []).filter(s => !is5 || s.is5 === 1);
+        const filtShots = allShots.filter(s => !is5 || s.is5 === 1);
         const shotDots = filtShots.map(s => {
           const col = s.h === 1 ? hc : ac;
           const tm = s.h === 1 ? g.home : g.away;
@@ -2455,18 +2599,24 @@
           const gFill = s.h === 1 ? W.yellowOrange : W.blue;
           const attrs = `class="shot-dot" data-p="${esc(s.p)}" data-tm="${esc(tm)}" data-xg="${s.xg.toFixed(3)}" data-m="${s.m}" data-sit="${esc(s.sit||"")}" data-st="${esc(s.st||"")}" data-g="${s.g}" data-reb="${s.reb||0}" data-rush="${s.rush||0}" onmouseenter="showShotTip(event,this)" onmousemove="moveShotTip(event)" onmouseleave="hideShotTip()"`;
           return s.g === 1
-            ? `<circle ${attrs} cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${(r+1.7).toFixed(1)}" fill="${gFill}" stroke="#111317" stroke-width="2"/>`
-            : `<circle ${attrs} cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="0.48" stroke="${col}" stroke-width="1.2"/>`;
+            ? `<circle ${attrs} cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${(r+1.8).toFixed(1)}" fill="${gFill}" stroke="#111317" stroke-width="2"/>`
+            : `<circle ${attrs} cx="${sx(s.x).toFixed(1)}" cy="${sy(s.y).toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="0.46" stroke="${col}" stroke-width="${s.sit==="PP"?"1.6":"1.1"}" ${s.sit==="PP"?'stroke-dasharray="2 1.2"':""}/>`;
         }).join("");
 
+        // Enclaves (Home Plate) gauche et droite
+        const hpL = `${sx(-89)},${sy(8)} ${sx(-69)},${sy(20)} ${sx(-54)},${sy(20)} ${sx(-54)},${sy(-20)} ${sx(-69)},${sy(-20)} ${sx(-89)},${sy(-8)}`;
+        const hpR = `${sx(89)},${sy(8)} ${sx(69)},${sy(20)} ${sx(54)},${sy(20)} ${sx(54)},${sy(-20)} ${sx(69)},${sy(-20)} ${sx(89)},${sy(-8)}`;
+
         const rinkSvg = `
-          <div style="display:flex;justify-content:space-between;font-size:8.8px;font-weight:900;padding:0 4px;flex-shrink:0;">
+          <div style="display:flex;justify-content:space-between;font-size:8.6px;font-weight:900;padding:0 4px;flex-shrink:0;">
             <span style="color:${ac};">● ${esc(g.away)} ATTACKING ←</span>
-            <span style="color:#4B5563;"><b style="color:${W.blue};">● ${esc(g.away)} GOAL</b> · <b style="color:${W.yellowOrange};">● ${esc(g.home)} GOAL</b> · SIZE = xG</span>
+            <span style="color:#4B5563;"><b style="color:${W.blue};">● ${esc(g.away)} GOAL</b> · <b style="color:${W.yellowOrange};">● ${esc(g.home)} GOAL</b> · DASHED = HD SLOT</span>
             <span style="color:${hc};">→ ${esc(g.home)} ATTACKING ●</span>
           </div>
           <svg viewBox="0 0 620 272" style="width:100%;height:100%;background:#F9FAFB;border-radius:8px;border:1px solid #D1D5DB;display:block;">
             <rect x="14" y="10" width="592" height="252" rx="46" fill="#FFFFFF" stroke="#6B7280" stroke-width="2.2"/>
+            <polygon points="${hpL}" fill="${ac}" fill-opacity="0.04" stroke="#6B7280" stroke-opacity="0.34" stroke-dasharray="4 3" stroke-width="1.1"/>
+            <polygon points="${hpR}" fill="${hc}" fill-opacity="0.04" stroke="#6B7280" stroke-opacity="0.34" stroke-dasharray="4 3" stroke-width="1.1"/>
             <line x1="310" y1="10" x2="310" y2="262" stroke="${W.red}" stroke-opacity="0.52" stroke-width="2.2"/>
             <line x1="${sx(-25)}" y1="10" x2="${sx(-25)}" y2="262" stroke="${W.blue}" stroke-opacity="0.58" stroke-width="2.2"/>
             <line x1="${sx(25)}" y1="10" x2="${sx(25)}" y2="262" stroke="${W.blue}" stroke-opacity="0.58" stroke-width="2.2"/>
@@ -2489,66 +2639,91 @@
             <div style="display:flex;align-items:center;gap:9px;min-width:0;">
               <div class="star-rk">${idx + 1}</div>
               <div style="min-width:0;">
-                <div style="font-size:11.5px;font-weight:900;color:#111317;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${tmChip(p.t, 18, false)} ${esc(p.n)}</div>
+                <div style="font-size:11.4px;font-weight:900;color:#111317;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${tmChip(p.t, 18, false)} ${esc(p.n)}${gwgInfo && gwgInfo.n === p.n ? '<span class="gwg-tag">GWG</span>' : ""}</div>
                 <div style="font-size:8.6px;color:#6B7280;font-weight:700;margin-top:2px;">${esc(p.line)}</div>
               </div>
             </div>
             <div style="text-align:right;flex-shrink:0;">
-              <div style="font-size:14.5px;font-weight:900;color:${p.pos==="G"?W.yellowOrange:W.green};">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</div>
-              <div style="font-size:7.5px;font-weight:800;color:#6B7280;">GAME SCORE</div>
+              <div style="font-size:14.2px;font-weight:900;color:${p.pos==="G"?W.yellowOrange:W.green};">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</div>
+              <div style="font-size:7.4px;font-weight:800;color:#6B7280;">GAME SCORE</div>
             </div>
           </div>`).join("");
 
         const gksA = (g.goalies && g.goalies.away) || [];
         const gksH = (g.goalies && g.goalies.home) || [];
-        const gkCard = (gks, tmAb) => {
+        const gkCard = (gks, tmAb, col) => {
           const gk = gks[0];
           if (!gk) return `<div class="gk-box" style="color:#9CA3AF;font-size:10px;">${tmChip(tmAb, 18)} No goalie data</div>`;
-          const hdTxt = gk.hdSog > 0 ? `HD <b>${gk.hdSv}/${gk.hdSog}</b> (${gk.hdSvPct}%)` : `HD <b>0/0</b> (—)`;
-          const bk = gks[1] ? `<div style="font-size:8px;color:#6B7280;border-top:1px dashed #E5E7EB;padding-top:3px;">+ ${esc(gks[1].n.split(" ").slice(-1)[0])}: ${gks[1].sv}/${gks[1].sogA} SV (${gks[1].gsax>=0?"+":""}${gks[1].gsax} GSAx)</div>` : "";
-          return `<div class="gk-box">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size:10.5px;font-weight:900;color:#111317;">${tmChip(tmAb, 18, false)} ${esc(gk.n.split(" ").slice(-1)[0])}</span>
-              <span style="font-size:12px;font-weight:900;color:${gk.gsax>=0?W.green:W.red};">${gk.gsax>=0?"+":""}${gk.gsax.toFixed(2)} GSAx</span>
+          const hdTxt = gk.hdSog > 0 ? `HD <b>${gk.hdSv}/${gk.hdSog}</b> (${gk.hdSvPct}%)` : `HD <b>0/0</b>`;
+          const svBarW = Math.max(8, Math.min(100, ((Number(gk.svPct || 0.85) - 0.78) / 0.22) * 100));
+          const tag = gk.gsax >= 1.5
+            ? `<span class="gk-tag" style="background:#ECFDF5;color:${W.green};border:1px solid #A7F3D0;">STEAL</span>`
+            : (gk.gsax <= -1.5 ? `<span class="gk-tag" style="background:#FEF2F2;color:${W.red};border:1px solid #FECACA;">ROUGH</span>` : "");
+          const bk = gks[1] ? `<div style="font-size:7.8px;color:#6B7280;border-top:1px dashed #E5E7EB;padding-top:2px;">+ ${esc(gks[1].n.split(" ").slice(-1)[0])}: ${gks[1].sv}/${gks[1].sogA} SV (${gks[1].gsax>=0?"+":""}${gks[1].gsax})</div>` : "";
+          return `<div class="gk-box" style="border-top:2.5px solid ${col};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+              <span style="font-size:10.4px;font-weight:900;color:#111317;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${tmChip(tmAb, 17, false)} ${esc(gk.n.split(" ").slice(-1)[0])}${tag}</span>
+              <span style="font-size:11.6px;font-weight:900;color:${gk.gsax>=0?W.green:W.red};flex-shrink:0;">${gk.gsax>=0?"+":""}${gk.gsax.toFixed(2)} GSAx</span>
             </div>
-            <div style="display:flex;justify-content:space-between;font-size:9px;font-weight:700;color:#4B5563;">
-              <span><b>${gk.sv}/${gk.sogA}</b> SV (${gk.svPct.toFixed(3)})</span>
+            <div style="display:flex;justify-content:space-between;font-size:8.8px;font-weight:700;color:#4B5563;">
+              <span><b>${gk.sv}/${gk.sogA}</b> (${gk.svPct.toFixed(3)})</span>
               <span>xGA <b>${gk.xga}</b></span>
               <span>${hdTxt}</span>
             </div>
+            <div class="gk-sv-track"><div class="gk-sv-fill" style="width:${svBarW.toFixed(1)}%;background:${gk.gsax>=0?W.green:W.red};"></div></div>
             ${bk}
           </div>`;
         };
 
         const ba = pBox.away || {}, bh = pBox.home || {};
+        const aRebRush = allShots.filter(s => s.h === 0 && (s.reb === 1 || s.rush === 1)).length;
+        const hRebRush = allShots.filter(s => s.h === 1 && (s.reb === 1 || s.rush === 1)).length;
+        const aFin = Number((g.aScore - g.aXg).toFixed(2));
+        const hFin = Number((g.hScore - g.hXg).toFixed(2));
+
         const metrics = [
-          ["TOTAL xG", ba.xgAll || g.aXg, bh.xgAll || g.hXg, v => v.toFixed(2)],
-          ["5v5 xG", ba.xg5v5 || 0, bh.xg5v5 || 0, v => v.toFixed(2)],
-          ["PP xG", ba.xgPp || 0, bh.xgPp || 0, v => v.toFixed(2)],
-          ["HD SHOTS", ba.hd || 0, bh.hd || 0, v => String(v)],
-          ["SHOTS (SOG)", ba.sog || 0, bh.sog || 0, v => String(v)],
-          ["FACEOFF %", ba.foPct || 50, bh.foPct || 50, v => v.toFixed(0) + "%"],
+          ["TOTAL xG", Number(ba.xgAll || g.aXg), Number(bh.xgAll || g.hXg), v => v.toFixed(2), "max"],
+          ["5v5 xG", Number(ba.xg5v5 || 0), Number(bh.xg5v5 || 0), v => v.toFixed(2), "max"],
+          ["PP xG", Number(ba.xgPp || 0), Number(bh.xgPp || 0), v => v.toFixed(2), "max"],
+          ["HD SHOTS", Number(ba.hd || 0), Number(bh.hd || 0), v => String(v), "max"],
+          ["SHOTS (SOG)", Number(ba.sog || 0), Number(bh.sog || 0), v => String(v), "max"],
+          ["REB / RUSH", aRebRush, hRebRush, v => String(v), "max"],
+          ["FACEOFF %", Number(ba.foPct || 50), Number(bh.foPct || 50), v => v.toFixed(0) + "%", "fo"],
+          ["FINISHING", aFin, hFin, v => (v >= 0 ? "+" : "") + v.toFixed(2), "signed"]
         ];
-        const mboxHtml = metrics.map(([lbl, av, hv, fmt]) => {
-          const mx = Math.max(0.01, av + hv);
-          const aw = Math.min(100, (av / mx) * 100), hw = Math.min(100, (hv / mx) * 100);
-          return `<div class="mbox-row">
-            <span style="text-align:right;color:${av>=hv?"#111317":"#6B7280"};">${fmt(av)}</span>
-            <div class="mbox-track left"><div style="width:${aw}%;background:${ac};border-radius:99px;"></div></div>
-            <span style="text-align:center;font-size:8.4px;font-weight:900;color:#4B5563;">${lbl}</span>
-            <div class="mbox-track"><div style="width:${hw}%;background:${hc};border-radius:99px;"></div></div>
-            <span style="color:${hv>=av?"#111317":"#6B7280"};">${fmt(hv)}</span>
+        const mboxHtml = metrics.map(([lbl, av, hv, fmt, mode]) => {
+          let aw = 50, hw = 50, aCol = ac, hCol = hc;
+          if (mode === "fo") {
+            aw = Math.max(10, Math.min(100, ((av - 30) / 40) * 100));
+            hw = Math.max(10, Math.min(100, ((hv - 30) / 40) * 100));
+          } else if (mode === "signed") {
+            const mx = Math.max(1.5, Math.abs(av), Math.abs(hv)) * 1.1;
+            aw = Math.max(6, Math.min(100, (Math.abs(av) / mx) * 100));
+            hw = Math.max(6, Math.min(100, (Math.abs(hv) / mx) * 100));
+            aCol = av >= 0 ? W.green : W.red;
+            hCol = hv >= 0 ? W.green : W.red;
+          } else {
+            const mx = Math.max(0.1, av, hv) * 1.08;
+            aw = av > 0 ? Math.max(6, Math.min(100, (av / mx) * 100)) : 0;
+            hw = hv > 0 ? Math.max(6, Math.min(100, (hv / mx) * 100)) : 0;
+          }
+          return `<div class="mbox-row" style="grid-template-columns:46px 1fr 84px 1fr 46px;font-size:9.8px;">
+            <span style="text-align:right;color:${mode==="signed"?aCol:(av>=hv?"#111317":"#6B7280")};">${fmt(av)}</span>
+            <div class="mbox-track left"><div style="width:${aw.toFixed(1)}%;background:${aCol};border-radius:99px;"></div></div>
+            <span style="text-align:center;font-size:8px;font-weight:900;color:#4B5563;">${lbl}</span>
+            <div class="mbox-track"><div style="width:${hw.toFixed(1)}%;background:${hCol};border-radius:99px;"></div></div>
+            <span style="color:${mode==="signed"?hCol:(hv>=av?"#111317":"#6B7280")};">${fmt(hv)}</span>
           </div>`;
         }).join("");
 
         return headerHtml(`${g.away} @ ${g.home} · MATCH OVERVIEW`,
-          `Expected Goals: ${g.away} ${aXg} vs ${g.home} ${hXg} · ${is5 ? "5v5 Only" : "All Situations"} · Shot Map, xG Flow & Boxscore`,
+          `Expected Goals: ${g.away} ${aXg} vs ${g.home} ${hXg} · ${is5 ? "5v5 Only" : "All Situations"} · ${verdict.detail}`,
           `${g.aScore} — ${g.hScore}`, `${g.status || "FINAL"} · ${g.date}`, [g.away, g.home], theme, isLive)
           + `<div class="body">
-              <div class="panel" style="padding:9px 15px;flex-shrink:0;gap:5px;">
+              <div class="panel" style="padding:8px 15px;flex-shrink:0;gap:5px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#111317;">
                   <span>${tmChip(g.away, 20)} <span style="color:${ac};">${dtwA.toFixed(1)}% Deserve-to-Win</span> · ${aXg} xG</span>
-                  <span style="font-size:9px;color:#6B7280;letter-spacing:0.5px;">${isLive ? "LIVE · " + esc(g.status) : "10,000-SHOT DESERVE-TO-WIN O'METER"}</span>
+                  <span class="verdict-pill" style="background:${verdict.bg};color:${verdict.color};border-color:${verdict.bd};">★ ${esc(verdict.label)}</span>
                   <span>${hXg} xG · <span style="color:${hc};">${dtwH.toFixed(1)}% Deserve-to-Win</span> ${tmChip(g.home, 20)}</span>
                 </div>
                 <div class="prob-split" style="height:10px;">
@@ -2559,15 +2734,15 @@
               </div>
               <div class="grid-pg">
                 <div style="display:flex;flex-direction:column;gap:12px;min-height:0;">
-                  <div class="panel" style="flex:1.28;min-height:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>SHOT MAP (WHITE ICE)</span><span>${is5?"5v5 ONLY":"ALL SITUATIONS"}</span></div>${rinkSvg}</div>
+                  <div class="panel" style="flex:1.28;min-height:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>SHOT MAP (WHITE ICE)</span><span>${is5?"5v5 ONLY":"ALL SITUATIONS · HOVER FOR DETAIL"}</span></div>${rinkSvg}</div>
                   <div class="panel" style="flex:1;min-height:0;">
-                    <div class="ph"><span class="ph-l"><i class="dot"></i>CUMULATIVE xG GAME FLOW</span><span style="display:flex;gap:5px;">${pPills}</span></div>
+                    <div class="ph"><span class="ph-l"><i class="dot"></i>CUMULATIVE xG GAME FLOW</span><span style="display:flex;gap:4px;">${pPills}</span></div>
                     <div style="flex:1;min-height:0;">${flowSvg}</div>
                   </div>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:12px;min-height:0;">
-                  <div class="panel" style="flex-shrink:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>TOP 3 GAME SCORE PERFORMANCES</span><span>5v5 ON-ICE + INDIVIDUAL</span></div><div style="display:flex;flex-direction:column;gap:7px;">${starsHtml}</div></div>
-                  <div class="panel" style="flex-shrink:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>GOALIE BATTLE</span><span>GSAx &amp; HIGH-DANGER SV%</span></div><div class="gk-grid">${gkCard(gksA, g.away)}${gkCard(gksH, g.home)}</div></div>
+                <div style="display:flex;flex-direction:column;gap:11px;min-height:0;">
+                  <div class="panel" style="flex-shrink:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>TOP 3 GAME SCORE PERFORMANCES</span><span>5v5 ON-ICE + INDIVIDUAL</span></div><div style="display:flex;flex-direction:column;gap:6px;">${starsHtml}</div></div>
+                  <div class="panel" style="flex-shrink:0;"><div class="ph"><span class="ph-l"><i class="dot"></i>GOALIE BATTLE</span><span>GSAx &amp; HIGH-DANGER SV%</span></div><div class="gk-grid">${gkCard(gksA, g.away, ac)}${gkCard(gksH, g.home, hc)}</div></div>
                   <div class="panel fill"><div class="ph"><span class="ph-l"><i class="dot"></i>ANALYTICAL BOXSCORE</span><span>${esc(g.away)} vs ${esc(g.home)}</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">${mboxHtml}</div></div>
                 </div>
               </div>
@@ -2581,7 +2756,7 @@
         let goals = Array.isArray(g.scoring) ? g.scoring : null;
         if (!goals) {
           let ra = 0, rh = 0;
-          goals = (g.shots || []).filter(s => s.g === 1).map(s => {
+          goals = allShots.filter(s => s.g === 1).map(s => {
             const per = s.m <= 20 ? 1 : (s.m <= 40 ? 2 : (s.m <= 60 ? 3 : 4));
             const pSec = Math.max(0, Math.round((s.m - (per - 1) * 20) * 60));
             const tStr = `${String(Math.floor(pSec / 60)).padStart(2, "0")}:${String(pSec % 60).padStart(2, "0")}`;
@@ -2590,11 +2765,25 @@
               per, pType: per > 3 ? "OT" : "REG", t: tStr, m: s.m,
               tm: s.h === 1 ? g.home : g.away, h: s.h,
               sit: s.sit === "PP" ? "PPG" : (s.sit === "SH" ? "SHG" : (s.sit === "EN" ? "EN" : "EV")),
-              pid: 0, n: s.p || "Scorer", hs: "", gNum: 0, assists: "Run Daily Engine for assists & portraits",
+              pid: 0, n: s.p || "Scorer", hs: "", gNum: 0, assists: "Unassisted / live feed",
               st: (s.st || "Wrist").replace(/-/g, " "), xg: s.xg, aSc: ra, hSc: rh
             };
           });
         }
+
+        const bx = g.box || { away: {}, home: {} };
+        const sumArr = a => (a || []).reduce((s, v) => s + Number(v || 0), 0);
+        let aPG = bx.away.pG, hPG = bx.home.pG, aPSog = bx.away.pSog, hPSog = bx.home.pSog, aPHd = bx.away.pHd, hPHd = bx.home.pHd;
+        const aPXg = bx.away.pXg || [0,0,0], hPXg = bx.home.pXg || [0,0,0];
+        if (!aPG || (sumArr(aPG) + sumArr(hPG) === 0 && (g.aScore + g.hScore) > 0)) {
+          aPG = [0,0,0]; hPG = [0,0,0]; aPHd = [0,0,0]; hPHd = [0,0,0];
+          allShots.forEach(s => {
+            const pi = Math.min(2, Math.max(0, Math.floor((s.m - 0.01) / 20)));
+            if (s.g === 1) { if (s.h === 1) hPG[pi]++; else aPG[pi]++; }
+            if (s.xg >= 0.12) { if (s.h === 1) hPHd[pi]++; else aPHd[pi]++; }
+          });
+        }
+        const hasPSog = aPSog && (sumArr(aPSog) + sumArr(hPSog) > 0);
 
         const isCompact = goals.length >= 8;
         const mugSz = goals.length >= 10 ? 26 : (goals.length >= 8 ? 30 : 36);
@@ -2605,16 +2794,23 @@
           byPer.get(k).push(gl);
         });
 
+        const winHome = g.hScore > g.aScore;
+        const gwgTarget = (!isLive && g.aScore !== g.hScore) ? (Math.min(g.aScore, g.hScore) + 1) : -1;
+
         let scoringHtml = "";
         if (!goals.length) {
-          scoringHtml = `<div style="margin:auto;color:#6B7280;font-weight:800;font-size:12px;">No regulation/OT goals scored.</div>`;
+          scoringHtml = `<div style="margin:auto;color:#6B7280;font-weight:800;font-size:12px;">No regulation/OT goals scored yet.</div>`;
         } else {
           for (const [perLbl, list] of byPer.entries()) {
-            scoringHtml += `<div class="sc-per-hdr"><span>${perLbl}</span><span>${list.length} GOAL${list.length>1?"S":""}</span></div>`;
+            const pIdx = perLbl.startsWith("1") ? 0 : (perLbl.startsWith("2") ? 1 : (perLbl.startsWith("3") ? 2 : -1));
+            const pXgStr = pIdx >= 0 ? ` · xG ${Number(aPXg[pIdx]||0).toFixed(2)}–${Number(hPXg[pIdx]||0).toFixed(2)}` : "";
+            scoringHtml += `<div class="sc-per-hdr"><span>${perLbl}</span><span>${list.length} GOAL${list.length>1?"S":""}${pXgStr}</span></div>`;
             list.forEach(gl => {
               const gCol = gl.h === 1 ? hc : ac;
               const sitBg = gl.sit === "PPG" ? W.red : (gl.sit === "SHG" ? W.blueViolet : (gl.sit === "EN" ? "#4B5563" : ""));
               const sitTag = (gl.sit && gl.sit !== "EV") ? `<span class="sc-sit" style="background:${sitBg};">${esc(gl.sit)}</span>` : "";
+              const isGwg = gwgTarget > 0 && (winHome ? (gl.h === 1 && gl.hSc === gwgTarget) : (gl.h === 0 && gl.aSc === gwgTarget));
+              const gwgTag = isGwg ? `<span class="gwg-tag">GWG</span>` : "";
               const leadTxt = gl.aSc === gl.hSc ? `${gl.aSc}-${gl.hSc} Tied` : (gl.aSc > gl.hSc ? `${gl.aSc}-${gl.hSc} ${g.away}` : `${gl.hSc}-${gl.aSc} ${g.home}`);
               const mugImg = gl.hs
                 ? `<img class="sc-mug nhl-mug" src="${esc(gl.hs)}" data-fallback="assets/logos/${esc(gl.tm)}.svg" width="${mugSz}" height="${mugSz}" alt="${esc(gl.n)}" onerror="this.src='assets/logos/${esc(gl.tm)}.svg';this.style.objectFit='contain';this.style.padding='3px';"/>`
@@ -2624,7 +2820,7 @@
                   ${mugImg}
                   <div style="min-width:0;flex:1;">
                     <div style="font-size:${isCompact?"10.8":"11.6"}px;font-weight:900;color:#111317;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                      ${esc(gl.n)}${gl.gNum ? ` <span style="color:#6B7280;font-weight:700;">(${gl.gNum})</span>` : ""}${sitTag}
+                      ${esc(gl.n)}${gl.gNum ? ` <span style="color:#6B7280;font-weight:700;">(${gl.gNum})</span>` : ""}${sitTag}${gwgTag}
                     </div>
                     <div style="display:flex;align-items:center;gap:5px;font-size:8.8px;color:#4B5563;font-weight:700;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                       ${tmChip(gl.tm, 15, false)} <span>${esc(gl.assists)}</span>
@@ -2641,19 +2837,38 @@
           }
         }
 
-        const bx = g.box || { away: {}, home: {} };
-        const sumArr = a => (a || []).reduce((s, v) => s + Number(v || 0), 0);
-        let aPG = bx.away.pG, hPG = bx.home.pG, aPSog = bx.away.pSog, hPSog = bx.home.pSog, aPHd = bx.away.pHd, hPHd = bx.home.pHd;
-        const aPXg = bx.away.pXg || [0,0,0], hPXg = bx.home.pXg || [0,0,0];
-        if (!aPG || (sumArr(aPG) + sumArr(hPG) === 0 && (g.aScore + g.hScore) > 0)) {
-          aPG = [0,0,0]; hPG = [0,0,0]; aPHd = [0,0,0]; hPHd = [0,0,0];
-          (g.shots || []).forEach(s => {
-            const pi = Math.min(2, Math.max(0, Math.floor((s.m - 0.01) / 20)));
-            if (s.g === 1) { if (s.h === 1) hPG[pi]++; else aPG[pi]++; }
-            if (s.xg >= 0.12) { if (s.h === 1) hPHd[pi]++; else aPHd[pi]++; }
-          });
+        // Frise Momentum par période en bas à gauche si <= 7 buts (évite l'espace blanc vide)
+        let momBoxHtml = "";
+        if (goals.length <= 7) {
+          momBoxHtml = `<div class="per-mom-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:8.2px;font-weight:900;color:#4B5563;letter-spacing:0.45px;">
+              <span>PERIOD MOMENTUM · xG SHARE &amp; CONVERSION</span>
+              <span>${tmChip(g.away, 13)} vs ${tmChip(g.home, 13)}</span>
+            </div>
+            <div class="per-mom-grid">
+              ${[0, 1, 2].map(i => {
+                const ax = Number(aPXg[i] || 0), hx = Number(hPXg[i] || 0);
+                const tot = ax + hx;
+                const aw = tot > 0 ? (ax / tot) * 100 : 50;
+                const leader = ax > hx ? `${g.away} +${(ax - hx).toFixed(2)}` : (hx > ax ? `${g.home} +${(hx - ax).toFixed(2)}` : "EVEN");
+                return `<div class="per-mom-card">
+                  <div style="display:flex;justify-content:space-between;font-size:8.2px;font-weight:900;">
+                    <span style="color:#111317;">PERIOD ${i + 1}</span>
+                    <span style="color:#6B7280;">${aPG[i]}–${hPG[i]} G</span>
+                  </div>
+                  <div class="prob-split" style="height:8px;">
+                    <div style="width:${aw.toFixed(1)}%;background:${ac};"></div>
+                    <div style="width:${(100 - aw).toFixed(1)}%;background:${hc};"></div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-size:8px;font-weight:800;color:#4B5563;">
+                    <span>${ax.toFixed(2)}–${hx.toFixed(2)} xG</span>
+                    <span style="color:${ax>=hx?ac:hc};">${leader}</span>
+                  </div>
+                </div>`;
+              }).join("")}
+            </div>
+          </div>`;
         }
-        const hasPSog = aPSog && (sumArr(aPSog) + sumArr(hPSog) > 0);
 
         const perTbl = `<table>
           <thead><tr><th>PERIOD</th><th class="ctr">GOALS</th><th class="ctr">SHOTS</th><th class="ctr">xG</th><th class="ctr">HD CHANCES</th></tr></thead>
@@ -2675,30 +2890,56 @@
           </tbody>
         </table>`;
 
-        const bigSaves = (g.shots || []).filter(s => s.g === 0).sort((a, b) => b.xg - a.xg).slice(0, 7);
+        const bigSaves = allShots.filter(s => s.g === 0).sort((a, b) => b.xg - a.xg).slice(0, 6);
+        const maxChXg = Math.max(0.25, ...bigSaves.map(s => s.xg));
         const bigSavesHtml = bigSaves.length ? bigSaves.map(s => {
           const tm = s.h === 1 ? g.home : g.away;
+          const barW = Math.min(100, (s.xg / maxChXg) * 100);
+          const tags = [
+            s.reb ? `<span class="ch-tag reb">REB</span>` : "",
+            s.rush ? `<span class="ch-tag rush">RUSH</span>` : "",
+            s.sit === "PP" ? `<span class="ch-tag">PP</span>` : "",
+            s.out ? `<span class="ch-tag">${esc(s.out)}</span>` : ""
+          ].join("");
           return `<div class="chance-row">
-            ${tmChip(tm, 18, false)}
-            <span style="color:#6B7280;min-width:34px;font-size:9px;">${s.m}'</span>
+            ${tmChip(tm, 17, false)}
+            <span style="color:#6B7280;min-width:52px;font-size:8.4px;font-weight:800;">${fmtGameClock(s.m)}</span>
             <div style="flex:1;min-width:0;">
-              <b style="color:#111317;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;">${esc(s.p || "Shot")}</b>
-              <span style="font-size:8.2px;color:#6B7280;">${esc((s.st||"wrist") + (s.reb?" · Rebound":"") + (s.rush?" · Rush":""))}</span>
+              <b style="color:#111317;font-size:9.8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;">${esc(s.p || "Shot")}${tags}</b>
+              <span style="font-size:7.8px;color:#6B7280;">${esc((s.st||"wrist").replace(/-/g, " "))}</span>
             </div>
-            <span style="font-weight:900;color:${W.blueViolet};">${s.xg.toFixed(2)} xG</span>
+            <div class="chance-bar"><div style="width:${barW.toFixed(1)}%;"></div></div>
+            <span style="font-weight:900;color:${W.blueViolet};min-width:44px;text-align:right;font-size:9.6px;">${s.xg.toFixed(2)} xG</span>
           </div>`;
         }).join("") : `<div style="color:#6B7280;font-size:10px;padding:12px 0;">No unconverted high-danger chances.</div>`;
 
+        // Bloc GAME DNA en bas à droite (comble le vide + prêt pour PP%, Hits, Blocks)
+        const a5g = goals.filter(gl => gl.h === 0 && gl.sit === "EV").length;
+        const h5g = goals.filter(gl => gl.h === 1 && gl.sit === "EV").length;
+        const aPpg = goals.filter(gl => gl.h === 0 && gl.sit === "PPG").length;
+        const hPpg = goals.filter(gl => gl.h === 1 && gl.sit === "PPG").length;
+        const aReb = allShots.filter(s => s.h === 0 && s.reb === 1).length;
+        const hReb = allShots.filter(s => s.h === 1 && s.reb === 1).length;
+        const aRush = allShots.filter(s => s.h === 0 && s.rush === 1).length;
+        const hRush = allShots.filter(s => s.h === 1 && s.rush === 1).length;
+        const aFin = g.aScore - g.aXg, hFin = g.hScore - g.hXg;
+        const ppSub = (bx.away.ppStr || bx.home.ppStr)
+          ? `${g.away} ${bx.away.ppStr || "—"} · ${g.home} ${bx.home.ppStr || "—"}`
+          : `PP xG: ${Number(bx.away.xgPp||0).toFixed(2)} vs ${Number(bx.home.xgPp||0).toFixed(2)}`;
+        const physHtml = (bx.away.hits != null || bx.away.blk != null)
+          ? `<div class="dna-box"><span class="dna-lbl">PHYSICAL &amp; BLOCKS</span><div class="dna-val"><span style="color:${ac};">${bx.away.hits||0}H / ${bx.away.blk||0}B</span><span style="color:${hc};">${bx.home.hits||0}H / ${bx.home.blk||0}B</span></div><span class="dna-sub">Hits &amp; Blocked Shots</span></div>`
+          : `<div class="dna-box"><span class="dna-lbl">REBOUND &amp; RUSH SHOTS</span><div class="dna-val"><span style="color:${ac};">${aReb}R / ${aRush}Ru</span><span style="color:${hc};">${hReb}R / ${hRush}Ru</span></div><span class="dna-sub">High-leverage transition chances</span></div>`;
+
         return headerHtml(`${g.away} @ ${g.home} · SCORING & MATCH FILM`,
-          `Goal-by-goal scoring ledger, period splits & biggest unconverted xG chances`,
+          `Goal-by-goal scoring ledger, period splits, unconverted chances & Game DNA`,
           `${g.aScore} — ${g.hScore}`, `${g.status || "FINAL"} · ${g.date}`, [g.away, g.home], theme, isLive)
           + `<div class="body">
               <div class="grid-film">
                 <div class="panel fill">
-                  <div class="ph"><span class="ph-l"><i class="dot"></i>SCORING SUMMARY (${goals.length} GOALS)</span><span style="color:${isLive||LIVE_AUTO?W.green:"#6B7280"};">${isLive ? "LIVE · AUTO-REFRESH 65s" : "BY PERIOD · xG"}</span></div>
-                  <div class="sc-feed">${scoringHtml}</div>
+                  <div class="ph"><span class="ph-l"><i class="dot"></i>SCORING SUMMARY (${goals.length} GOALS)</span><span style="color:${isLive||LIVE_AUTO?W.green:"#6B7280"};">${isLive ? "LIVE · AUTO-REFRESH 65s" : "BY PERIOD · GWG &amp; xG"}</span></div>
+                  <div class="sc-feed">${scoringHtml}${momBoxHtml}</div>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:13px;min-height:0;">
+                <div style="display:flex;flex-direction:column;gap:11px;min-height:0;">
                   <div class="panel" style="flex-shrink:0;">
                     <div class="ph"><span class="ph-l"><i class="dot"></i>PERIOD-BY-PERIOD BREAKDOWN</span><span>${esc(g.away)} vs ${esc(g.home)}</span></div>
                     ${perTbl}
@@ -2706,6 +2947,15 @@
                   <div class="panel fill">
                     <div class="ph"><span class="ph-l"><i class="dot"></i>TOP UNCONVERTED CHANCES</span><span>BIG SAVES &amp; MISSES</span></div>
                     <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">${bigSavesHtml}</div>
+                  </div>
+                  <div class="panel" style="flex-shrink:0;">
+                    <div class="ph"><span class="ph-l"><i class="dot" style="background:${W.blue};"></i>GAME DNA · SPECIAL TEAMS &amp; FINISHING</span><span>${esc(g.away)} vs ${esc(g.home)}</span></div>
+                    <div class="dna-grid">
+                      <div class="dna-box"><span class="dna-lbl">EVEN-STRENGTH (5v5)</span><div class="dna-val"><span style="color:${ac};">${a5g}G · ${Number(bx.away.xg5v5||0).toFixed(2)}</span><span style="color:${hc};">${h5g}G · ${Number(bx.home.xg5v5||0).toFixed(2)}</span></div><span class="dna-sub">5v5 Goals &amp; Expected Goals</span></div>
+                      <div class="dna-box"><span class="dna-lbl">POWER PLAY IMPACT</span><div class="dna-val"><span style="color:${ac};">${aPpg} PPG</span><span style="color:${hc};">${hPpg} PPG</span></div><span class="dna-sub">${esc(ppSub)}</span></div>
+                      ${physHtml}
+                      <div class="dna-box"><span class="dna-lbl">FINISHING (G − xG)</span><div class="dna-val"><span style="color:${aFin>=0?W.green:W.red};">${aFin>=0?"+":""}${aFin.toFixed(2)}</span><span style="color:${hFin>=0?W.green:W.red};">${hFin>=0?"+":""}${hFin.toFixed(2)}</span></div><span class="dna-sub">Actual goals above expected</span></div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2728,6 +2978,9 @@
         else rosterList.sort((a, b) => b.gs - a.gs);
 
         const has5v5 = rosterList.some(p => p.pos !== "G" && Number(p.toi5 || 0) > 0);
+        const hasSkToi = rosterList.some(p => p.pos !== "G" && ((p.toiTot && p.toiTot !== "—" && p.toiTot !== "00:00") || Number(p.toi5 || 0) > 0));
+        const rowLayoutCls = has5v5 ? "" : (hasSkToi ? " no5" : " no-toi");
+
         const maxPos = Math.max(2.2, ...rosterList.map(p => Math.max(p.gs, p.gsOff, 0)));
         const maxNeg = Math.max(0.8, ...rosterList.map(p => Math.max(-p.gs, -p.gsDef, 0)));
         const zero = Math.round(Math.max(16, Math.min(34, (maxNeg / (maxPos + maxNeg)) * 88)));
@@ -2751,18 +3004,24 @@
           const gkCls = p.pos === "G" ? " gk-row" : "";
           const posCls = p.pos === "G" ? " pos-g" : (p.pos === "D" ? " pos-d" : "");
           const col = p.pos === "G" ? W.yellowOrange : (p.gs >= 0 ? W.green : W.red);
-          const toiTxt = p.toiTot || (p.toi5 ? p.toi5.toFixed(1) + "m" : (p.pos === "G" ? "—" : "·"));
-          const stat3 = p.pos === "G" ? `${p.sv}/${p.sogA}` : `${p.g||0}-${p.a||0}—${p.pts||0}`;
+          const toiTxt = p.toiTot || (p.toi5 ? p.toi5.toFixed(1) + "m" : "—");
+          const hasPts = (p.pts || 0) > 0 || (p.g || 0) > 0 || (p.a || 0) > 0;
+          const stat3 = p.pos === "G"
+            ? `<b>${p.sv}/${p.sogA}</b>`
+            : `<span style="color:${hasPts?"#111317":"#9CA3AF"};font-weight:${hasPts?900:600};">${p.g||0}-${p.a||0}—${p.pts||0}</span>`;
           const stat4 = p.pos === "G" ? `${p.svPct ? p.svPct.toFixed(3) : "—"}` : `${(p.ixg||0).toFixed(2)}`;
           const stat5 = p.pos === "G" ? `GSAx ${p.gsax>=0?"+":""}${p.gsax}` : (p.toi5 > 0 ? `${p.oiXgf.toFixed(1)} / ${p.oiXga.toFixed(1)}` : "—");
           const stat6 = p.pos === "G" ? "—" : (p.oiGf != null ? `${p.oiGf}-${p.oiGa}` : "—");
           const gfCol = (p.oiGf || 0) > (p.oiGa || 0) ? W.green : ((p.oiGf || 0) < (p.oiGa || 0) ? W.red : "#6B7280");
-          const gsBadge = p.pos === "G" && !has5v5 ? ` <span style="font-size:8.4px;color:${W.yellowOrange};font-weight:800;">(${p.gsax>=0?"+":""}${p.gsax} GSAx)</span>` : "";
+          const gkMeta = p.pos === "G" && !has5v5
+            ? ` <span style="font-size:8.2px;color:${W.yellowOrange};font-weight:800;">(${!hasSkToi && p.toiTot ? p.toiTot + " · " : ""}${p.gsax>=0?"+":""}${p.gsax} GSAx)</span>`
+            : "";
+          const gwgPill = (gwgInfo && gwgInfo.n === p.n) ? `<span class="gwg-tag">GWG</span>` : "";
 
-          return `<div class="r-row${has5v5?"":" no5"}${sepCls}${gkCls}">
-            <div style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="pos-tag${posCls}">${esc(p.pos)}</span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.n)}${gsBadge}</b></div>
-            <div class="num" style="color:${toiTxt==="·"?"#D1D5DB":"#4B5563"};">${esc(toiTxt)}</div>
-            <div class="num" style="color:#111317;">${stat3}</div>
+          return `<div class="r-row${rowLayoutCls}${sepCls}${gkCls}">
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="pos-tag${posCls}">${esc(p.pos)}</span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.n)}${gkMeta}${gwgPill}</b></div>
+            ${(has5v5 || hasSkToi) ? `<div class="num" style="color:#4B5563;">${esc(toiTxt)}</div>` : ""}
+            <div class="num">${stat3}</div>
             <div class="num" style="color:#374151;">${stat4}</div>
             ${has5v5 ? `<div class="num" style="font-size:9.5px;color:#4B5563;">${stat5}</div><div class="num" style="font-size:9.5px;color:${gfCol};font-weight:800;">${stat6}</div>` : ""}
             ${renderGsBarAxis(p, zero, posScale, negScale, ticksHtml)}
@@ -2811,8 +3070,8 @@
           + `<div class="body">
               <div class="panel fill" style="gap:4px;border-top:3px solid ${tmCol};">
                 <div class="ph"><span class="ph-l"><i class="dot" style="background:${tmCol};"></i>${tmAb} COMPLETE LINEUP IMPACT (${PG_ROSTER_SORT==="pos"?"BY POSITION F/D/G":"BY GAME SCORE"})</span>${legHtml}</div>
-                <div class="r-row hdr-row${has5v5?"":" no5"}">
-                  <div>PLAYER</div><div class="num">TOI</div><div class="num">G-A-P</div><div class="num">ixG/SV%</div>${has5v5 ? '<div class="num">5v5 xGF/A</div><div class="num">5v5 G</div>' : ""}${scaleHdrHtml}<div class="num">TOTAL</div>
+                <div class="r-row hdr-row${rowLayoutCls}">
+                  <div>PLAYER</div>${(has5v5 || hasSkToi) ? '<div class="num">TOI</div>' : ""}<div class="num">G-A-P</div><div class="num">ixG/SV%</div>${has5v5 ? '<div class="num">5v5 xGF/A</div><div class="num">5v5 G</div>' : ""}${scaleHdrHtml}<div class="num">TOTAL</div>
                 </div>
                 <div class="roster-list">${rowsHtml}</div>
               </div>
@@ -2824,37 +3083,72 @@
           + footerHtml(`${tmAb} Full Roster Game Score · ${g.away} @ ${g.home} (${g.date})`, theme);
       }
 
-      // --- SUB-VIEW 4 : SPLIT ROSTERS ---
+      // --- SUB-VIEW 4 : SPLIT ROSTERS (GRADUÉ + BANDEAU COMPARATIF) ---
       const theme = { mode: "matchup", away: g.away, home: g.home };
       const aList = (g.awayRoster || (g.topImpact || []).filter(p => p.t === g.away)).slice(0, 20);
       const hList = (g.homeRoster || (g.topImpact || []).filter(p => p.t === g.home)).slice(0, 20);
       const both = aList.concat(hList);
+      const hasSplitToi = both.some(p => p.pos !== "G" && ((p.toiTot && p.toiTot !== "—" && p.toiTot !== "00:00") || Number(p.toi5 || 0) > 0));
       const maxPos = Math.max(2.2, ...both.map(p => Math.max(p.gs, p.gsOff, 0)));
       const maxNeg = Math.max(0.8, ...both.map(p => Math.max(-p.gs, -p.gsDef, 0)));
-      const zero = Math.round(Math.max(18, Math.min(36, (maxNeg / (maxPos + maxNeg)) * 90)));
+      const zero = Math.round(Math.max(18, Math.min(34, (maxNeg / (maxPos + maxNeg)) * 88)));
       const posScale = (95 - zero) / maxPos;
-      const negScale = (zero - 3) / maxNeg;
+      const negScale = (zero - 4) / maxNeg;
 
-      const makeSplit = (list) => `<div class="roster-list">${list.map(p => {
-        const col = p.pos === "G" ? W.yellowOrange : (p.gs >= 0 ? W.green : W.red);
-        const stat = p.pos === "G" ? `${p.sv}/${p.sogA}` : `${p.g||0}-${p.a||0}`;
-        const toiTxt = p.toiTot || (p.toi5 ? p.toi5.toFixed(0) + "m" : "—");
-        return `<div class="split-row">
-          <div style="display:flex;align-items:center;gap:5px;min-width:0;"><span class="pos-tag">${esc(p.pos)}</span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.n)}</b></div>
-          <div class="num" style="color:#6B7280;font-size:8.8px;">${esc(toiTxt)}</div>
-          <div class="num" style="color:#374151;font-size:9px;">${stat}</div>
-          ${renderGsBarAxis(p, zero, posScale, negScale)}
-          <div class="num" style="font-weight:900;color:${col};">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</div>
-        </div>`;
-      }).join("")}</div>`;
+      const sTicks = [-2, -1, 0, 1, 2, 3, 4].map(v => ({
+        v,
+        left: v >= 0 ? (zero + v * posScale) : (zero + v * negScale)
+      })).filter(t => t.left >= 5 && t.left <= 95);
+      const sTicksHtml = sTicks.filter(t => t.v !== 0).map(t => `<div class="gs-tick" style="left:${t.left.toFixed(1)}%;"></div>`).join("");
+      const sScaleHdr = `<div class="gs-scale-hdr">${sTicks.map(t =>
+        `<span class="gs-scale-lbl" style="left:${t.left.toFixed(1)}%;${t.v===0?"color:#111317;":""}">${t.v>0?"+"+t.v:t.v}</span>`
+      ).join("")}</div>`;
+
+      const aTotGs = aList.reduce((s, p) => s + Number(p.gs || 0), 0);
+      const hTotGs = hList.reduce((s, p) => s + Number(p.gs || 0), 0);
+
+      const makeSplit = (list) => `
+        <div class="split-row hdr-row${hasSplitToi?"":" no-toi"}">
+          <div>PLAYER</div>${hasSplitToi ? '<div class="num">TOI</div>' : ""}<div class="num">G-A</div>${sScaleHdr}<div class="num">GS</div>
+        </div>
+        <div class="roster-list">${list.map(p => {
+          const col = p.pos === "G" ? W.yellowOrange : (p.gs >= 0 ? W.green : W.red);
+          const posCls = p.pos === "G" ? " pos-g" : (p.pos === "D" ? " pos-d" : "");
+          const gkCls = p.pos === "G" ? " gk-row" : "";
+          const hasPts = (p.g || 0) > 0 || (p.a || 0) > 0;
+          const stat = p.pos === "G" ? `<b>${p.sv}/${p.sogA}</b>` : `<span style="color:${hasPts?"#111317":"#9CA3AF"};font-weight:${hasPts?900:600};">${p.g||0}-${p.a||0}</span>`;
+          const toiTxt = p.toiTot || (p.toi5 ? p.toi5.toFixed(0) + "m" : "—");
+          return `<div class="split-row${hasSplitToi?"":" no-toi"}${gkCls}">
+            <div style="display:flex;align-items:center;gap:5px;min-width:0;"><span class="pos-tag${posCls}">${esc(p.pos)}</span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.n)}</b></div>
+            ${hasSplitToi ? `<div class="num" style="color:#6B7280;font-size:8.8px;">${esc(toiTxt)}</div>` : ""}
+            <div class="num" style="font-size:9px;">${stat}</div>
+            ${renderGsBarAxis(p, zero, posScale, negScale, sTicksHtml)}
+            <div class="num" style="font-weight:900;color:${col};">${p.gs>=0?"+":""}${p.gs.toFixed(2)}</div>
+          </div>`;
+        }).join("")}</div>`;
+
+      const splitLegHtml = `<span class="gs-leg">
+        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.green};"></i>Off +</span>
+        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.blue};"></i>Def +</span>
+        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.orange};"></i>Off −</span>
+        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.red};"></i>Def −</span>
+        <span class="gs-leg-i"><i class="gs-leg-dot" style="background:${W.yellowOrange};"></i>Goalie</span>
+      </span>`;
 
       return headerHtml(`${g.away} @ ${g.home} · FULL ROSTERS GAME SCORE`,
-        `Complete On-Ice + Individual Game Score breakdown · ${g.away} ${g.aXg} xG vs ${g.home} ${g.hXg} xG`,
+        `Shared-axis On-Ice + Individual Game Score breakdown · ${g.away} ${g.aXg} xG vs ${g.home} ${g.hXg} xG`,
         `${g.aScore} — ${g.hScore}`, `${g.status || "FINAL"} · ${g.date}`, [g.away, g.home], theme, isLive)
-        + `<div class="body"><div class="grid-2">
-            <div class="panel fill" style="border-top:3px solid ${ac};"><div class="ph"><span class="ph-l">${tmChip(g.away, 18)} AWAY ROSTER (${aList.length})</span><span>${g.aXg} xG · ${g.dtwAway.toFixed(0)}% DTW</span></div>${makeSplit(aList)}</div>
-            <div class="panel fill" style="border-top:3px solid ${hc};"><div class="ph"><span class="ph-l">${tmChip(g.home, 18)} HOME ROSTER (${hList.length})</span><span>${g.hXg} xG · ${g.dtwHome.toFixed(0)}% DTW</span></div>${makeSplit(hList)}</div>
-          </div></div>`
+        + `<div class="body">
+            <div class="split-top-bar">
+              <span style="font-size:10.4px;font-weight:900;color:#111317;">${tmChip(g.away, 18)} Total GS <b style="color:${aTotGs>=0?W.green:W.red};">${aTotGs>=0?"+":""}${aTotGs.toFixed(1)}</b></span>
+              ${splitLegHtml}
+              <span style="font-size:10.4px;font-weight:900;color:#111317;">Total GS <b style="color:${hTotGs>=0?W.green:W.red};">${hTotGs>=0?"+":""}${hTotGs.toFixed(1)}</b> ${tmChip(g.home, 18)}</span>
+            </div>
+            <div class="grid-2">
+              <div class="panel fill" style="border-top:3px solid ${ac};gap:4px;"><div class="ph"><span class="ph-l">${tmChip(g.away, 18)} AWAY ROSTER (${aList.length})</span><span>${g.aXg} xG · ${g.dtwAway.toFixed(0)}% DTW</span></div>${makeSplit(aList)}</div>
+              <div class="panel fill" style="border-top:3px solid ${hc};gap:4px;"><div class="ph"><span class="ph-l">${tmChip(g.home, 18)} HOME ROSTER (${hList.length})</span><span>${g.hXg} xG · ${g.dtwHome.toFixed(0)}% DTW</span></div>${makeSplit(hList)}</div>
+            </div>
+          </div>`
         + footerHtml(`Full Rosters Split Impact · ${g.away} @ ${g.home} (${g.date})`, theme);
     }
 
@@ -3274,31 +3568,47 @@
       }
     }
 
-    async function exportCarousel3() {
+   async function exportCarousel4() {
       if (!PG_CURRENT_CARD) return;
       const g = PG_CURRENT_CARD;
       const origSub = PG_SUB;
       const seq = [
         ["overview", `HockeyIndex_${g.away}_at_${g.home}_1_Overview.png`],
         ["away", `HockeyIndex_${g.away}_at_${g.home}_2_${g.away}_Roster.png`],
-        ["home", `HockeyIndex_${g.away}_at_${g.home}_3_${g.home}_Roster.png`]
+        ["home", `HockeyIndex_${g.away}_at_${g.home}_3_${g.home}_Roster.png`],
+        ["film", `HockeyIndex_${g.away}_at_${g.home}_4_Scoring_Film.png`]
       ];
       try {
         for (let i = 0; i < seq.length; i++) {
           PG_SUB = seq[i][0];
           render();
-          setSt(`Rendering Carousel ${i+1}/3 (${seq[i][0]})...`);
+          setSt(`Rendering X Carousel ${i + 1}/4 (${seq[i][0]})...`);
           await new Promise(r => setTimeout(r, 180));
           await exportPng(seq[i][1]);
           await new Promise(r => setTimeout(r, 250));
         }
-        setSt("3-Image X Carousel downloaded ✓");
+        setSt("4-Image X Carousel (2×2 Grid) downloaded ✓");
       } finally {
         PG_SUB = origSub;
         renderControls();
         render();
       }
     }
+
+    document.addEventListener("keydown", (e) => {
+      if (TAB !== "pg" || !PG_CURRENT_CARD) return;
+      const tag = (document.activeElement && document.activeElement.tagName) || "";
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+      const order = ["overview", "away", "home", "split", "film"];
+      const idx = order.indexOf(PG_SUB);
+      if (e.key === "ArrowRight") {
+        PG_SUB = order[(idx + 1) % order.length];
+        renderControls(); render();
+      } else if (e.key === "ArrowLeft") {
+        PG_SUB = order[(idx - 1 + order.length) % order.length];
+        renderControls(); render();
+      }
+    }); 
 
     async function copyPng() {
       setSt("Copying 2560×1920 PNG...");
