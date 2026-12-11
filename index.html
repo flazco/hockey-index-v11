@@ -934,6 +934,7 @@
       TAB = t;
       hideShotTip();
       ["po", "lev", "pg", "hm", "war", "brief"].forEach(k => document.getElementById("tab-" + k).classList.toggle("act", k === t));
+      if (t === "pg" && !PG_CURRENT_CARD && PG_GID) loadPostgameCard(PG_GID, PG_DATE);
       renderControls();
       render();
     }
@@ -3716,7 +3717,10 @@
           PG_GID = pgList[0].gid;
           if (DB.postgame && DB.postgame.date === PG_DATE) {
             PG_DATE_CACHE[PG_DATE] = DB.postgame.games || [];
-            PG_CURRENT_CARD = PG_DATE_CACHE[PG_DATE].find(c => c.gid === PG_GID) || PG_DATE_CACHE[PG_DATE][0] || null;
+            PG_CURRENT_CARD = PG_DATE_CACHE[PG_DATE].find(c => Number(c.gid) === Number(PG_GID)) || PG_DATE_CACHE[PG_DATE][0] || null;
+          }
+          if (!PG_CURRENT_CARD) {
+            await loadPostgameCard(PG_GID, PG_DATE);
           }
         }
         renderControls();
