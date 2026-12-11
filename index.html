@@ -338,6 +338,66 @@
       font-size: 9.6px; font-weight: 700; padding: 3.5px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
     }
     .lev-sum-row:last-child { border-bottom: none; }
+    .lev-card { cursor: pointer; transition: transform 0.14s ease, box-shadow 0.14s ease; }
+    .lev-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(17,19,23,0.22); }
+
+    /* PALIER 2 — MATCHUP PREVIEW 1v1 */
+    .mp-banner {
+      background: var(--white); border: 1px solid var(--bd); border-radius: 10px;
+      padding: 9px 16px; display: flex; flex-direction: column; gap: 6px;
+      flex-shrink: 0; box-shadow: 0 1px 2px rgba(17,19,23,0.04);
+    }
+    .mp-banner-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .mp-tm-big {
+      display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 900; color: var(--ink);
+    }
+    .mp-pct-big { font-size: 19px; font-weight: 900; line-height: 1; }
+    .mp-banner-mid {
+      display: flex; align-items: center; gap: 7px; font-size: 9px; font-weight: 900; color: var(--steel);
+    }
+    .mp-banner-bot {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      font-size: 9.2px; font-weight: 700; color: var(--mut);
+    }
+    .mp-grid { display: grid; grid-template-columns: 1.18fr 1fr; gap: 14px; flex: 1; min-height: 0; }
+    .mp-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+    .mp-rink-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; min-height: 0; }
+    .mp-rink-box { display: flex; flex-direction: column; gap: 5px; min-height: 0; }
+    .mp-zone-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; flex-shrink: 0; }
+    .mp-zone-chip {
+      background: var(--sub-bg); border: 1px solid var(--bd-soft); border-radius: 5px;
+      padding: 3px 2px; text-align: center;
+    }
+    .mp-zone-v { font-size: 10.2px; font-weight: 900; line-height: 1.1; }
+    .mp-zone-l { font-size: 6.8px; font-weight: 800; color: var(--mut); letter-spacing: 0.3px; }
+    .mp-sk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; min-height: 0; }
+    .mp-sk-col { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+    .mp-sk-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 8.6px; font-weight: 900; color: var(--ink); padding-bottom: 4px;
+      border-bottom: 2px solid #D1D5DB;
+    }
+    .mp-sk-card {
+      flex: 1; background: var(--sub-bg); border: 1px solid var(--bd-soft); border-radius: 7px;
+      padding: 5px 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .mp-gk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mp-gk-card {
+      background: var(--sub-bg); border: 1px solid var(--bd); border-top-width: 3px;
+      border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .mp-scen-tbl { width: 100%; border-collapse: collapse; font-size: 10px; height: auto; }
+    .mp-scen-tbl th { height: 22px; padding: 3px 6px; font-size: 7.8px; }
+    .mp-scen-tbl td { padding: 4.5px 6px; }
+    .mp-edge-list { display: flex; flex-direction: column; gap: 5px; margin-top: 2px; }
+    .mp-edge-item {
+      display: flex; align-items: center; gap: 7px; font-size: 9.4px; font-weight: 700;
+      color: var(--ink-2); background: var(--sub-bg); border: 1px solid var(--bd-soft);
+      border-radius: 6px; padding: 5px 8px;
+    }
+    .mp-edge-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 
     /* TOP 3 STARS, GOALIE BATTLE & MIRROR BOXSCORE */
     .star-row {
@@ -672,6 +732,9 @@
     let LEV_SORT = "leverage";
     let LEV_TZ = "ET";
     let LEV_ODDS = "pct";
+    let LEV_SUB = "slate";      // slate | preview
+    let LEV_GID = 0;            // match sélectionné pour la Preview 1v1
+    let LEV_HM_MODE = "a_off";  // a_off | h_off | off_off | def_def
     let PG_MODE = "date";
     let PG_SUB = "overview";
     let PG_SIT = "all";
@@ -907,23 +970,66 @@
             <option value="LOTTO" ${PO_FILTER==="LOTTO"?"selected":""}>2027 Draft Lottery Watch (Bottom 12)</option>
           </select>`;
       } else if (TAB === "lev") {
-        box.innerHTML = `
-          <span style="font-size:10px;color:#9CA3AF;font-weight:800;">Sort:</span>
-          <select class="sel" onchange="LEV_SORT=this.value;render();">
-            <option value="leverage" ${LEV_SORT==="leverage"?"selected":""}>By Playoff Leverage</option>
-            <option value="time" ${LEV_SORT==="time"?"selected":""}>By Start Time</option>
-            <option value="closest" ${LEV_SORT==="closest"?"selected":""}>By Closest Matchups</option>
-          </select>
-          <select class="sel" onchange="LEV_TZ=this.value;render();">
-            <option value="ET" ${LEV_TZ==="ET"?"selected":""}>Time: Eastern (ET)</option>
-            <option value="CET" ${LEV_TZ==="CET"?"selected":""}>Time: France (CET)</option>
-          </select>
-          <select class="sel" onchange="LEV_ODDS=this.value;render();">
-            <option value="pct" ${LEV_ODDS==="pct"?"selected":""}>Odds: Win %</option>
-            <option value="us" ${LEV_ODDS==="us"?"selected":""}>Odds: American (-135)</option>
-            <option value="dec" ${LEV_ODDS==="dec"?"selected":""}>Odds: Decimal (1.74)</option>
-          </select>
-          <button class="btn blue" onclick="copySlateThread()">Copy Slate Thread</button>`;
+        const levGames = ((DB.leverage && DB.leverage.games) || []).slice(0, 16);
+        const curG = levGames.find(x => Number(x.gid) === Number(LEV_GID)) || levGames[0];
+        if (curG && !LEV_GID) LEV_GID = curG.gid;
+        const curLbl = curG ? `${curG.away} @ ${curG.home}` : "Select Game";
+
+        if (LEV_SUB === "preview") {
+          const gOpts = levGames.map(gm =>
+            `<option value="${gm.gid}" ${Number(gm.gid)===Number(LEV_GID)?"selected":""}>${esc(gm.away)} (${gm.aWinPct}%) @ ${esc(gm.home)} (${gm.hWinPct}%) · ${gm.totalLeverage.toFixed(1)}% Swing</option>`
+          ).join("");
+          box.innerHTML = `
+            <span style="font-size:10px;color:#9CA3AF;font-weight:800;">Matchup:</span>
+            <select class="sel" style="min-width:260px;" onchange="LEV_GID=Number(this.value);renderControls();render();">${gOpts || "<option>No games</option>"}</select>
+            <select class="sel" onchange="LEV_HM_MODE=this.value;render();">
+              <option value="a_off" ${LEV_HM_MODE==="a_off"?"selected":""}>Heatmaps: ${curG?esc(curG.away):"Away"} OFF vs ${curG?esc(curG.home):"Home"} DEF</option>
+              <option value="h_off" ${LEV_HM_MODE==="h_off"?"selected":""}>Heatmaps: ${curG?esc(curG.home):"Home"} OFF vs ${curG?esc(curG.away):"Away"} DEF</option>
+              <option value="off_off" ${LEV_HM_MODE==="off_off"?"selected":""}>Heatmaps: Offense vs Offense</option>
+              <option value="def_def" ${LEV_HM_MODE==="def_def"?"selected":""}>Heatmaps: Defense vs Defense</option>
+            </select>
+            <select class="sel" onchange="LEV_TZ=this.value;render();">
+              <option value="ET" ${LEV_TZ==="ET"?"selected":""}>ET</option>
+              <option value="CET" ${LEV_TZ==="CET"?"selected":""}>CET</option>
+            </select>
+            <select class="sel" onchange="LEV_ODDS=this.value;render();">
+              <option value="pct" ${LEV_ODDS==="pct"?"selected":""}>Win %</option>
+              <option value="us" ${LEV_ODDS==="us"?"selected":""}>US (-135)</option>
+              <option value="dec" ${LEV_ODDS==="dec"?"selected":""}>Dec (1.74)</option>
+            </select>`;
+        } else {
+          box.innerHTML = `
+            <span style="font-size:10px;color:#9CA3AF;font-weight:800;">Sort:</span>
+            <select class="sel" onchange="LEV_SORT=this.value;render();">
+              <option value="leverage" ${LEV_SORT==="leverage"?"selected":""}>By Playoff Leverage</option>
+              <option value="time" ${LEV_SORT==="time"?"selected":""}>By Start Time</option>
+              <option value="closest" ${LEV_SORT==="closest"?"selected":""}>By Closest Matchups</option>
+            </select>
+            <select class="sel" onchange="LEV_TZ=this.value;render();">
+              <option value="ET" ${LEV_TZ==="ET"?"selected":""}>Time: Eastern (ET)</option>
+              <option value="CET" ${LEV_TZ==="CET"?"selected":""}>Time: France (CET)</option>
+            </select>
+            <select class="sel" onchange="LEV_ODDS=this.value;render();">
+              <option value="pct" ${LEV_ODDS==="pct"?"selected":""}>Odds: Win %</option>
+              <option value="us" ${LEV_ODDS==="us"?"selected":""}>Odds: American (-135)</option>
+              <option value="dec" ${LEV_ODDS==="dec"?"selected":""}>Odds: Decimal (1.74)</option>
+            </select>`;
+        }
+
+        row3.classList.add("show");
+        row3.innerHTML = `
+          <div class="grp">
+            <div class="subnav">
+              <button class="sub-btn ${LEV_SUB==="slate"?"act":""}" onclick="LEV_SUB='slate';renderControls();render();">1. Full Slate Board (${levGames.length})</button>
+              <button class="sub-btn ${LEV_SUB==="preview"?"act":""}" onclick="LEV_SUB='preview';renderControls();render();">2. Matchup Preview (1v1 · ${esc(curLbl)})</button>
+            </div>
+            ${LEV_SUB==="slate" ? `<span style="font-size:9.5px;color:#9CA3AF;font-weight:700;">Tip: click any game tile to open its 1v1 Preview</span>` : ""}
+          </div>
+          <div class="grp">
+            ${LEV_SUB==="preview"
+              ? `<button class="btn" onclick="LEV_SUB='slate';renderControls();render();">← Back to Full Slate</button>`
+              : `<button class="btn blue" onclick="copySlateThread()">Copy Slate Thread</button>`}
+          </div>`;
       } else if (TAB === "pg") {
         const all = getPgIndexGames();
         const dates = [...new Set(all.map(g => g.date))].sort().reverse();
@@ -1257,6 +1363,8 @@
         aXgf, hXgf, aPoNow, hPoNow,
         aPoWin: g.aPoWin != null ? g.aPoWin : (aPoNow != null ? Math.min(100, aPoNow + Math.abs(g.aPoSwing || 0) * 0.5) : null),
         hPoWin: g.hPoWin != null ? g.hPoWin : (hPoNow != null ? Math.min(100, hPoNow + Math.abs(g.hPoSwing || 0) * 0.5) : null),
+        aPoLoss: g.aPoLoss != null ? g.aPoLoss : (aPoNow != null ? Math.max(0, aPoNow - Math.abs(g.aPoSwing || 0) * 0.5) : null),
+        hPoLoss: g.hPoLoss != null ? g.hPoLoss : (hPoNow != null ? Math.max(0, hPoNow - Math.abs(g.hPoSwing || 0) * 0.5) : null),
         otPct: g.otPct != null ? g.otPct : 22.5
       };
     }
@@ -1283,6 +1391,7 @@
       const cal = DB.calibration || {};
       const tmMap = Object.fromEntries(((DB.teamsMc && DB.teamsMc.teams) || []).map(t => [t.t, t]));
       const rawGames = (lev.games || []).slice(0, 16).map(g => enrichSlateGame(g, tmMap));
+      if (LEV_SUB === "preview") return renderMatchupPreview(rawGames, tmMap, lev);
 
       let games = rawGames.slice();
       if (LEV_SORT === "time") {
@@ -1320,7 +1429,7 @@
 
       const smartScenario = (tmAb, poNow, poWin, swing) => {
         const tObj = tmMap[tmAb] || {};
-        if (poNow != null && poNow >= 94 && tObj.cupPct != null) {
+        if (poNow != null && poNow >= 93.5 && tObj.cupPct != null)
           return `Lock · Cup <b style="color:#FDE68A;">${Number(tObj.cupPct).toFixed(1)}%</b>`;
         }
         if (poNow != null && poNow <= 4 && tObj.lotto1Pct != null && tObj.lotto1Pct >= 1) {
@@ -1356,6 +1465,7 @@
         const glowH = GLOW_BOOST_TEAMS.has(g.home) ? " boost" : "";
 
         return `<div class="lev-card ${isMarquee ? "top" : ""} ${isCompact ? "compact" : ""}">
+        return `<div class="lev-card ${isMarquee ? "top" : ""} ${isCompact ? "compact" : ""}" onclick="openMatchupPreview(${g.gid})" title="Open ${esc(g.away)} @ ${esc(g.home)} 1v1 Preview">
           <div class="lev-bg-a" style="width:${sp.toFixed(1)}%;background:${bgA};">
             <div class="lev-wm-glow away${glowA}"></div>
             <img class="lev-wm away${aWide ? " wide" : ""}" src="assets/logos/${esc(g.away)}_dark.svg" width="${wmSzA}" height="${wmSzA}" style="top:calc(50% - ${Math.round(wmSzA/2)}px);opacity:${wmOpA};" alt="" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logos/${esc(g.away)}.svg';}else{this.remove();}"/>
@@ -1403,6 +1513,292 @@
           </div>
         </div>`;
       }).join("");
+
+    function openMatchupPreview(gid) {
+      LEV_GID = Number(gid);
+      LEV_SUB = "preview";
+      renderControls();
+      render();
+    }
+
+    function miniHalfRinkSvg(grid, isDef, title, uid) {
+      const gArr = Array.isArray(grid) ? grid : [];
+      const cw = 320 / 7, ch = 224 / 8;
+      let cells = "";
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < 7; j++) {
+          const val = (gArr[i] && gArr[i][j]) || 0;
+          cells += `<rect x="${(20 + j * cw).toFixed(1)}" y="${(264 - (i + 1) * ch).toFixed(1)}" width="${(cw + 1).toFixed(1)}" height="${(ch + 1).toFixed(1)}" fill="${heatColorLight(val, isDef)}"/>`;
+        }
+      }
+      return `<svg viewBox="0 0 360 282" style="width:100%;height:100%;background:#F9FAFB;border-radius:8px;border:1px solid #D1D5DB;display:block;">
+        <defs>
+          <clipPath id="clip-${uid}"><rect x="20" y="18" width="320" height="246" rx="44"/></clipPath>
+          <filter id="blur-${uid}"><feGaussianBlur stdDeviation="12"/></filter>
+        </defs>
+        <rect x="20" y="18" width="320" height="246" rx="44" fill="#FFFFFF" stroke="#6B7280" stroke-width="2.1"/>
+        <g clip-path="url(#clip-${uid})" filter="url(#blur-${uid})">${cells}</g>
+        <line x1="20" y1="264" x2="340" y2="264" stroke="${W.blue}" stroke-width="2.6" stroke-opacity="0.82"/>
+        <line x1="36" y1="42" x2="324" y2="42" stroke="${W.red}" stroke-width="1.7" stroke-opacity="0.75"/>
+        <path d="M 156,42 A 24,19 0 0 0 204,42 Z" fill="#DBEAFE" fill-opacity="0.72" stroke="${W.red}" stroke-width="1.4"/>
+        <circle cx="96" cy="112" r="36" fill="none" stroke="${W.red}" stroke-opacity="0.44" stroke-width="1.4"/>
+        <circle cx="264" cy="112" r="36" fill="none" stroke="${W.red}" stroke-opacity="0.44" stroke-width="1.4"/>
+        <circle cx="96" cy="112" r="2.8" fill="${W.red}" fill-opacity="0.7"/>
+        <circle cx="264" cy="112" r="2.8" fill="${W.red}" fill-opacity="0.7"/>
+        <rect x="132" y="42" width="96" height="68" fill="none" stroke="#111317" stroke-opacity="0.32" stroke-dasharray="4 3" stroke-width="1.2"/>
+        <text x="180" y="13" fill="#111317" font-size="9.5" font-weight="900" text-anchor="middle">${esc(title)}</text>
+        <text x="180" y="277" fill="#4B5563" font-size="7.8" font-weight="800" text-anchor="middle">${isDef ? "TEAL = SUPPRESSION · RED = DANGER ALLOWED" : "RED = ABOVE AVG THREAT · BLUE = BELOW AVG"}</text>
+      </svg>`;
+    }
+
+    function renderMatchupPreview(rawGames, tmMap, lev) {
+      const g = rawGames.find(x => Number(x.gid) === Number(LEV_GID))
+        || rawGames.slice().sort((a, b) => b.totalLeverage - a.totalLeverage)[0];
+      if (!g) {
+        return headerHtml("MATCHUP PREVIEW (1v1)", "No scheduled game available tonight.", "—", "—", [], { mode: "league" })
+          + `<div class="body"><div style="margin:auto;color:#6B7280;font-weight:800;">No games scheduled tonight.</div></div>`
+          + footerHtml("Pre-Game Matchup Preview", { mode: "league" });
+      }
+      LEV_GID = g.gid;
+
+      const theme = { mode: "matchup", away: g.away, home: g.home };
+      const { ac, hc } = resolvePairColors(g.away, g.home);
+      const aTm = tmMap[g.away] || { name: g.away, rec: g.aRec, war: 0, xgfPct: g.aXgf || 50, projPts: 0, poPct: g.aPoNow || 0, cupPct: 0, lotto1Pct: 0, sosRank: 16 };
+      const hTm = tmMap[g.home] || { name: g.home, rec: g.hRec, war: 0, xgfPct: g.hXgf || 50, projPts: 0, poPct: g.hPoNow || 0, cupPct: 0, lotto1Pct: 0, sosRank: 16 };
+      const aHm = ((DB.heatmaps && DB.heatmaps.teams) || {})[g.away] || null;
+      const hHm = ((DB.heatmaps && DB.heatmaps.teams) || {})[g.home] || null;
+      const aEd = ((DB.edge && DB.edge.teams) || {})[g.away] || {};
+      const hEd = ((DB.edge && DB.edge.teams) || {})[g.home] || {};
+      const allP = (DB.players && DB.players.players) || [];
+
+      const timeTxt = formatGameTime(g.startUTC, LEV_TZ);
+      const tagHtml = g.tag ? `<span class="lev-tag" style="background:${slateTagStyle(g.tag)};border:none;">${esc(g.tag)}</span>` : "";
+
+      // --- 1. HEATMAPS 5v5 CROISÉES ---
+      let hmL = { grid: aHm && aHm.offGrid, zones: aHm && aHm.offZones, isDef: false, title: `${g.away} 5v5 OFFENSE FOR` };
+      let hmR = { grid: hHm && hHm.defGrid, zones: hHm && hHm.defZones, isDef: true, title: `${g.home} 5v5 DEFENSE AGAINST` };
+      let clashLbl = `${g.away} ATTACK vs ${g.home} DEFENSE`;
+      if (LEV_HM_MODE === "h_off") {
+        hmL = { grid: hHm && hHm.offGrid, zones: hHm && hHm.offZones, isDef: false, title: `${g.home} 5v5 OFFENSE FOR` };
+        hmR = { grid: aHm && aHm.defGrid, zones: aHm && aHm.defZones, isDef: true, title: `${g.away} 5v5 DEFENSE AGAINST` };
+        clashLbl = `${g.home} ATTACK vs ${g.away} DEFENSE`;
+      } else if (LEV_HM_MODE === "off_off") {
+        hmL = { grid: aHm && aHm.offGrid, zones: aHm && aHm.offZones, isDef: false, title: `${g.away} 5v5 OFFENSE FOR` };
+        hmR = { grid: hHm && hHm.offGrid, zones: hHm && hHm.offZones, isDef: false, title: `${g.home} 5v5 OFFENSE FOR` };
+        clashLbl = "OFFENSE vs OFFENSE (5v5)";
+      } else if (LEV_HM_MODE === "def_def") {
+        hmL = { grid: aHm && aHm.defGrid, zones: aHm && aHm.defZones, isDef: true, title: `${g.away} 5v5 DEFENSE AGAINST` };
+        hmR = { grid: hHm && hHm.defGrid, zones: hHm && hHm.defZones, isDef: true, title: `${g.home} 5v5 DEFENSE AGAINST` };
+        clashLbl = "DEFENSE vs DEFENSE (5v5)";
+      }
+
+      const zoneStrip = (zones, isDef) => {
+        const z = zones || {};
+        return `<div class="mp-zone-strip">${[["lowSlot","LOW SLOT"],["highSlot","HIGH SLOT"],["flanks","FLANKS"],["point","POINT"]].map(([k, lbl]) => {
+          const v = Number(z[k] || 0);
+          const good = isDef ? (v <= 0) : (v >= 0);
+          const col = good ? (isDef ? W.blueGreen : W.green) : W.red;
+          return `<div class="mp-zone-chip"><div class="mp-zone-v" style="color:${col};">${v >= 0 ? "+" : ""}${v}%</div><div class="mp-zone-l">${lbl}</div></div>`;
+        }).join("")}</div>`;
+      };
+
+      // --- 2. TALE OF THE TAPE (BARRES MIROIR) ---
+      const tapeRows = [
+        ["ROSTER WAR/84", Number(aTm.war || 0), Number(hTm.war || 0), v => (v >= 0 ? "+" : "") + v.toFixed(1), true],
+        ["5v5 xGF%", Number(aTm.xgfPct || 50), Number(hTm.xgfPct || 50), v => v.toFixed(1) + "%", false],
+        ["PROJ POINTS", Number(aTm.projPts || 0), Number(hTm.projPts || 0), v => v.toFixed(1), false],
+        ["EDGE MAX MPH", Number(aEd.maxMph || 0), Number(hEd.maxMph || 0), v => v > 0 ? v.toFixed(1) : "—", false],
+        ["BURSTS >20", Number(aEd.bursts20 || 0), Number(hEd.bursts20 || 0), v => v > 0 ? String(v) : "—", false],
+        ["OZ TIME %", Number(aEd.ozPct || 0), Number(hEd.ozPct || 0), v => v > 0 ? v.toFixed(1) + "%" : "—", false]
+      ];
+      const tapeHtml = tapeRows.map(([lbl, av, hv, fmt, canNeg]) => {
+        let aw = 50, hw = 50;
+        if (canNeg) {
+          const shift = Math.min(0, av, hv) - 4;
+          const aPos = av - shift, hPos = hv - shift;
+          const tot = Math.max(0.01, aPos + hPos);
+          aw = (aPos / tot) * 100; hw = (hPos / tot) * 100;
+        } else if (av + hv > 0) {
+          aw = (av / (av + hv)) * 100; hw = (hv / (av + hv)) * 100;
+        }
+        return `<div class="mbox-row" style="grid-template-columns:52px 1fr 94px 1fr 52px;">
+          <span style="text-align:right;color:${av>=hv?"#111317":"#6B7280"};">${fmt(av)}</span>
+          <div class="mbox-track left"><div style="width:${aw.toFixed(1)}%;background:${ac};border-radius:99px;"></div></div>
+          <span style="text-align:center;font-size:8.2px;font-weight:900;color:#4B5563;">${lbl}</span>
+          <div class="mbox-track"><div style="width:${hw.toFixed(1)}%;background:${hc};border-radius:99px;"></div></div>
+          <span style="color:${hv>=av?"#111317":"#6B7280"};">${fmt(hv)}</span>
+        </div>`;
+      }).join("");
+
+      // --- 3. TOP 3 IMPACT SKATERS PAR ÉQUIPE ---
+      const topSkaters = (ab, col) => {
+        const list = allP.filter(p => p.t === ab && p.g === 0).sort((a, b) => b.war - a.war).slice(0, 3);
+        const cards = list.map(p => {
+          const rapmTxt = (p.rapm && p.rapm.net != null) ? `RAPM ${p.rapm.net >= 0 ? "+" : ""}${p.rapm.net.toFixed(2)}` : `${p.pos} · Age ${p.age}`;
+          return `<div class="mp-sk-card">
+            <div style="min-width:0;">
+              <div style="font-size:10.6px;font-weight:900;color:#111317;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.n)}</div>
+              <div style="font-size:8.2px;font-weight:700;color:#6B7280;margin-top:1px;"><span class="pos-tag" style="margin-right:4px;">${esc(p.pos)}</span>${esc(rapmTxt)}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0;display:flex;align-items:center;gap:6px;">
+              <div>
+                <div style="font-size:11px;font-weight:900;color:${p.war>=0?W.green:W.red};">${p.war>=0?"+":""}${p.war.toFixed(1)}</div>
+                <div style="font-size:6.8px;font-weight:800;color:#6B7280;">WAR</div>
+              </div>
+              <span style="${ovrStyle(p.ovr)}padding:2px 5px;border-radius:4px;font-size:9px;font-weight:900;">${p.ovr}</span>
+            </div>
+          </div>`;
+        }).join("");
+        return `<div class="mp-sk-col">
+          <div class="mp-sk-hdr" style="border-bottom-color:${col};"><span>${tmChip(ab, 17)} TOP 3 SKATERS</span><span style="color:#6B7280;">WAR · OVR</span></div>
+          ${cards || '<div style="color:#9CA3AF;font-size:10px;">No skater data</div>'}
+        </div>`;
+      };
+
+      // --- 4. DUEL DE GARDIENS PROJETÉ ---
+      const goalieCard = (ab, col, isB2b) => {
+        const gks = allP.filter(p => p.t === ab && p.g === 1).sort((a, b) => (b.gp || 0) - (a.gp || 0) || b.war - a.war);
+        const g1 = gks[0], g2 = gks[1];
+        if (!g1) return `<div class="mp-gk-card" style="border-top-color:${col};color:#9CA3AF;font-size:10px;">${tmChip(ab, 18)} No goalie data</div>`;
+        const gsax = g1.gsax84 != null ? Number(g1.gsax84) : 0;
+        const bkTxt = g2 ? `Backup: ${g2.n.split(" ").slice(-1)[0]}${g2.gp != null ? ` (${g2.gp} GP)` : ""}` : "No backup indexed";
+        return `<div class="mp-gk-card" style="border-top-color:${col};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span style="font-size:11px;font-weight:900;color:#111317;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${tmChip(ab, 17, false)} ${esc(g1.n)}</span>
+            <span style="${ovrStyle(g1.ovr)}padding:1.5px 6px;border-radius:4px;font-size:9px;font-weight:900;flex-shrink:0;">${g1.ovr}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:9.2px;font-weight:800;color:#374151;">
+            <span>GSAx/84 <b style="color:${gsax>=0?W.green:W.red};">${gsax>=0?"+":""}${gsax.toFixed(1)}</b></span>
+            <span>WAR <b style="color:${g1.war>=0?W.green:W.red};">${g1.war>=0?"+":""}${g1.war.toFixed(1)}</b></span>
+            <span>${g1.gp != null ? `<b>${g1.gp}</b> GP` : ""}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:8px;color:#6B7280;border-top:1px dashed #E5E7EB;padding-top:3px;">
+            <span>${esc(bkTxt)}</span>
+            ${isB2b ? `<span class="b2b-tag">B2B · BACKUP RISK</span>` : `<span style="color:${W.green};font-weight:800;">RESTED</span>`}
+          </div>
+        </div>`;
+      };
+
+      // --- 5. MATRICE SCÉNARIOS PLAYOFFS + 3 ANGLES CLÉS ---
+      const scenRow = (ab, tmObj, poNow, poWin, poLoss, swing) => {
+        const extra = (poNow != null && poNow >= 93.5)
+          ? `Cup ${Number(tmObj.cupPct || 0).toFixed(1)}%`
+          : (poNow != null && poNow <= 4.0 ? `Lotto ${Number(tmObj.lotto1Pct || 0).toFixed(1)}%` : `SOS #${tmObj.sosRank || "—"}`);
+        return `<tr>
+          <td>${tmChip(ab, 17)}</td>
+          <td class="num"><b>${poNow != null ? poNow.toFixed(1) + "%" : "—"}</b></td>
+          <td class="num" style="color:${W.green};font-weight:900;">${poWin != null ? poWin.toFixed(1) + "%" : "—"}</td>
+          <td class="num" style="color:${W.red};font-weight:900;">${poLoss != null ? poLoss.toFixed(1) + "%" : "—"}</td>
+          <td class="num" style="color:${W.yellowOrange};font-weight:900;">±${Math.abs(swing || 0).toFixed(1)}%</td>
+          <td class="num" style="color:#4B5563;font-size:8.8px;">${esc(extra)}</td>
+        </tr>`;
+      };
+
+      const edges = [];
+      const xgfDiff = Number(hTm.xgfPct || 50) - Number(aTm.xgfPct || 50);
+      if (Math.abs(xgfDiff) >= 1.0) {
+        const lead = xgfDiff > 0 ? g.home : g.away;
+        edges.push([W.blue, `5v5 Possession Edge: <b>${esc(lead)}</b> holds a <b>+${Math.abs(xgfDiff).toFixed(1)}%</b> 5v5 xGF% advantage (${aTm.xgfPct}% vs ${hTm.xgfPct}%).`]);
+      } else {
+        edges.push([W.blue, `Even 5v5 Battle: both clubs profile nearly dead-even at 5v5 (${aTm.xgfPct}% vs ${hTm.xgfPct}% xGF%).`]);
+      }
+      const warDiff = Number(hTm.war || 0) - Number(aTm.war || 0);
+      const warLead = warDiff >= 0 ? g.home : g.away;
+      edges.push([W.green, `Roster Depth (5-Yr WAR): <b>${esc(warLead)}</b> leads by <b>+${Math.abs(warDiff).toFixed(1)} WAR</b> (${aTm.war >= 0 ? "+" : ""}${aTm.war} vs ${hTm.war >= 0 ? "+" : ""}${hTm.war}).`]);
+      if (g.aB2b !== g.hB2b) {
+        const tired = g.aB2b ? g.away : g.home, fresh = g.aB2b ? g.home : g.away;
+        edges.push([W.redOrange, `Fatigue Factor: <b>${esc(tired)}</b> is playing on a Back-to-Back against a rested <b>${esc(fresh)}</b> squad.`]);
+      } else if (aHm && hHm) {
+        const aLs = Number((aHm.offZones || {}).lowSlot || 0), hDefLs = Number((hHm.defZones || {}).lowSlot || 0);
+        const hLs = Number((hHm.offZones || {}).lowSlot || 0), aDefLs = Number((aHm.defZones || {}).lowSlot || 0);
+        const bestSlot = (aLs + hDefLs) >= (hLs + aDefLs)
+          ? `<b>${esc(g.away)}</b> Low Slot attack (${aLs>=0?"+":""}${aLs}%) vs <b>${esc(g.home)}</b> net-front D (${hDefLs>=0?"+":""}${hDefLs}%).`
+          : `<b>${esc(g.home)}</b> Low Slot attack (${hLs>=0?"+":""}${hLs}%) vs <b>${esc(g.away)}</b> net-front D (${aDefLs>=0?"+":""}${aDefLs}%).`;
+        edges.push([W.blueViolet, `Spatial Watch: ${bestSlot}`]);
+      }
+
+      const subTitle = `${aTm.name} (${g.aRec || aTm.rec}${g.aL10 ? " · L10 " + g.aL10 : ""}) at ${hTm.name} (${g.hRec || hTm.rec}${g.hL10 ? " · L10 " + g.hL10 : ""})`;
+
+      return headerHtml(`${g.away} @ ${g.home} · MATCHUP PREVIEW`,
+        subTitle,
+        timeTxt || g.date, `${g.tag ? g.tag + " · " : ""}${g.date}`, [g.away, g.home], theme)
+        + `<div class="body">
+            <div class="mp-banner">
+              <div class="mp-banner-top">
+                <div class="mp-tm-big">
+                  ${tmChip(g.away, 22)}
+                  <span class="mp-pct-big" style="color:${ac};">${formatOdd(g.aWinPct, LEV_ODDS)}</span>
+                  ${g.aB2b ? '<span class="b2b-tag">B2B</span>' : ""}
+                </div>
+                <div class="mp-banner-mid">
+                  ${tagHtml}
+                  <span class="mr-pill gold">★ ${g.totalLeverage.toFixed(1)}% PLAYOFF SWING</span>
+                  <span style="color:#6B7280;">OT ${g.otPct.toFixed(0)}%</span>
+                </div>
+                <div class="mp-tm-big">
+                  ${g.hB2b ? '<span class="b2b-tag">B2B</span>' : ""}
+                  <span class="mp-pct-big" style="color:${hc};">${formatOdd(g.hWinPct, LEV_ODDS)}</span>
+                  ${tmChip(g.home, 22)}
+                </div>
+              </div>
+              <div class="prob-split">
+                <div style="width:${g.aWinPct}%;background:${ac};"></div>
+                <div style="width:${g.hWinPct}%;background:${hc};"></div>
+                <div class="prob-mid"></div>
+              </div>
+              <div class="mp-banner-bot">
+                <span>${esc(g.away)} · ${esc(g.aRec || aTm.rec)} · 5v5 xGF <b>${aTm.xgfPct}%</b> · Proj <b>${aTm.projPts} pts</b></span>
+                <span style="color:#9CA3AF;font-size:8.4px;font-weight:800;">50% MARKER</span>
+                <span>Proj <b>${hTm.projPts} pts</b> · 5v5 xGF <b>${hTm.xgfPct}%</b> · ${esc(g.hRec || hTm.rec)} · ${esc(g.home)}</span>
+              </div>
+            </div>
+            <div class="mp-grid">
+              <div class="mp-col">
+                <div class="panel" style="flex:1.25;min-height:0;">
+                  <div class="ph"><span class="ph-l"><i class="dot"></i>5v5 SPATIAL TACTICAL CLASH</span><span>${esc(clashLbl)}</span></div>
+                  <div class="mp-rink-grid">
+                    <div class="mp-rink-box">
+                      <div style="flex:1;min-height:0;">${miniHalfRinkSvg(hmL.grid, hmL.isDef, hmL.title, "mp-l")}</div>
+                      ${zoneStrip(hmL.zones, hmL.isDef)}
+                    </div>
+                    <div class="mp-rink-box">
+                      <div style="flex:1;min-height:0;">${miniHalfRinkSvg(hmR.grid, hmR.isDef, hmR.title, "mp-r")}</div>
+                      ${zoneStrip(hmR.zones, hmR.isDef)}
+                    </div>
+                  </div>
+                </div>
+                <div class="panel" style="flex:0.95;min-height:0;">
+                  <div class="ph"><span class="ph-l"><i class="dot"></i>ANALYTICAL TALE OF THE TAPE</span><span>${esc(g.away)} vs ${esc(g.home)}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">${tapeHtml}</div>
+                </div>
+              </div>
+              <div class="mp-col">
+                <div class="panel" style="flex:1.08;min-height:0;">
+                  <div class="ph"><span class="ph-l"><i class="dot"></i>KEY IMPACT SKATERS</span><span>5-YR BAYESIAN WAR &amp; 5v5 RAPM</span></div>
+                  <div class="mp-sk-grid">${topSkaters(g.away, ac)}${topSkaters(g.home, hc)}</div>
+                </div>
+                <div class="panel" style="flex-shrink:0;">
+                  <div class="ph"><span class="ph-l"><i class="dot"></i>PROJECTED GOALIE DUEL</span><span>GSAx/84 · WORKLOAD</span></div>
+                  <div class="mp-gk-grid">${goalieCard(g.away, ac, g.aB2b)}${goalieCard(g.home, hc, g.hB2b)}</div>
+                </div>
+                <div class="panel fill">
+                  <div class="ph"><span class="ph-l"><i class="dot"></i>PLAYOFF STAKES &amp; KEY EDGES</span><span>10,000 SIMS</span></div>
+                  <table class="mp-scen-tbl">
+                    <thead><tr><th>TEAM</th><th class="num">NOW</th><th class="num">IF WIN</th><th class="num">IF LOSS</th><th class="num">SWING</th><th class="num">CONTEXT</th></tr></thead>
+                    <tbody>
+                      ${scenRow(g.away, aTm, g.aPoNow, g.aPoWin, g.aPoLoss, g.aPoSwing)}
+                      ${scenRow(g.home, hTm, g.hPoNow, g.hPoWin, g.hPoLoss, g.hPoSwing)}
+                    </tbody>
+                  </table>
+                  <div class="mp-edge-list">
+                    ${edges.map(([dotCol, htmlTxt]) => `<div class="mp-edge-item"><i class="mp-edge-dot" style="background:${dotCol};"></i><span>${htmlTxt}</span></div>`).join("")}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>`
+        + footerHtml(`Pre-Game Matchup Preview · ${g.away} @ ${g.home} (${g.date})`, theme);
+    }
 
       const activeFlags = [
         fourPtCnt ? `${fourPtCnt} 4-Pt` : "",
@@ -2351,7 +2747,12 @@
       try {
         const cv = await captureStage();
         const a = document.createElement("a");
-        a.download = customName || `HockeyIndex_${TAB}${TAB==="pg"?"_"+PG_SUB:""}_4x3.png`;
+        let autoName = `HockeyIndex_${TAB}${TAB==="pg"?"_"+PG_SUB:""}_4x3.png`;
+        if (TAB === "lev" && LEV_SUB === "preview") {
+          const gm = ((DB.leverage && DB.leverage.games) || []).find(x => Number(x.gid) === Number(LEV_GID)) || ((DB.leverage && DB.leverage.games) || [])[0];
+          if (gm) autoName = `HockeyIndex_Preview_${gm.away}_at_${gm.home}_4x3.png`;
+        }
+        a.download = customName || autoName;
         a.href = cv.toDataURL("image/png");
         a.click();
         setSt("PNG HD (2560×1920) downloaded ✓");
@@ -2427,8 +2828,13 @@
           txt = `2026-27 NHL Playoff & Stanley Cup Odds (10,000 sims): Cup Favorites — ${top3}. #NHL @HockeyIndex`;
         }
       } else if (TAB === "lev") {
-        const g = ((DB.leverage && DB.leverage.games) || [])[0];
-        txt = g ? `Tonight's #1 NHL Playoff Leverage game (${g.date}): ${g.away} @ ${g.home} (${g.totalLeverage}% combined playoff-odds swing · ${g.home} ${g.hWinPct}% favorite). #NHL @HockeyIndex` : "";
+        const list = (DB.leverage && DB.leverage.games) || [];
+        const g = (LEV_SUB === "preview" ? list.find(x => Number(x.gid) === Number(LEV_GID)) : null) || list[0];
+        if (g && LEV_SUB === "preview") {
+          txt = `Matchup Preview (${g.date}): ${g.away} (${g.aWinPct}%) @ ${g.home} (${g.hWinPct}%) | 5v5 xGF%: ${g.aXgf}% vs ${g.hXgf}% | Playoff Swing: ${g.totalLeverage.toFixed(1)}% (${g.away} ${g.aPoNow}%→${g.aPoWin}% / ${g.home} ${g.hPoNow}%→${g.hPoWin}% if W). #NHL @HockeyIndex`;
+        } else {
+          txt = g ? `Tonight's #1 NHL Playoff Leverage game (${g.date}): ${g.away} @ ${g.home} (${g.totalLeverage}% combined playoff-odds swing · ${g.home} ${g.hWinPct}% favorite). #NHL @HockeyIndex` : "";
+        }
       } else if (TAB === "pg" && PG_CURRENT_CARD) {
         const g = PG_CURRENT_CARD;
         txt = `${g.state==="LIVE"||g.state==="CRIT"?"LIVE Update ("+g.status+")":"Post-Game Impact ("+g.date+")"}: ${g.away} ${g.aScore} @ ${g.home} ${g.hScore} | xG: ${g.aXg}-${g.hXg} | Deserve-to-Win: ${g.home} ${g.dtwHome}% | 1st Star: ${(g.star1||{}).n||""} (${(g.star1||{}).gs||0} GS). #NHL @HockeyIndex`;
