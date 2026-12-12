@@ -1,42 +1,42 @@
 {
-  "updated_utc": "2026-12-11T13:54:22Z",
+  "updated_utc": "2026-12-12T06:51:17Z",
   "count": 6,
   "stories": [
     {
       "cat": "POST-GAME THEFT",
-      "title": "CGY 3 @ NYI 2 — CGY won with 17.0% Deserve-to-Win",
-      "metric": "xG 2.31-4.68 · MVP: Bo Horvat (2.82 GS)",
-      "xDraft": "Last night's biggest analytical swing: CGY 3 @ NYI 2. Expected goals favored the other side (2.31-4.68, 17.0% Deserve-to-Win for CGY). Game Score #1: Bo Horvat (2.82). #NHL @HockeyIndex"
+      "title": "NYR 5 @ DET 4 — NYR won with 35.2% Deserve-to-Win",
+      "metric": "xG 2.78-3.74 · MVP: Alex DeBrincat (2.91 GS)",
+      "xDraft": "Last night's biggest analytical swing: NYR 5 @ DET 4. Expected goals favored the other side (2.78-3.74, 35.2% Deserve-to-Win for NYR). Game Score #1: Alex DeBrincat (2.91). #NHL @HockeyIndex"
     },
     {
       "cat": "PLAYOFF LEVERAGE",
-      "title": "Tonight's biggest 4-point game: LAK @ SJS (13.1% total swing)",
-      "metric": "Win Prob: LAK 48.4% vs SJS 51.6%",
-      "xDraft": "Biggest Playoff Leverage game tonight (2026-12-11): LAK @ SJS. A 13.1% combined playoff-odds swing on the line (SJS 51.6% favorite in 10,000 V11 sims). #NHL @HockeyIndex"
+      "title": "Tonight's biggest 4-point game: MTL @ CBJ (19.2% total swing)",
+      "metric": "Win Prob: MTL 50.7% vs CBJ 49.3%",
+      "xDraft": "Biggest Playoff Leverage game tonight (2026-12-12): MTL @ CBJ. A 19.2% combined playoff-odds swing on the line (CBJ 49.3% favorite in 10,000 V11 sims). #NHL @HockeyIndex"
     },
     {
       "cat": "5v5 RAPM LEADER",
-      "title": "Lane Hutson (MTL) leads the NHL in isolated 5v5 impact",
-      "metric": "RAPM Net +0.295 xG/60 (Off 95th · Def 99th)",
-      "xDraft": "Controlling for all 10 skaters on the ice, score state, zone starts & team system, Lane Hutson (MTL) tops V11 5v5 RAPM at +0.295 net xG/60 (95th Off / 99th Def). #NHL @HockeyIndex"
+      "title": "Hampus Lindholm (BOS) leads the NHL in isolated 5v5 impact",
+      "metric": "RAPM Net +0.297 xG/60 (Off 95th · Def 99th)",
+      "xDraft": "Controlling for all 10 skaters on the ice, score state, zone starts & team system, Hampus Lindholm (BOS) tops V11 5v5 RAPM at +0.297 net xG/60 (95th Off / 99th Def). #NHL @HockeyIndex"
     },
     {
       "cat": "CAPOLOGY BARGAIN",
-      "title": "Brandon Hagel (TBL) is delivering +$3.9M in surplus value",
-      "metric": "Cap $6.5M vs V11 Market Value $10.4M (WAR +3.58)",
-      "xDraft": "Non-ELC Contract Bargain of the Day: Brandon Hagel (TBL) carries a $6.5M cap hit while playing at a $10.4M V11 Market Value (+$3.9M surplus, +3.58 WAR/84). #NHL @HockeyIndex"
+      "title": "Brandon Hagel (TBL) is delivering +$3.8M in surplus value",
+      "metric": "Cap $6.5M vs V11 Market Value $10.3M (WAR +3.55)",
+      "xDraft": "Non-ELC Contract Bargain of the Day: Brandon Hagel (TBL) carries a $6.5M cap hit while playing at a $10.3M V11 Market Value (+$3.8M surplus, +3.55 WAR/84). #NHL @HockeyIndex"
     },
     {
       "cat": "SHUTDOWN RADAR",
       "title": "Alex Iafallo (WPG) is locking down 5v5 opponents",
-      "metric": "RAPM Def +0.207 xGA/60 (99th pct) in 343.9 min",
-      "xDraft": "5v5 Shutdown Radar: Alex Iafallo (WPG) leads the NHL in isolated 5v5 chance suppression (+0.207 xGA/60, 99th percentile across 343.9 5v5 mins). #NHL @HockeyIndex"
+      "metric": "RAPM Def +0.203 xGA/60 (99th pct) in 343.9 min",
+      "xDraft": "5v5 Shutdown Radar: Alex Iafallo (WPG) leads the NHL in isolated 5v5 chance suppression (+0.203 xGA/60, 99th percentile across 343.9 5v5 mins). #NHL @HockeyIndex"
     },
     {
       "cat": "CUP & SCHEDULE",
-      "title": "CAR leads Cup odds (14.9%) · NYI faces the #1 toughest remaining SOS",
-      "metric": "CAR 117.1 proj pts | NYI 18.8% playoffs (53 GP left)",
-      "xDraft": "V11 10,000-Sim Update: CAR tops Stanley Cup odds at 14.9% (117.1 proj pts), while NYI faces the NHL's #1 toughest remaining schedule (18.8% playoff odds). #NHL @HockeyIndex"
+      "title": "CAR leads Cup odds (14.1%) · NYI faces the #1 toughest remaining SOS",
+      "metric": "CAR 117.7 proj pts | NYI 18.2% playoffs (52 GP left)",
+      "xDraft": "V11 10,000-Sim Update: CAR tops Stanley Cup odds at 14.1% (117.7 proj pts), while NYI faces the NHL's #1 toughest remaining schedule (18.2% playoff odds). #NHL @HockeyIndex"
     }
   ]
 }
