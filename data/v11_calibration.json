@@ -1,10 +1,10 @@
 {
   "season": "20262027",
-  "graded_games": 35,
-  "correct": 19,
-  "accuracy_pct": 54.3,
-  "brier_score": 0.2418,
-  "log_loss": 0.6759,
+  "graded_games": 43,
+  "correct": 23,
+  "accuracy_pct": 53.5,
+  "brier_score": 0.2421,
+  "log_loss": 0.6763,
   "pending": {
     "2026020515": {
       "date": "2026-12-12",
@@ -97,61 +97,61 @@
       "pHome": 55.1,
       "logged_utc": "2026-12-12T06:51:17Z"
     },
-    "2026020551": {
-      "date": "2026-12-17",
-      "away": "STL",
-      "home": "BOS",
-      "pHome": 57.1,
-      "logged_utc": "2026-12-17T06:09:51Z"
+    "2026020559": {
+      "date": "2026-12-18",
+      "away": "MTL",
+      "home": "BUF",
+      "pHome": 52.8,
+      "logged_utc": "2026-12-18T06:06:52Z"
     },
-    "2026020556": {
-      "date": "2026-12-17",
+    "2026020561": {
+      "date": "2026-12-18",
+      "away": "NSH",
+      "home": "NYR",
+      "pHome": 59.0,
+      "logged_utc": "2026-12-18T06:06:52Z"
+    },
+    "2026020563": {
+      "date": "2026-12-18",
       "away": "SEA",
-      "home": "CBJ",
-      "pHome": 55.3,
-      "logged_utc": "2026-12-17T06:09:51Z"
-    },
-    "2026020554": {
-      "date": "2026-12-17",
-      "away": "LAK",
       "home": "PIT",
-      "pHome": 56.0,
-      "logged_utc": "2026-12-17T06:09:51Z"
+      "pHome": 57.8,
+      "logged_utc": "2026-12-18T06:06:52Z"
     },
-    "2026020558": {
-      "date": "2026-12-17",
-      "away": "CAR",
-      "home": "UTA",
-      "pHome": 47.7,
-      "logged_utc": "2026-12-17T06:09:51Z"
+    "2026020564": {
+      "date": "2026-12-18",
+      "away": "ANA",
+      "home": "MIN",
+      "pHome": 61.5,
+      "logged_utc": "2026-12-18T06:06:52Z"
     },
-    "2026020555": {
-      "date": "2026-12-17",
+    "2026020566": {
+      "date": "2026-12-18",
+      "away": "NYI",
+      "home": "VGK",
+      "pHome": 62.6,
+      "logged_utc": "2026-12-18T06:06:52Z"
+    },
+    "2026020562": {
+      "date": "2026-12-18",
       "away": "DET",
-      "home": "WSH",
-      "pHome": 62.3,
-      "logged_utc": "2026-12-17T06:09:51Z"
+      "home": "PHI",
+      "pHome": 55.6,
+      "logged_utc": "2026-12-18T06:06:52Z"
     },
-    "2026020552": {
-      "date": "2026-12-17",
-      "away": "CGY",
-      "home": "TBL",
-      "pHome": 68.6,
-      "logged_utc": "2026-12-17T06:09:51Z"
+    "2026020560": {
+      "date": "2026-12-18",
+      "away": "CHI",
+      "home": "OTT",
+      "pHome": 66.1,
+      "logged_utc": "2026-12-18T06:06:52Z"
     },
-    "2026020557": {
-      "date": "2026-12-17",
-      "away": "DAL",
-      "home": "EDM",
-      "pHome": 53.7,
-      "logged_utc": "2026-12-17T06:09:51Z"
-    },
-    "2026020553": {
-      "date": "2026-12-17",
-      "away": "TOR",
-      "home": "NJD",
-      "pHome": 63.7,
-      "logged_utc": "2026-12-17T06:09:51Z"
+    "2026020565": {
+      "date": "2026-12-18",
+      "away": "CAR",
+      "home": "COL",
+      "pHome": 55.2,
+      "logged_utc": "2026-12-18T06:06:52Z"
     }
   },
   "history": [
@@ -469,7 +469,79 @@
       "y": 1,
       "brier": 0.0999,
       "ok": true
+    },
+    {
+      "gid": 2026020551,
+      "date": "2026-12-17",
+      "match": "STL 5 @ BOS 3",
+      "pHome": 57.1,
+      "y": 0,
+      "brier": 0.326,
+      "ok": false
+    },
+    {
+      "gid": 2026020556,
+      "date": "2026-12-17",
+      "match": "SEA 3 @ CBJ 4",
+      "pHome": 55.3,
+      "y": 1,
+      "brier": 0.1998,
+      "ok": true
+    },
+    {
+      "gid": 2026020554,
+      "date": "2026-12-17",
+      "match": "LAK 3 @ PIT 2",
+      "pHome": 56.0,
+      "y": 0,
+      "brier": 0.3136,
+      "ok": false
+    },
+    {
+      "gid": 2026020558,
+      "date": "2026-12-17",
+      "match": "CAR 0 @ UTA 1",
+      "pHome": 47.7,
+      "y": 1,
+      "brier": 0.2735,
+      "ok": false
+    },
+    {
+      "gid": 2026020555,
+      "date": "2026-12-17",
+      "match": "DET 4 @ WSH 1",
+      "pHome": 62.3,
+      "y": 0,
+      "brier": 0.3881,
+      "ok": false
+    },
+    {
+      "gid": 2026020552,
+      "date": "2026-12-17",
+      "match": "CGY 3 @ TBL 4",
+      "pHome": 68.6,
+      "y": 1,
+      "brier": 0.0986,
+      "ok": true
+    },
+    {
+      "gid": 2026020557,
+      "date": "2026-12-17",
+      "match": "DAL 1 @ EDM 5",
+      "pHome": 53.7,
+      "y": 1,
+      "brier": 0.2144,
+      "ok": true
+    },
+    {
+      "gid": 2026020553,
+      "date": "2026-12-17",
+      "match": "TOR 1 @ NJD 2",
+      "pHome": 63.7,
+      "y": 1,
+      "brier": 0.1318,
+      "ok": true
     }
   ],
-  "updated_utc": "2026-12-17T06:09:51Z"
+  "updated_utc": "2026-12-18T06:06:52Z"
 }
