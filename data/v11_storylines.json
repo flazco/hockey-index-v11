@@ -1,42 +1,42 @@
 {
-  "updated_utc": "2026-12-20T05:59:18Z",
+  "updated_utc": "2026-12-21T06:25:04Z",
   "count": 6,
   "stories": [
     {
       "cat": "POST-GAME THEFT",
-      "title": "MTL 4 @ MIN 3 — MTL won with 9.7% Deserve-to-Win",
-      "metric": "xG 1.43-4.34 · MVP: Ryan Hartman (2.47 GS)",
-      "xDraft": "Last night's biggest analytical swing: MTL 4 @ MIN 3. Expected goals favored the other side (1.43-4.34, 9.7% Deserve-to-Win for MTL). Game Score #1: Ryan Hartman (2.47). #NHL @HockeyIndex"
+      "title": "ANA 2 @ EDM 3 — EDM won with 33.7% Deserve-to-Win",
+      "metric": "xG 5.24-4.05 · MVP: Connor McDavid (3.1 GS)",
+      "xDraft": "Last night's biggest analytical swing: ANA 2 @ EDM 3. Expected goals favored the other side (5.24-4.05, 33.7% Deserve-to-Win for EDM). Game Score #1: Connor McDavid (3.1). #NHL @HockeyIndex"
     },
     {
       "cat": "PLAYOFF LEVERAGE",
-      "title": "Tonight's biggest 4-point game: DAL @ WPG (19.5% total swing)",
-      "metric": "Win Prob: DAL 51.9% vs WPG 48.1%",
-      "xDraft": "Biggest Playoff Leverage game tonight (2026-12-20): DAL @ WPG. A 19.5% combined playoff-odds swing on the line (WPG 48.1% favorite in 10,000 V11 sims). #NHL @HockeyIndex"
+      "title": "Tonight's biggest 4-point game: STL @ FLA (14.9% total swing)",
+      "metric": "Win Prob: STL 41.6% vs FLA 58.4%",
+      "xDraft": "Biggest Playoff Leverage game tonight (2026-12-21): STL @ FLA. A 14.9% combined playoff-odds swing on the line (FLA 58.4% favorite in 10,000 V11 sims). #NHL @HockeyIndex"
     },
     {
       "cat": "5v5 RAPM LEADER",
       "title": "Hampus Lindholm (BOS) leads the NHL in isolated 5v5 impact",
-      "metric": "RAPM Net +0.313 xG/60 (Off 96th · Def 98th)",
-      "xDraft": "Controlling for all 10 skaters on the ice, score state, zone starts & team system, Hampus Lindholm (BOS) tops V11 5v5 RAPM at +0.313 net xG/60 (96th Off / 98th Def). #NHL @HockeyIndex"
+      "metric": "RAPM Net +0.339 xG/60 (Off 97th · Def 99th)",
+      "xDraft": "Controlling for all 10 skaters on the ice, score state, zone starts & team system, Hampus Lindholm (BOS) tops V11 5v5 RAPM at +0.339 net xG/60 (97th Off / 99th Def). #NHL @HockeyIndex"
     },
     {
       "cat": "CAPOLOGY BARGAIN",
-      "title": "Brandon Hagel (TBL) is delivering +$4.2M in surplus value",
-      "metric": "Cap $6.5M vs V11 Market Value $10.7M (WAR +3.68)",
-      "xDraft": "Non-ELC Contract Bargain of the Day: Brandon Hagel (TBL) carries a $6.5M cap hit while playing at a $10.7M V11 Market Value (+$4.2M surplus, +3.68 WAR/84). #NHL @HockeyIndex"
+      "title": "Brandon Hagel (TBL) is delivering +$4.1M in surplus value",
+      "metric": "Cap $6.5M vs V11 Market Value $10.6M (WAR +3.66)",
+      "xDraft": "Non-ELC Contract Bargain of the Day: Brandon Hagel (TBL) carries a $6.5M cap hit while playing at a $10.6M V11 Market Value (+$4.1M surplus, +3.66 WAR/84). #NHL @HockeyIndex"
     },
     {
       "cat": "SHUTDOWN RADAR",
       "title": "Alex Iafallo (WPG) is locking down 5v5 opponents",
-      "metric": "RAPM Def +0.217 xGA/60 (99th pct) in 368.5 min",
-      "xDraft": "5v5 Shutdown Radar: Alex Iafallo (WPG) leads the NHL in isolated 5v5 chance suppression (+0.217 xGA/60, 99th percentile across 368.5 5v5 mins). #NHL @HockeyIndex"
+      "metric": "RAPM Def +0.219 xGA/60 (99th pct) in 380.1 min",
+      "xDraft": "5v5 Shutdown Radar: Alex Iafallo (WPG) leads the NHL in isolated 5v5 chance suppression (+0.219 xGA/60, 99th percentile across 380.1 5v5 mins). #NHL @HockeyIndex"
     },
     {
       "cat": "CUP & SCHEDULE",
-      "title": "CAR leads Cup odds (14.8%) · DET faces the #1 toughest remaining SOS",
-      "metric": "CAR 119.2 proj pts | DET 1.8% playoffs (49 GP left)",
-      "xDraft": "V11 10,000-Sim Update: CAR tops Stanley Cup odds at 14.8% (119.2 proj pts), while DET faces the NHL's #1 toughest remaining schedule (1.8% playoff odds). #NHL @HockeyIndex"
+      "title": "CAR leads Cup odds (15.3%) · DET faces the #1 toughest remaining SOS",
+      "metric": "CAR 119.1 proj pts | DET 2.3% playoffs (48 GP left)",
+      "xDraft": "V11 10,000-Sim Update: CAR tops Stanley Cup odds at 15.3% (119.1 proj pts), while DET faces the NHL's #1 toughest remaining schedule (2.3% playoff odds). #NHL @HockeyIndex"
     }
   ]
 }
