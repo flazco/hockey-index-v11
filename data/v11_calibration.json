@@ -1,10 +1,10 @@
 {
   "season": "20262027",
-  "graded_games": 69,
-  "correct": 38,
-  "accuracy_pct": 55.1,
-  "brier_score": 0.2443,
-  "log_loss": 0.6812,
+  "graded_games": 74,
+  "correct": 39,
+  "accuracy_pct": 52.7,
+  "brier_score": 0.2472,
+  "log_loss": 0.6872,
   "pending": {
     "2026020515": {
       "date": "2026-12-12",
@@ -97,40 +97,82 @@
       "pHome": 55.1,
       "logged_utc": "2026-12-12T06:51:17Z"
     },
-    "2026020586": {
-      "date": "2026-12-21",
+    "2026020596": {
+      "date": "2026-12-22",
+      "away": "WPG",
+      "home": "NSH",
+      "pHome": 54.0,
+      "logged_utc": "2026-12-22T06:15:19Z"
+    },
+    "2026020599": {
+      "date": "2026-12-22",
+      "away": "SJS",
+      "home": "SEA",
+      "pHome": 53.3,
+      "logged_utc": "2026-12-22T06:15:19Z"
+    },
+    "2026020591": {
+      "date": "2026-12-22",
+      "away": "BOS",
+      "home": "NYI",
+      "pHome": 48.8,
+      "logged_utc": "2026-12-22T06:15:19Z"
+    },
+    "2026020594": {
+      "date": "2026-12-22",
+      "away": "MTL",
+      "home": "CBJ",
+      "pHome": 45.6,
+      "logged_utc": "2026-12-22T06:15:19Z"
+    },
+    "2026020593": {
+      "date": "2026-12-22",
+      "away": "BUF",
+      "home": "PIT",
+      "pHome": 51.4,
+      "logged_utc": "2026-12-22T06:15:19Z"
+    },
+    "2026020590": {
+      "date": "2026-12-22",
       "away": "STL",
-      "home": "FLA",
-      "pHome": 58.4,
-      "logged_utc": "2026-12-21T06:25:04Z"
+      "home": "TBL",
+      "pHome": 64.2,
+      "logged_utc": "2026-12-22T06:15:19Z"
     },
-    "2026020585": {
-      "date": "2026-12-21",
-      "away": "WSH",
-      "home": "TOR",
-      "pHome": 47.5,
-      "logged_utc": "2026-12-21T06:25:04Z"
+    "2026020592": {
+      "date": "2026-12-22",
+      "away": "NJD",
+      "home": "NYR",
+      "pHome": 47.4,
+      "logged_utc": "2026-12-22T06:15:19Z"
     },
-    "2026020587": {
-      "date": "2026-12-21",
-      "away": "CBJ",
-      "home": "PHI",
-      "pHome": 50.8,
-      "logged_utc": "2026-12-21T06:25:04Z"
+    "2026020600": {
+      "date": "2026-12-22",
+      "away": "VGK",
+      "home": "ANA",
+      "pHome": 51.6,
+      "logged_utc": "2026-12-22T06:15:19Z"
     },
-    "2026020588": {
-      "date": "2026-12-21",
-      "away": "UTA",
-      "home": "VAN",
-      "pHome": 40.5,
-      "logged_utc": "2026-12-21T06:25:04Z"
+    "2026020598": {
+      "date": "2026-12-22",
+      "away": "LAK",
+      "home": "MIN",
+      "pHome": 62.5,
+      "logged_utc": "2026-12-22T06:15:19Z"
     },
-    "2026020589": {
-      "date": "2026-12-21",
-      "away": "CAR",
-      "home": "VGK",
-      "pHome": 48.7,
-      "logged_utc": "2026-12-21T06:25:04Z"
+    "2026020597": {
+      "date": "2026-12-22",
+      "away": "CGY",
+      "home": "DAL",
+      "pHome": 66.7,
+      "logged_utc": "2026-12-22T06:15:19Z"
+    },
+    "2026020595": {
+      "date": "2026-12-22",
+      "away": "TOR",
+      "home": "DET",
+      "pHome": 57.0,
+      "logged_utc": "2026-12-22T06:15:19Z"
     }
   },
   "history": [
@@ -754,7 +796,52 @@
       "y": 1,
       "brier": 0.2714,
       "ok": false
+    },
+    {
+      "gid": 2026020586,
+      "date": "2026-12-21",
+      "match": "STL 7 @ FLA 5",
+      "pHome": 58.4,
+      "y": 0,
+      "brier": 0.3411,
+      "ok": false
+    },
+    {
+      "gid": 2026020585,
+      "date": "2026-12-21",
+      "match": "WSH 3 @ TOR 0",
+      "pHome": 47.5,
+      "y": 0,
+      "brier": 0.2256,
+      "ok": true
+    },
+    {
+      "gid": 2026020587,
+      "date": "2026-12-21",
+      "match": "CBJ 4 @ PHI 3",
+      "pHome": 50.8,
+      "y": 0,
+      "brier": 0.2581,
+      "ok": false
+    },
+    {
+      "gid": 2026020588,
+      "date": "2026-12-21",
+      "match": "UTA 1 @ VAN 5",
+      "pHome": 40.5,
+      "y": 1,
+      "brier": 0.354,
+      "ok": false
+    },
+    {
+      "gid": 2026020589,
+      "date": "2026-12-21",
+      "match": "CAR 1 @ VGK 4",
+      "pHome": 48.7,
+      "y": 1,
+      "brier": 0.2632,
+      "ok": false
     }
   ],
-  "updated_utc": "2026-12-21T06:25:04Z"
+  "updated_utc": "2026-12-22T06:15:19Z"
 }
