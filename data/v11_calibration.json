@@ -1,10 +1,10 @@
 {
   "season": "20262027",
-  "graded_games": 74,
-  "correct": 39,
-  "accuracy_pct": 52.7,
-  "brier_score": 0.2472,
-  "log_loss": 0.6872,
+  "graded_games": 85,
+  "correct": 42,
+  "accuracy_pct": 49.4,
+  "brier_score": 0.2506,
+  "log_loss": 0.6941,
   "pending": {
     "2026020515": {
       "date": "2026-12-12",
@@ -97,82 +97,82 @@
       "pHome": 55.1,
       "logged_utc": "2026-12-12T06:51:17Z"
     },
-    "2026020596": {
-      "date": "2026-12-22",
-      "away": "WPG",
+    "2026020602": {
+      "date": "2026-12-26",
+      "away": "NYI",
+      "home": "BOS",
+      "pHome": 60.3,
+      "logged_utc": "2026-12-23T06:14:58Z"
+    },
+    "2026020610": {
+      "date": "2026-12-26",
+      "away": "UTA",
+      "home": "LAK",
+      "pHome": 49.5,
+      "logged_utc": "2026-12-23T06:14:58Z"
+    },
+    "2026020605": {
+      "date": "2026-12-26",
+      "away": "CBJ",
+      "home": "WSH",
+      "pHome": 62.9,
+      "logged_utc": "2026-12-23T06:14:58Z"
+    },
+    "2026020607": {
+      "date": "2026-12-26",
+      "away": "DET",
       "home": "NSH",
-      "pHome": 54.0,
-      "logged_utc": "2026-12-22T06:15:19Z"
-    },
-    "2026020599": {
-      "date": "2026-12-22",
-      "away": "SJS",
-      "home": "SEA",
       "pHome": 53.3,
-      "logged_utc": "2026-12-22T06:15:19Z"
+      "logged_utc": "2026-12-23T06:14:58Z"
     },
-    "2026020591": {
-      "date": "2026-12-22",
-      "away": "BOS",
-      "home": "NYI",
-      "pHome": 48.8,
-      "logged_utc": "2026-12-22T06:15:19Z"
+    "2026020601": {
+      "date": "2026-12-26",
+      "away": "TBL",
+      "home": "FLA",
+      "pHome": 51.3,
+      "logged_utc": "2026-12-23T06:14:58Z"
     },
-    "2026020594": {
-      "date": "2026-12-22",
-      "away": "MTL",
-      "home": "CBJ",
-      "pHome": 45.6,
-      "logged_utc": "2026-12-22T06:15:19Z"
-    },
-    "2026020593": {
-      "date": "2026-12-22",
-      "away": "BUF",
-      "home": "PIT",
-      "pHome": 51.4,
-      "logged_utc": "2026-12-22T06:15:19Z"
-    },
-    "2026020590": {
-      "date": "2026-12-22",
-      "away": "STL",
-      "home": "TBL",
-      "pHome": 64.2,
-      "logged_utc": "2026-12-22T06:15:19Z"
-    },
-    "2026020592": {
-      "date": "2026-12-22",
-      "away": "NJD",
-      "home": "NYR",
-      "pHome": 47.4,
-      "logged_utc": "2026-12-22T06:15:19Z"
-    },
-    "2026020600": {
-      "date": "2026-12-22",
-      "away": "VGK",
-      "home": "ANA",
-      "pHome": 51.6,
-      "logged_utc": "2026-12-22T06:15:19Z"
-    },
-    "2026020598": {
-      "date": "2026-12-22",
-      "away": "LAK",
+    "2026020608": {
+      "date": "2026-12-26",
+      "away": "WPG",
       "home": "MIN",
-      "pHome": 62.5,
-      "logged_utc": "2026-12-22T06:15:19Z"
+      "pHome": 61.8,
+      "logged_utc": "2026-12-23T06:14:58Z"
     },
-    "2026020597": {
-      "date": "2026-12-22",
-      "away": "CGY",
-      "home": "DAL",
-      "pHome": 66.7,
-      "logged_utc": "2026-12-22T06:15:19Z"
+    "2026020603": {
+      "date": "2026-12-26",
+      "away": "NJD",
+      "home": "BUF",
+      "pHome": 48.9,
+      "logged_utc": "2026-12-23T06:14:58Z"
     },
-    "2026020595": {
-      "date": "2026-12-22",
+    "2026020611": {
+      "date": "2026-12-26",
+      "away": "VGK",
+      "home": "SJS",
+      "pHome": 46.5,
+      "logged_utc": "2026-12-23T06:14:58Z"
+    },
+    "2026020604": {
+      "date": "2026-12-26",
       "away": "TOR",
-      "home": "DET",
-      "pHome": 57.0,
-      "logged_utc": "2026-12-22T06:15:19Z"
+      "home": "MTL",
+      "pHome": 60.3,
+      "logged_utc": "2026-12-23T06:14:58Z"
+    },
+    "2026020606": {
+      "date": "2026-12-26",
+      "away": "PIT",
+      "home": "CAR",
+      "pHome": 64.9,
+      "logged_utc": "2026-12-23T06:14:58Z"
+    },
+    "2026020609": {
+      "date": "2026-12-26",
+      "away": "VAN",
+      "home": "CGY",
+      "pHome": 56.2,
+      "logged_utc": "2026-12-23T06:14:58Z"
     }
   },
   "history": [
@@ -841,7 +841,106 @@
       "y": 1,
       "brier": 0.2632,
       "ok": false
+    },
+    {
+      "gid": 2026020596,
+      "date": "2026-12-22",
+      "match": "WPG 3 @ NSH 2",
+      "pHome": 54.0,
+      "y": 0,
+      "brier": 0.2916,
+      "ok": false
+    },
+    {
+      "gid": 2026020599,
+      "date": "2026-12-22",
+      "match": "SJS 5 @ SEA 2",
+      "pHome": 53.3,
+      "y": 0,
+      "brier": 0.2841,
+      "ok": false
+    },
+    {
+      "gid": 2026020591,
+      "date": "2026-12-22",
+      "match": "BOS 2 @ NYI 5",
+      "pHome": 48.8,
+      "y": 1,
+      "brier": 0.2621,
+      "ok": false
+    },
+    {
+      "gid": 2026020594,
+      "date": "2026-12-22",
+      "match": "MTL 3 @ CBJ 4",
+      "pHome": 45.6,
+      "y": 1,
+      "brier": 0.2959,
+      "ok": false
+    },
+    {
+      "gid": 2026020593,
+      "date": "2026-12-22",
+      "match": "BUF 4 @ PIT 3",
+      "pHome": 51.4,
+      "y": 0,
+      "brier": 0.2642,
+      "ok": false
+    },
+    {
+      "gid": 2026020590,
+      "date": "2026-12-22",
+      "match": "STL 2 @ TBL 1",
+      "pHome": 64.2,
+      "y": 0,
+      "brier": 0.4122,
+      "ok": false
+    },
+    {
+      "gid": 2026020592,
+      "date": "2026-12-22",
+      "match": "NJD 2 @ NYR 3",
+      "pHome": 47.4,
+      "y": 1,
+      "brier": 0.2767,
+      "ok": false
+    },
+    {
+      "gid": 2026020600,
+      "date": "2026-12-22",
+      "match": "VGK 1 @ ANA 3",
+      "pHome": 51.6,
+      "y": 1,
+      "brier": 0.2343,
+      "ok": true
+    },
+    {
+      "gid": 2026020598,
+      "date": "2026-12-22",
+      "match": "LAK 9 @ MIN 3",
+      "pHome": 62.5,
+      "y": 0,
+      "brier": 0.3906,
+      "ok": false
+    },
+    {
+      "gid": 2026020597,
+      "date": "2026-12-22",
+      "match": "CGY 2 @ DAL 5",
+      "pHome": 66.7,
+      "y": 1,
+      "brier": 0.1109,
+      "ok": true
+    },
+    {
+      "gid": 2026020595,
+      "date": "2026-12-22",
+      "match": "TOR 3 @ DET 6",
+      "pHome": 57.0,
+      "y": 1,
+      "brier": 0.1849,
+      "ok": true
     }
   ],
-  "updated_utc": "2026-12-22T06:15:19Z"
+  "updated_utc": "2026-12-23T06:14:58Z"
 }
