@@ -8,7 +8,7 @@
     2023,
     2022
   ],
-  "updated_utc": "2026-12-23T06:14:55Z",
+  "updated_utc": "2026-12-24T06:15:39Z",
   "players_count": 917,
   "teams_count": 32,
   "simulations": 10000,
@@ -32,20 +32,20 @@
     "hL10": "3-7-0",
     "aXgf": 48.0,
     "hXgf": 51.0,
-    "aPoNow": 27.6,
-    "aPoWin": 33.2,
+    "aPoNow": 27.7,
+    "aPoWin": 33.4,
     "aPoLoss": 24.0,
     "hPoNow": 34.2,
-    "hPoWin": 38.5,
-    "hPoLoss": 27.5,
-    "aPoSwing": 9.3,
-    "hPoSwing": 11.0,
+    "hPoWin": 38.4,
+    "hPoLoss": 27.6,
+    "aPoSwing": 9.4,
+    "hPoSwing": 10.9,
     "totalLeverage": 20.2
   },
   "top3_cup": [
     {
       "t": "CAR",
-      "cupPct": 14.8,
+      "cupPct": 14.9,
       "projPts": 117.8
     },
     {
@@ -65,7 +65,7 @@
       "t": "EDM",
       "pos": "C",
       "age": 29,
-      "war": 5.34,
+      "war": 5.35,
       "mv": 15.1,
       "ovr": 99,
       "ci": 2.2,
