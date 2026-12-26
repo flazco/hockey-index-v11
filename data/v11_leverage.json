@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-25T06:18:39Z",
+  "updated_utc": "2026-12-26T06:07:12Z",
   "slate_date": "2026-12-26",
   "games": [
     {
@@ -23,10 +23,10 @@
       "aPoNow": 27.7,
       "aPoWin": 33.4,
       "aPoLoss": 24.0,
-      "hPoNow": 34.2,
+      "hPoNow": 34.1,
       "hPoWin": 38.4,
-      "hPoLoss": 27.6,
-      "aPoSwing": 9.4,
+      "hPoLoss": 27.5,
+      "aPoSwing": 9.3,
       "hPoSwing": 10.9,
       "totalLeverage": 20.2
     },
@@ -48,15 +48,15 @@
       "hL10": "4-5-1",
       "aXgf": 55.0,
       "hXgf": 50.0,
-      "aPoNow": 68.7,
+      "aPoNow": 68.8,
       "aPoWin": 73.2,
-      "aPoLoss": 63.9,
+      "aPoLoss": 64.1,
       "hPoNow": 24.6,
       "hPoWin": 28.4,
       "hPoLoss": 21.0,
-      "aPoSwing": 9.2,
+      "aPoSwing": 9.1,
       "hPoSwing": 7.4,
-      "totalLeverage": 16.6
+      "totalLeverage": 16.5
     },
     {
       "gid": 2026020605,
@@ -82,7 +82,7 @@
       "hPoNow": 75.9,
       "hPoWin": 79.0,
       "hPoLoss": 70.6,
-      "aPoSwing": 7.2,
+      "aPoSwing": 7.3,
       "hPoSwing": 8.5,
       "totalLeverage": 15.7
     },
@@ -107,12 +107,12 @@
       "aPoNow": 3.0,
       "aPoWin": 4.2,
       "aPoLoss": 1.9,
-      "hPoNow": 48.5,
-      "hPoWin": 53.4,
-      "hPoLoss": 43.1,
+      "hPoNow": 48.6,
+      "hPoWin": 53.6,
+      "hPoLoss": 43.2,
       "aPoSwing": 2.3,
-      "hPoSwing": 10.3,
-      "totalLeverage": 12.6
+      "hPoSwing": 10.4,
+      "totalLeverage": 12.8
     },
     {
       "gid": 2026020601,
@@ -150,8 +150,8 @@
       "home": "MIN",
       "otPct": 22.5,
       "tag": "MISMATCH",
-      "aWinPct": 38.2,
-      "hWinPct": 61.8,
+      "aWinPct": 38.1,
+      "hWinPct": 61.9,
       "aB2b": false,
       "hB2b": false,
       "aRec": "19-15-5",
@@ -160,15 +160,15 @@
       "hL10": "6-3-1",
       "aXgf": 48.0,
       "hXgf": 55.0,
-      "aPoNow": 30.1,
-      "aPoWin": 35.5,
-      "aPoLoss": 26.8,
+      "aPoNow": 29.8,
+      "aPoWin": 35.1,
+      "aPoLoss": 26.5,
       "hPoNow": 98.1,
       "hPoWin": 98.8,
       "hPoLoss": 97.1,
-      "aPoSwing": 8.7,
+      "aPoSwing": 8.6,
       "hPoSwing": 1.7,
-      "totalLeverage": 10.4
+      "totalLeverage": 10.3
     },
     {
       "gid": 2026020603,
@@ -188,10 +188,10 @@
       "hL10": "8-2-0",
       "aXgf": 54.0,
       "hXgf": 51.0,
-      "aPoNow": 99.5,
+      "aPoNow": 99.4,
       "aPoWin": 99.7,
       "aPoLoss": 99.2,
-      "hPoNow": 61.2,
+      "hPoNow": 61.3,
       "hPoWin": 65.6,
       "hPoLoss": 57.0,
       "aPoSwing": 0.5,
@@ -222,7 +222,7 @@
       "hPoNow": 25.2,
       "hPoWin": 29.4,
       "hPoLoss": 21.6,
-      "aPoSwing": 1.1,
+      "aPoSwing": 1.0,
       "hPoSwing": 7.8,
       "totalLeverage": 8.9
     },
@@ -251,7 +251,7 @@
       "hPoWin": 72.2,
       "hPoLoss": 63.8,
       "aPoSwing": 0.3,
-      "hPoSwing": 8.4,
+      "hPoSwing": 8.5,
       "totalLeverage": 8.7
     },
     {

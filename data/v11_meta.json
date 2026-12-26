@@ -8,7 +8,7 @@
     2023,
     2022
   ],
-  "updated_utc": "2026-12-25T06:18:39Z",
+  "updated_utc": "2026-12-26T06:07:12Z",
   "players_count": 917,
   "teams_count": 32,
   "simulations": 10000,
@@ -35,10 +35,10 @@
     "aPoNow": 27.7,
     "aPoWin": 33.4,
     "aPoLoss": 24.0,
-    "hPoNow": 34.2,
+    "hPoNow": 34.1,
     "hPoWin": 38.4,
-    "hPoLoss": 27.6,
-    "aPoSwing": 9.4,
+    "hPoLoss": 27.5,
+    "aPoSwing": 9.3,
     "hPoSwing": 10.9,
     "totalLeverage": 20.2
   },
