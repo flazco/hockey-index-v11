@@ -1,24 +1,24 @@
 {
-  "updated_utc": "2026-12-31T06:20:40Z",
+  "updated_utc": "2027-01-01T06:21:23Z",
   "count": 6,
   "stories": [
     {
       "cat": "POST-GAME THEFT",
-      "title": "SEA 1 @ VAN 3 — VAN won with 35.7% Deserve-to-Win",
-      "metric": "xG 3.18-2.36 · MVP: Leevi Meriläinen (1.84 GS)",
-      "xDraft": "Last night's biggest analytical swing: SEA 1 @ VAN 3. Expected goals favored the other side (3.18-2.36, 35.7% Deserve-to-Win for VAN). Game Score #1: Leevi Meriläinen (1.84). #NHL @HockeyIndex"
+      "title": "MTL 4 @ TBL 1 — MTL won with 19.7% Deserve-to-Win",
+      "metric": "xG 1.4-3.1 · MVP: Jake Guentzel (1.92 GS)",
+      "xDraft": "Last night's biggest analytical swing: MTL 4 @ TBL 1. Expected goals favored the other side (1.4-3.1, 19.7% Deserve-to-Win for MTL). Game Score #1: Jake Guentzel (1.92). #NHL @HockeyIndex"
     },
     {
       "cat": "PLAYOFF LEVERAGE",
-      "title": "Tonight's biggest 4-point game: MTL @ TBL (19.7% total swing)",
-      "metric": "Win Prob: MTL 41.9% vs TBL 58.1%",
-      "xDraft": "Biggest Playoff Leverage game tonight (2026-12-31): MTL @ TBL. A 19.7% combined playoff-odds swing on the line (TBL 58.1% favorite in 10,000 V11 sims). #NHL @HockeyIndex"
+      "title": "Tonight's biggest 4-point game: FLA @ NSH (12.6% total swing)",
+      "metric": "Win Prob: FLA 52.7% vs NSH 47.3%",
+      "xDraft": "Biggest Playoff Leverage game tonight (2027-01-01): FLA @ NSH. A 12.6% combined playoff-odds swing on the line (NSH 47.3% favorite in 10,000 V11 sims). #NHL @HockeyIndex"
     },
     {
       "cat": "5v5 RAPM LEADER",
-      "title": "Miro Heiskanen (DAL) leads the NHL in isolated 5v5 impact",
-      "metric": "RAPM Net +0.325 xG/60 (Off 96th · Def 99th)",
-      "xDraft": "Controlling for all 10 skaters on the ice, score state, zone starts & team system, Miro Heiskanen (DAL) tops V11 5v5 RAPM at +0.325 net xG/60 (96th Off / 99th Def). #NHL @HockeyIndex"
+      "title": "Hampus Lindholm (BOS) leads the NHL in isolated 5v5 impact",
+      "metric": "RAPM Net +0.317 xG/60 (Off 97th · Def 98th)",
+      "xDraft": "Controlling for all 10 skaters on the ice, score state, zone starts & team system, Hampus Lindholm (BOS) tops V11 5v5 RAPM at +0.317 net xG/60 (97th Off / 98th Def). #NHL @HockeyIndex"
     },
     {
       "cat": "CAPOLOGY BARGAIN",
@@ -28,15 +28,15 @@
     },
     {
       "cat": "SHUTDOWN RADAR",
-      "title": "Alex Iafallo (WPG) is locking down 5v5 opponents",
-      "metric": "RAPM Def +0.221 xGA/60 (99th pct) in 417.2 min",
-      "xDraft": "5v5 Shutdown Radar: Alex Iafallo (WPG) leads the NHL in isolated 5v5 chance suppression (+0.221 xGA/60, 99th percentile across 417.2 5v5 mins). #NHL @HockeyIndex"
+      "title": "Viggo Bjrck (WPG) is locking down 5v5 opponents",
+      "metric": "RAPM Def +0.224 xGA/60 (99th pct) in 518.7 min",
+      "xDraft": "5v5 Shutdown Radar: Viggo Bjrck (WPG) leads the NHL in isolated 5v5 chance suppression (+0.224 xGA/60, 99th percentile across 518.7 5v5 mins). #NHL @HockeyIndex"
     },
     {
       "cat": "CUP & SCHEDULE",
-      "title": "CAR leads Cup odds (16.4%) · DET faces the #1 toughest remaining SOS",
-      "metric": "CAR 120.4 proj pts | DET 1.8% playoffs (44 GP left)",
-      "xDraft": "V11 10,000-Sim Update: CAR tops Stanley Cup odds at 16.4% (120.4 proj pts), while DET faces the NHL's #1 toughest remaining schedule (1.8% playoff odds). #NHL @HockeyIndex"
+      "title": "CAR leads Cup odds (16.9%) · DET faces the #1 toughest remaining SOS",
+      "metric": "CAR 121.3 proj pts | DET 0.9% playoffs (43 GP left)",
+      "xDraft": "V11 10,000-Sim Update: CAR tops Stanley Cup odds at 16.9% (121.3 proj pts), while DET faces the NHL's #1 toughest remaining schedule (0.9% playoff odds). #NHL @HockeyIndex"
     }
   ]
 }
