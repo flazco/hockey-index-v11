@@ -8,55 +8,55 @@
     2023,
     2022
   ],
-  "updated_utc": "2027-01-01T06:21:14Z",
+  "updated_utc": "2027-01-02T06:07:05Z",
   "players_count": 926,
   "teams_count": 32,
   "simulations": 10000,
-  "remaining_games": 695,
-  "slate_date": "2027-01-01",
+  "remaining_games": 690,
+  "slate_date": "2027-01-02",
   "top_leverage_game": {
-    "gid": 2026020650,
-    "date": "2027-01-01",
-    "startUTC": "2027-01-01T19:00:00Z",
-    "away": "FLA",
-    "home": "NSH",
-    "otPct": 22.9,
-    "tag": "",
-    "aWinPct": 52.7,
-    "hWinPct": 47.3,
+    "gid": 2026020657,
+    "date": "2027-01-02",
+    "startUTC": "2027-01-03T00:00:00Z",
+    "away": "BUF",
+    "home": "TBL",
+    "otPct": 22.7,
+    "tag": "4-PT GAME",
+    "aWinPct": 42.2,
+    "hWinPct": 57.8,
     "aB2b": false,
     "hB2b": false,
-    "aRec": "24-11-5",
-    "hRec": "21-10-9",
-    "aL10": "7-1-2",
-    "hL10": "6-2-2",
-    "aXgf": 51.0,
-    "hXgf": 49.0,
-    "aPoNow": 93.6,
-    "aPoWin": 95.2,
-    "aPoLoss": 91.8,
-    "hPoNow": 66.2,
-    "hPoWin": 71.1,
-    "hPoLoss": 61.9,
-    "aPoSwing": 3.4,
-    "hPoSwing": 9.2,
-    "totalLeverage": 12.6
+    "aRec": "20-14-6",
+    "hRec": "20-15-6",
+    "aL10": "7-2-1",
+    "hL10": "3-5-2",
+    "aXgf": 50.0,
+    "hXgf": 53.0,
+    "aPoNow": 60.3,
+    "aPoWin": 66.9,
+    "aPoLoss": 55.4,
+    "hPoNow": 70.8,
+    "hPoWin": 75.6,
+    "hPoLoss": 64.3,
+    "aPoSwing": 11.4,
+    "hPoSwing": 11.3,
+    "totalLeverage": 22.7
   },
   "top3_cup": [
     {
       "t": "CAR",
-      "cupPct": 16.9,
+      "cupPct": 16.7,
       "projPts": 121.3
     },
     {
       "t": "COL",
-      "cupPct": 11.3,
+      "cupPct": 11.2,
       "projPts": 107.5
     },
     {
       "t": "MIN",
-      "cupPct": 7.6,
-      "projPts": 108.3
+      "cupPct": 8.1,
+      "projPts": 109.3
     }
   ],
   "top5_war": [
@@ -65,33 +65,44 @@
       "t": "EDM",
       "pos": "C",
       "age": 29,
-      "war": 5.5,
-      "mv": 15.5,
+      "war": 5.55,
+      "mv": 15.6,
       "ovr": 99,
       "ci": 2.2,
-      "rapmNet": 0.17
+      "rapmNet": 0.185
     },
     {
       "n": "Leon Draisaitl",
       "t": "EDM",
       "pos": "C",
       "age": 31,
-      "war": 4.36,
-      "mv": 12.4,
+      "war": 4.37,
+      "mv": 12.5,
       "ovr": 99,
       "ci": 2.2,
-      "rapmNet": 0.131
+      "rapmNet": 0.137
     },
     {
       "n": "Cale Makar",
       "t": "COL",
       "pos": "D",
       "age": 28,
-      "war": 4.11,
-      "mv": 11.8,
+      "war": 4.09,
+      "mv": 11.7,
       "ovr": 99,
       "ci": 2.2,
-      "rapmNet": 0.304
+      "rapmNet": 0.297
+    },
+    {
+      "n": "Quinn Hughes",
+      "t": "MIN",
+      "pos": "D",
+      "age": 27,
+      "war": 3.72,
+      "mv": 10.8,
+      "ovr": 99,
+      "ci": 2.2,
+      "rapmNet": 0.269
     },
     {
       "n": "Macklin Celebrini",
@@ -102,27 +113,16 @@
       "mv": 10.7,
       "ovr": 99,
       "ci": 2.6,
-      "rapmNet": 0.292
-    },
-    {
-      "n": "Miro Heiskanen",
-      "t": "DAL",
-      "pos": "D",
-      "age": 27,
-      "war": 3.66,
-      "mv": 10.6,
-      "ovr": 99,
-      "ci": 2.2,
-      "rapmNet": 0.315
+      "rapmNet": 0.3
     }
   ],
   "edge_teams": 32,
   "edge_skaters": 120,
   "storylines_count": 6,
   "calibration": {
-    "graded": 134,
-    "pending": 18,
-    "brier": 0.2473,
-    "accuracy_pct": 52.2
+    "graded": 139,
+    "pending": 27,
+    "brier": 0.2482,
+    "accuracy_pct": 51.1
   }
 }
